@@ -1,0 +1,87 @@
+{
+  "appVersion": "v1.0.0",
+  "scenario": "normal-usd",
+  "currency": "usd",
+  "counts": {
+    "assets": 10,
+    "categories": 19,
+    "transactions": 66,
+    "budgets": 2,
+    "autoGroups": 1,
+    "autoItems": 1,
+    "autoLogs": 1
+  },
+  "assets": [
+    {
+      "ulid": "01mannpatjnqf9kww6zygctjxh",
+      "name": "Dompet",
+      "balance": -505.41999999999996
+    },
+    {
+      "ulid": "01mannpatjsdzt9y8x04qrj45t",
+      "name": "SeaBank",
+      "balance": 2369.8500000000004
+    },
+    {
+      "ulid": "01mannpatjk31mmb924a3ze12p",
+      "name": "NeoBank",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpatjbhmamf6jqxacdd3e",
+      "name": "BNI",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpatj3mr5h2bbn6rdd4j6",
+      "name": "Mandiri",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpatj9cabpc9yqajgykgq",
+      "name": "Jago",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpatjmje0jtxygqrbdn7k",
+      "name": "Dana",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpatjwwe1s7f5zf45pa5f",
+      "name": "Shopeepay",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpatj2q7snps5bsj7c6t4",
+      "name": "GoPay",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpatj2ahzfsf2fy4d32mv",
+      "name": "Tabungan Uji",
+      "balance": 739.63
+    }
+  ],
+  "anomalies": {
+    "lowercaseIds": 66,
+    "transactionAmountNotPositive": 0,
+    "transactionAmountFractional": 65,
+    "transactionWithoutCategory": 1,
+    "transactionWithoutDate": 1,
+    "transactionAssetMissing": 0,
+    "transactionCategoryMissing": 0,
+    "transactionKindMismatch": 0,
+    "transactionDescriptionOver500": 0,
+    "budgetCategoryMissing": 0,
+    "budgetOnIncomeCategory": 0,
+    "budgetAmountNotPositive": 0,
+    "budgetCustomWithoutDates": 0,
+    "categoryTooDeep": 0,
+    "categoryKindDiffersFromParent": 0,
+    "categoryNameOver100": 0,
+    "categoryColorInvalid": 0,
+    "assetIconIsLocalFile": 0,
+    "autoItemTemplateMissing": 0
+  }
+}

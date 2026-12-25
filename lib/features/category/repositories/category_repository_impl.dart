@@ -66,6 +66,12 @@ class CategoryRepositoryImpl implements CategoryRepository {
             );
           }
 
+          if (parent.type != category.type) {
+            throw Exception(
+              'Tipe kategori harus sama dengan induk/sub-kategori',
+            );
+          }
+
           category.parent.target = parent;
         }
 
@@ -232,10 +238,13 @@ class CategoryRepositoryImpl implements CategoryRepository {
         }
 
         // ! Tipe kategori yang sudah dipakai transaksi tidak boleh diubah,
-        // ! karena arah saldo transaksi lama bergantung padanya
+        // ! karena arah saldo transaksi lama bergantung padanya. Anggaran hanya
+        // ! untuk pengeluaran; arah sebaliknya dibiarkan agar bisa diperbaiki
         if (params.type != null &&
             params.type!.index != category.type &&
-            _countTransactionsUsing(category.id) > 0) {
+            (_countTransactionsUsing(category.id) > 0 ||
+                params.type == CategoryType.income &&
+                    _countBudgetsUsing(category.id) > 0)) {
           throw Exception(LocaleKeys.categoryUpsertInUseTypeChangeBlocked.tr());
         }
 

@@ -1,4 +1,5 @@
 import 'package:fpdart/fpdart.dart' hide Order;
+import 'package:ikuyo_finance/core/constants/server_limits.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
@@ -26,6 +27,17 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   Box<AutoTransactionLog> get _logBox => _storage.box<AutoTransactionLog>();
   Box<Transaction> get _transactionBox => _storage.box<Transaction>();
 
+  // * Batas server; hanya teks yang berubah yang diperiksa, supaya grup lama
+  // * yang sudah terlalu panjang tetap bisa diubah bagian lainnya
+  void _ensureTextLimits({String? name, String? description}) {
+    if ((name?.runes.length ?? 0) > maxNameLength) {
+      throw Exception('Nama grup maksimal $maxNameLength karakter');
+    }
+    if ((description?.runes.length ?? 0) > maxDescriptionLength) {
+      throw Exception('Deskripsi maksimal $maxDescriptionLength karakter');
+    }
+  }
+
   // ─── Group CRUD ───────────────────────────────────────────────────────────
 
   @override
@@ -35,6 +47,10 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
     return TaskEither.tryCatch(
       () async {
         logService('Buat auto transaction group', 'nama: ${params.name}');
+        _ensureTextLimits(
+          name: params.name,
+          description: params.description,
+        );
 
         // * Validasi batas 10 grup dengan scheduleHour:scheduleMinute yang sama
         final conflictCount = _groupBox
@@ -125,10 +141,13 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
           }
         }
 
+        final description = params.description?.call();
+        _ensureTextLimits(
+          name: params.name == group.name ? null : params.name,
+          description: description == group.description ? null : description,
+        );
         if (params.name != null) group.name = params.name!;
-        if (params.description != null) {
-          group.description = params.description!();
-        }
+        if (params.description != null) group.description = description;
         if (params.frequency != null) {
           group.frequency = params.frequency!.index;
         }

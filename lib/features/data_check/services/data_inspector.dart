@@ -1,0 +1,268 @@
+import 'dart:math';
+
+import 'package:ikuyo_finance/core/constants/server_limits.dart';
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
+import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
+import 'package:ikuyo_finance/features/budget/models/budget.dart';
+import 'package:ikuyo_finance/features/category/models/category.dart';
+import 'package:ikuyo_finance/features/data_check/models/data_issue.dart';
+import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
+import 'package:ikuyo_finance/objectbox.g.dart';
+
+final _color = RegExp(r'^#[0-9A-Fa-f]{6}$');
+
+/// Mencari data yang akan ditolak server. Hanya membaca: semua akses berada
+/// dalam satu transaksi baca ObjectBox.
+InspectionReport inspectData(Store store, CurrencyCode currency) =>
+    store.runInTransaction(
+      TxMode.read,
+      () => _Inspection(
+        store,
+        Currency.currencies[currency]!.decimalDigits,
+      ).run(),
+    );
+
+class _Inspection {
+  final Store _store;
+  final int _digits;
+  final _issues = <DataIssue>[];
+
+  _Inspection(this._store, this._digits);
+
+  void _add(
+    DataIssueKind kind,
+    DataEntity entity,
+    String ulid,
+    String label,
+    Object source, [
+    Object? value,
+  ]) => _issues.add(
+    DataIssue(
+      kind: kind,
+      entity: entity,
+      ulid: ulid,
+      label: label,
+      source: source,
+      value: value?.toString(),
+    ),
+  );
+
+  InspectionReport run() {
+    final assets = _store.box<Asset>().getAll();
+    final categories = _store.box<Category>().getAll();
+    final transactions = _store.box<Transaction>().getAll();
+    final budgets = _store.box<Budget>().getAll();
+    final groups = _store.box<AutoTransactionGroup>().getAll();
+    final items = _store.box<AutoTransactionItem>().getAll();
+
+    for (final a in assets) {
+      _name(DataEntity.asset, a.ulid, a.name, a);
+      _amount(DataEntity.asset, a.ulid, a.name, a, a.balance);
+    }
+    categories.forEach(_category);
+    transactions.forEach(_transaction);
+    budgets.forEach(_budget);
+    groups.forEach(_group);
+    for (final i in items) {
+      if (i.transaction.target == null) {
+        _add(
+          DataIssueKind.templateMissing,
+          DataEntity.autoItem,
+          i.ulid,
+          i.group.target?.name ?? '',
+          i,
+        );
+      }
+    }
+
+    _ids(DataEntity.asset, {for (final e in assets) e.ulid: (e.name, e)});
+    _ids(DataEntity.category, {
+      for (final e in categories) e.ulid: (e.name, e),
+    });
+    _ids(DataEntity.transaction, {
+      for (final e in transactions) e.ulid: (e.description ?? '', e),
+    });
+    _ids(DataEntity.budget, {
+      for (final e in budgets) e.ulid: (e.category.target?.name ?? '', e),
+    });
+    _ids(DataEntity.autoGroup, {for (final e in groups) e.ulid: (e.name, e)});
+    _ids(DataEntity.autoItem, {
+      for (final e in items) e.ulid: (e.group.target?.name ?? '', e),
+    });
+
+    return InspectionReport(
+      issues: _issues,
+      lowercaseTransactionIds: transactions
+          .where((t) => t.ulid != toEntityId(t.ulid))
+          .length,
+      fractionalTransactionAmounts: transactions
+          .where((t) => t.amount != t.amount.roundToDouble())
+          .length,
+      transactionsWithoutCategory: transactions
+          .where((t) => t.category.target == null)
+          .length,
+      transactionsWithoutDate: transactions
+          .where((t) => t.transactionDate == null)
+          .length,
+      localFileIcons: assets
+          .where((a) => a.icon?.contains(RegExp(r'[/\\]')) ?? false)
+          .length,
+    );
+  }
+
+  void _category(Category c) {
+    _name(DataEntity.category, c.ulid, c.name, c);
+    void add(DataIssueKind kind, [Object? value]) =>
+        _add(kind, DataEntity.category, c.ulid, c.name, c, value);
+
+    final color = c.color;
+    if (color != null && !_color.hasMatch(color)) {
+      add(DataIssueKind.colorInvalid, color);
+    }
+
+    final parent = c.parent.target;
+    if (parent == null) {
+      if (c.parent.targetId != 0) add(DataIssueKind.missingParent);
+      return;
+    }
+    if (parent.parent.target != null) add(DataIssueKind.categoryTooDeep);
+    if (parent.type != c.type) add(DataIssueKind.kindDiffersFromParent);
+  }
+
+  void _transaction(Transaction t) {
+    final label = t.description ?? '';
+    void add(DataIssueKind kind, [Object? value]) =>
+        _add(kind, DataEntity.transaction, t.ulid, label, t, value);
+
+    _amount(
+      DataEntity.transaction,
+      t.ulid,
+      label,
+      t,
+      t.amount,
+      mustBePositive: true,
+    );
+    if (t.asset.target == null) add(DataIssueKind.missingAsset);
+
+    final category = t.category.target;
+    if (category == null) {
+      if (t.category.targetId != 0) add(DataIssueKind.missingCategory);
+      if (!t.isExpense) add(DataIssueKind.uncategorizedIncome, t.amount);
+    } else if (t.type != null && t.type != category.type) {
+      add(DataIssueKind.kindMismatch, category.name);
+    }
+
+    if (label.runes.length > maxDescriptionLength) {
+      add(DataIssueKind.descriptionTooLong, label.runes.length);
+    }
+  }
+
+  void _budget(Budget b) {
+    final category = b.category.target;
+    final label = category?.name ?? '';
+    void add(DataIssueKind kind) =>
+        _add(kind, DataEntity.budget, b.ulid, label, b);
+
+    _amount(
+      DataEntity.budget,
+      b.ulid,
+      label,
+      b,
+      b.amountLimit,
+      mustBePositive: true,
+    );
+    if (category == null) {
+      add(DataIssueKind.missingCategory);
+    } else if (category.categoryType == CategoryType.income) {
+      add(DataIssueKind.budgetOnIncomeCategory);
+    }
+
+    final start = b.startDate, end = b.endDate;
+    if (b.period == BudgetPeriod.custom.index &&
+        (start == null || end == null)) {
+      add(DataIssueKind.customWithoutDates);
+    }
+    if (start != null && end != null && _isEarlierDay(end, start)) {
+      add(DataIssueKind.endBeforeStart);
+    }
+  }
+
+  void _group(AutoTransactionGroup g) {
+    _name(DataEntity.autoGroup, g.ulid, g.name, g);
+    void add(DataIssueKind kind, [Object? value]) =>
+        _add(kind, DataEntity.autoGroup, g.ulid, g.name, g, value);
+
+    final description = g.description;
+    if (description != null &&
+        description.runes.length > maxDescriptionLength) {
+      add(DataIssueKind.descriptionTooLong, description.runes.length);
+    }
+    if (g.intervalDays > 365) {
+      add(DataIssueKind.intervalTooLong, g.intervalDays);
+    }
+    final end = g.endDate;
+    if (end != null && _isEarlierDay(end, g.startDate)) {
+      add(DataIssueKind.endBeforeStart);
+    }
+  }
+
+  bool _isEarlierDay(DateTime a, DateTime b) => DateTime(
+    a.year,
+    a.month,
+    a.day,
+  ).isBefore(DateTime(b.year, b.month, b.day));
+
+  void _name(DataEntity entity, String ulid, String name, Object source) {
+    if (name.isEmpty) {
+      _add(DataIssueKind.nameEmpty, entity, ulid, name, source);
+    } else if (name.runes.length > maxNameLength) {
+      _add(DataIssueKind.nameTooLong, entity, ulid, name, source);
+    }
+  }
+
+  void _amount(
+    DataEntity entity,
+    String ulid,
+    String label,
+    Object source,
+    double amount, {
+    bool mustBePositive = false,
+  }) {
+    void add(DataIssueKind kind) =>
+        _add(kind, entity, ulid, label, source, amount);
+
+    final int minor;
+    try {
+      minor = amountToMinor(amount, _digits);
+    } on ArgumentError {
+      add(DataIssueKind.amountNotConvertible);
+      return;
+    }
+    if (mustBePositive && amount <= 0) add(DataIssueKind.amountNotPositive);
+    if (!isWithinServerLimit(minor)) add(DataIssueKind.amountOverLimit);
+    // * Toleransi relatif: sisa hitungan double (505.41999999999996) bukan
+    // * desimal tambahan yang perlu disetujui pengguna
+    final scaled = amount * pow(10, _digits);
+    if ((scaled - minor).abs() > max(1e-6, scaled.abs() * 1e-12)) {
+      add(DataIssueKind.amountExcessDecimals);
+    }
+  }
+
+  void _ids(DataEntity entity, Map<String, (String, Object)> rows) {
+    for (final MapEntry(:key, :value) in rows.entries) {
+      if (!isEntityId(toEntityId(key))) {
+        _add(DataIssueKind.idInvalid, entity, key, value.$1, value.$2, key);
+      }
+    }
+    for (final originals in entityIdCollisions(rows.keys).values) {
+      for (final ulid in originals) {
+        final (label, source) = rows[ulid]!;
+        _add(DataIssueKind.idCollision, entity, ulid, label, source, ulid);
+      }
+    }
+  }
+}

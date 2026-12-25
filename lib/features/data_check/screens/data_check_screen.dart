@@ -1,0 +1,111 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
+import 'package:ikuyo_finance/core/router/app_routes.dart';
+import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
+import 'package:ikuyo_finance/features/budget/models/budget.dart';
+import 'package:ikuyo_finance/features/category/models/category.dart';
+import 'package:ikuyo_finance/features/data_check/models/data_issue.dart';
+import 'package:ikuyo_finance/features/data_check/services/data_inspector.dart';
+import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
+import 'package:ikuyo_finance/shared/widgets/app_text.dart';
+import 'package:ikuyo_finance/shared/widgets/screen_wrapper.dart';
+
+/// Daftar data yang perlu diperbaiki; mengetuk baris membuka layar ubahnya
+class DataCheckScreen extends StatefulWidget {
+  final ObjectBoxStorage storage;
+
+  const DataCheckScreen({super.key, required this.storage});
+
+  @override
+  State<DataCheckScreen> createState() => _DataCheckScreenState();
+}
+
+class _DataCheckScreenState extends State<DataCheckScreen> {
+  late List<DataIssue> _issues = _inspect();
+
+  List<DataIssue> _inspect() => inspectData(
+    widget.storage.store,
+    context.read<CurrencyCubit>().state.currency.code,
+  ).issues;
+
+  void _open(DataIssue issue) {
+    // * Layar ubah transaksi & aset milik tab utama; push dari luar tab membuat
+    // * navigator ganda, jadi pindah ke tabnya
+    switch (issue.source) {
+      case final Asset a:
+        context.goNamed(AppRoutes.assetEditName, extra: a);
+        return;
+      case final Transaction t:
+        context.goNamed(AppRoutes.transactionEditName, extra: t);
+        return;
+    }
+    final (String, Object)? target = switch (issue.source) {
+      final Category c => (AppRoutes.categoryEditName, c),
+      final Budget b => (AppRoutes.budgetEditName, b),
+      final AutoTransactionGroup g => (AppRoutes.autoGroupEditName, g),
+      final AutoTransactionItem i when i.group.target != null => (
+        AppRoutes.autoItemEditName,
+        {'group': i.group.target!, 'item': i},
+      ),
+      _ => null,
+    };
+    if (target == null) return;
+    // * Periksa ulang setelah kembali dari layar ubah
+    context.pushNamed(target.$1, extra: target.$2).then((_) {
+      if (mounted) setState(() => _issues = _inspect());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(LocaleKeys.dataCheckTitle.tr()),
+        centerTitle: true,
+      ),
+      body: ScreenWrapper(
+        child: _issues.isEmpty
+            ? Center(child: AppText(LocaleKeys.dataCheckEmpty.tr()))
+            : ListView.builder(
+                itemCount: _issues.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: AppText(LocaleKeys.dataCheckIntro.tr()),
+                    );
+                  }
+                  final issue = _issues[index - 1];
+                  final entity =
+                      '${LocaleKeys.dataCheckEntity}.${issue.entity.name}'.tr();
+                  final name = issue.label.isEmpty
+                      ? LocaleKeys.dataCheckUnnamed.tr()
+                      : issue.label;
+                  return ListTile(
+                    title: Text(
+                      '$entity: $name',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      [
+                        '${LocaleKeys.dataCheckIssue}.${issue.kind.name}'.tr(),
+                        ?issue.value,
+                      ].join(' · '),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _open(issue),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}

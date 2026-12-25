@@ -104,6 +104,8 @@
       "intervalDaysRequired": "Interval is required",
       "monthOfYearRequired": "Month is required",
       "nameRequired": "Group name is required",
+      "nameMaxLength": "Group name must be at most 100 characters",
+      "descriptionMaxLength": "Description must be at most 500 characters",
       "scheduleHourInvalid": "Hour must be 0–23",
       "scheduleMinuteInvalid": "Minute must be 0–59",
       "startDateRequired": "Start date is required",

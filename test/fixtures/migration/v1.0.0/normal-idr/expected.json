@@ -1,0 +1,87 @@
+{
+  "appVersion": "v1.0.0",
+  "scenario": "normal-idr",
+  "currency": "idr",
+  "counts": {
+    "assets": 10,
+    "categories": 19,
+    "transactions": 66,
+    "budgets": 2,
+    "autoGroups": 1,
+    "autoItems": 1,
+    "autoLogs": 1
+  },
+  "assets": [
+    {
+      "ulid": "01mannpanfbx2w6bysy1zvgewa",
+      "name": "Dompet",
+      "balance": -1366000.0
+    },
+    {
+      "ulid": "01mannpanf1f5pcw6y32hangj4",
+      "name": "SeaBank",
+      "balance": 6405000.0
+    },
+    {
+      "ulid": "01mannpanfnym0b62rvrxkenwv",
+      "name": "NeoBank",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpanfa9w8nbjr67h2afqp",
+      "name": "BNI",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpanfs86szj6h48bp3txn",
+      "name": "Mandiri",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpang76mh1pjjfrehvp2w",
+      "name": "Jago",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpangbjzp8sjadaxe4f7z",
+      "name": "Dana",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpangsrzn16200b35d3e6",
+      "name": "Shopeepay",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpang5efpq0yz56mv2ee2",
+      "name": "GoPay",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannpank4kqqmev26db6q06d",
+      "name": "Tabungan Uji",
+      "balance": 1999000.0
+    }
+  ],
+  "anomalies": {
+    "lowercaseIds": 66,
+    "transactionAmountNotPositive": 0,
+    "transactionAmountFractional": 0,
+    "transactionWithoutCategory": 1,
+    "transactionWithoutDate": 1,
+    "transactionAssetMissing": 0,
+    "transactionCategoryMissing": 0,
+    "transactionKindMismatch": 0,
+    "transactionDescriptionOver500": 0,
+    "budgetCategoryMissing": 0,
+    "budgetOnIncomeCategory": 0,
+    "budgetAmountNotPositive": 0,
+    "budgetCustomWithoutDates": 0,
+    "categoryTooDeep": 0,
+    "categoryKindDiffersFromParent": 0,
+    "categoryNameOver100": 0,
+    "categoryColorInvalid": 0,
+    "assetIconIsLocalFile": 0,
+    "autoItemTemplateMissing": 0
+  }
+}

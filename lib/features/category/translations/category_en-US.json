@@ -31,7 +31,7 @@
       "deleteTitle": "Delete Category",
       "deleteConfirm": "Are you sure you want to delete this category? Categories used by transactions or budgets cannot be deleted.",
       "inUseDeleteBlocked": "This category is used by {transactions} transaction(s) and {budgets} budget(s). Move or delete them first.",
-      "inUseTypeChangeBlocked": "The type of a category that is already used by transactions cannot be changed.",
+      "inUseTypeChangeBlocked": "The type of a category that is already used by transactions or budgets cannot be changed.",
       "cancel": "Cancel",
       "delete": "Delete",
       "typeLabel": "Category Type",

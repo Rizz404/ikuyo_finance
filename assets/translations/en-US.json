@@ -191,10 +191,12 @@
       "dayOfMonthInvalid": "Day must be between 1 and 28",
       "dayOfMonthRequired": "Day of month is required",
       "dayOfWeekRequired": "Day of week is required",
+      "descriptionMaxLength": "Description must be at most 500 characters",
       "frequencyRequired": "Frequency is required",
       "intervalDaysInvalid": "Interval must be at least 1 day",
       "intervalDaysRequired": "Interval is required",
       "monthOfYearRequired": "Month is required",
+      "nameMaxLength": "Group name must be at most 100 characters",
       "nameRequired": "Group name is required",
       "scheduleHourInvalid": "Hour must be 0–23",
       "scheduleMinuteInvalid": "Minute must be 0–59",
@@ -431,7 +433,7 @@
       "iconHint": "Choose icon image (optional)",
       "iconLabel": "Category Icon",
       "inUseDeleteBlocked": "This category is used by {transactions} transaction(s) and {budgets} budget(s). Move or delete them first.",
-      "inUseTypeChangeBlocked": "The type of a category that is already used by transactions cannot be changed.",
+      "inUseTypeChangeBlocked": "The type of a category that is already used by transactions or budgets cannot be changed.",
       "mainCategoryDesc": "Make it a main category without parent",
       "nameLabel": "Category Name",
       "namePlaceholder": "Example: Food & Drink",
@@ -454,6 +456,44 @@
       "typeRequired": "Category type is required",
       "ulidRequired": "ULID is required"
     }
+  },
+  "dataCheck": {
+    "empty": "Nothing needs fixing",
+    "entity": {
+      "asset": "Asset",
+      "autoGroup": "Auto group",
+      "autoItem": "Auto item",
+      "budget": "Budget",
+      "category": "Category",
+      "transaction": "Transaction"
+    },
+    "intro": "These records would be rejected when syncing later. Nothing is changed or deleted automatically.",
+    "issue": {
+      "amountExcessDecimals": "More decimals than the currency allows",
+      "amountNotConvertible": "Amount cannot be read",
+      "amountNotPositive": "Amount is zero or negative",
+      "amountOverLimit": "Amount exceeds the limit",
+      "budgetOnIncomeCategory": "Budget on an income category",
+      "categoryTooDeep": "Sub-category under a sub-category",
+      "colorInvalid": "Invalid colour",
+      "customWithoutDates": "Custom period without dates",
+      "descriptionTooLong": "Description is over 500 characters",
+      "endBeforeStart": "End date is before start date",
+      "idCollision": "Same ID as another record",
+      "idInvalid": "Invalid ID",
+      "intervalTooLong": "Interval is over 365 days",
+      "kindDiffersFromParent": "Type differs from its parent",
+      "kindMismatch": "Type differs from its category",
+      "missingAsset": "No asset",
+      "missingCategory": "Its category no longer exists",
+      "missingParent": "Its parent category no longer exists",
+      "nameEmpty": "Name is empty",
+      "nameTooLong": "Name is over 100 characters",
+      "templateMissing": "Its template transaction no longer exists",
+      "uncategorizedIncome": "Uncategorized income, check whether it is really an expense"
+    },
+    "title": "Data Check",
+    "unnamed": "Unnamed"
   },
   "export": {
     "excel": {

@@ -27,6 +27,12 @@ CategoryType _resolveDirection(Category? category, CategoryType? type) {
   return type ?? category?.categoryType ?? CategoryType.income;
 }
 
+// * Server menolak transaksi yang jenisnya berbeda dari kategorinya
+bool _isKindMismatch(Category category, CategoryType? type) =>
+    type != null && type != category.categoryType;
+
+const _kindMismatchMessage = 'Jenis transaksi harus sama dengan jenis kategori';
+
 class TransactionRepositoryImpl implements TransactionRepository {
   final ObjectBoxStorage _storage;
 
@@ -80,6 +86,10 @@ class TransactionRepositoryImpl implements TransactionRepository {
               throw Exception('Kategori tidak ditemukan');
             }
 
+            if (_isKindMismatch(category, params.type)) {
+              throw Exception(_kindMismatchMessage);
+            }
+
             transaction.category.target = category;
           }
 
@@ -111,7 +121,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
       (error, stackTrace) {
         logError('Gagal membuat transaksi', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
+          message:
+              error.toString().contains('tidak ditemukan') ||
+                  error.toString().contains(_kindMismatchMessage)
               ? error.toString()
               : 'Gagal membuat transaksi. Silakan coba lagi.',
         );
@@ -127,7 +139,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
       () async {
         logService('Buat banyak transaksi', 'jumlah: ${paramsList.length}');
 
-        final result = createManyTransactionsSync(paramsList);
+        final result = _createMany(paramsList, rejectKindMismatch: true);
         final failedTransactions = result.failedTransactions;
         final message = failedTransactions.isEmpty
             ? '${result.successfulTransactions.length} transaksi berhasil dibuat'
@@ -142,10 +154,17 @@ class TransactionRepositoryImpl implements TransactionRepository {
     );
   }
 
+  // * Jalur scheduler: template lama yang jenisnya beda tetap dibukukan, lalu
+  // * ditandai pemeriksa data, supaya jadwalnya tidak gagal diam-diam
   @override
   BulkCreateResult createManyTransactionsSync(
     List<CreateTransactionParams> paramsList,
-  ) {
+  ) => _createMany(paramsList, rejectKindMismatch: false);
+
+  BulkCreateResult _createMany(
+    List<CreateTransactionParams> paramsList, {
+    required bool rejectKindMismatch,
+  }) {
     return _storage.store.runInTransaction(TxMode.write, () {
       final List<Transaction> successfulTransactions = [];
       final List<BulkCreateFailure> failedTransactions = [];
@@ -199,6 +218,17 @@ class TransactionRepositoryImpl implements TransactionRepository {
                 BulkCreateFailure(
                   params: params,
                   errorMessage: 'Kategori tidak ditemukan',
+                  index: i,
+                ),
+              );
+              continue;
+            }
+
+            if (rejectKindMismatch && _isKindMismatch(category, params.type)) {
+              failedTransactions.add(
+                BulkCreateFailure(
+                  params: params,
+                  errorMessage: _kindMismatchMessage,
                   index: i,
                 ),
               );
@@ -483,6 +513,10 @@ class TransactionRepositoryImpl implements TransactionRepository {
               throw Exception('Kategori tidak ditemukan');
             }
 
+            if (_isKindMismatch(category, params.type)) {
+              throw Exception(_kindMismatchMessage);
+            }
+
             transaction.category.target = category;
           } else if (params.type != null &&
               oldCategory != null &&
@@ -545,7 +579,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
       (error, stackTrace) {
         logError('Gagal memperbarui transaksi', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
+          message:
+              error.toString().contains('tidak ditemukan') ||
+                  error.toString().contains(_kindMismatchMessage)
               ? error.toString()
               : 'Gagal memperbarui transaksi. Silakan coba lagi.',
         );

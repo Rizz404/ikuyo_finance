@@ -104,6 +104,8 @@
       "intervalDaysRequired": "Interval wajib diisi",
       "monthOfYearRequired": "Bulan wajib dipilih",
       "nameRequired": "Nama grup wajib diisi",
+      "nameMaxLength": "Nama grup maksimal 100 karakter",
+      "descriptionMaxLength": "Deskripsi maksimal 500 karakter",
       "scheduleHourInvalid": "Jam harus 0–23",
       "scheduleMinuteInvalid": "Menit harus 0–59",
       "startDateRequired": "Tanggal mulai wajib diisi",

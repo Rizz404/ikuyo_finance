@@ -85,6 +85,10 @@ class _CategoryUpsertScreenState extends State<CategoryUpsertScreen> {
 
   void _onTypeChanged(int? typeIndex) {
     if (typeIndex != null) {
+      // * Induk dari jenis lama tidak boleh ikut tersimpan diam-diam
+      if (typeIndex != _selectedType.index) {
+        _formKey.currentState?.fields['parentUlid']?.didChange(null);
+      }
       setState(() {
         _selectedType = CategoryType.values[typeIndex];
       });

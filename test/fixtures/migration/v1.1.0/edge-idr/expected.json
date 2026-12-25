@@ -1,0 +1,92 @@
+{
+  "appVersion": "v1.1.0",
+  "scenario": "edge-idr",
+  "currency": "idr",
+  "counts": {
+    "assets": 11,
+    "categories": 23,
+    "transactions": 73,
+    "budgets": 6,
+    "autoGroups": 1,
+    "autoItems": 2,
+    "autoLogs": 1
+  },
+  "assets": [
+    {
+      "ulid": "01mannnwv4yd3j7sn48wdn5ypb",
+      "name": "Dompet",
+      "balance": -1387000.0
+    },
+    {
+      "ulid": "01mannnwv4gxex3h5tw234249r",
+      "name": "SeaBank",
+      "balance": 6405000.0
+    },
+    {
+      "ulid": "01mannnwv43nffsv2wxbkk9qgj",
+      "name": "NeoBank",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannnwv48ffhyrdrz25ty7ch",
+      "name": "BNI",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannnwv4yrsqhpk0h74apakk",
+      "name": "Mandiri",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannnwv4798qya2vz28pdvfd",
+      "name": "Jago",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannnwv4f9typxvz0xe2gr50",
+      "name": "Dana",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannnwv46xhg8b0y6f7nwayt",
+      "name": "Shopeepay",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannnwv48nqw7vz0vhtattms",
+      "name": "GoPay",
+      "balance": 0.0
+    },
+    {
+      "ulid": "01mannnwv4a2403z01t8j6jp4a",
+      "name": "Tabungan Uji",
+      "balance": 1999000.0
+    },
+    {
+      "ulid": "01mannnwx9kjjs212tnjpyz349",
+      "name": "Ikon Lokal",
+      "balance": 0.0
+    }
+  ],
+  "anomalies": {
+    "lowercaseIds": 73,
+    "transactionAmountNotPositive": 2,
+    "transactionAmountFractional": 2,
+    "transactionWithoutCategory": 2,
+    "transactionWithoutDate": 1,
+    "transactionAssetMissing": 1,
+    "transactionCategoryMissing": 0,
+    "transactionKindMismatch": 0,
+    "transactionDescriptionOver500": 1,
+    "budgetCategoryMissing": 1,
+    "budgetOnIncomeCategory": 1,
+    "budgetAmountNotPositive": 1,
+    "budgetCustomWithoutDates": 1,
+    "categoryTooDeep": 1,
+    "categoryKindDiffersFromParent": 1,
+    "categoryNameOver100": 1,
+    "categoryColorInvalid": 1,
+    "assetIconIsLocalFile": 1,
+    "autoItemTemplateMissing": 1
+  }
+}

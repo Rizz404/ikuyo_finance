@@ -130,17 +130,21 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
       }
 
       _copyForms = transactions.map((trx) {
+        // * Kategori yang jenisnya beda tidak bisa disalin (ditolak saat simpan)
+        final category = trx.category.target?.categoryType == trx.direction
+            ? trx.category.target
+            : null;
         return _TransactionFormData(
           id: trx.ulid,
           formKey: GlobalKey<FormBuilderState>(),
           sourceTransaction: trx,
           categoryType: trx.direction,
           selectedAsset: trx.asset.target,
-          selectedCategory: trx.category.target,
+          selectedCategory: category,
           assetUlid: trx.asset.target?.ulid,
           assetName: trx.asset.target?.name,
-          categoryUlid: trx.category.target?.ulid,
-          categoryName: trx.category.target?.name,
+          categoryUlid: category?.ulid,
+          categoryName: category?.name,
           amount: trx.amount,
           transactionDate: DateTime.now(),
           description: trx.description,
@@ -555,8 +559,13 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
             _TypeToggle(
               selectedType: formData.categoryType,
               onChanged: (type) {
+                if (type != formData.categoryType) {
+                  formData.formKey.currentState?.fields['categoryUlid']
+                      ?.didChange(null);
+                }
                 setState(() {
                   formData.categoryType = type;
+                  formData.selectedCategory = null;
                   formData.categoryUlid = null;
                   formData.categoryName = null;
                   formData.formKeyVersion++;

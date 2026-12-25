@@ -1,0 +1,40 @@
+{
+  "dataCheck": {
+    "title": "Periksa Data",
+    "empty": "Tidak ada data yang perlu diperbaiki",
+    "intro": "Data berikut akan ditolak saat sinkronisasi nanti. Tidak ada yang diubah atau dihapus otomatis.",
+    "unnamed": "Tanpa nama",
+    "entity": {
+      "asset": "Aset",
+      "category": "Kategori",
+      "transaction": "Transaksi",
+      "budget": "Anggaran",
+      "autoGroup": "Grup otomatis",
+      "autoItem": "Item otomatis"
+    },
+    "issue": {
+      "amountNotConvertible": "Nominal tidak bisa dibaca",
+      "amountNotPositive": "Nominal nol atau negatif",
+      "amountExcessDecimals": "Desimal lebih banyak dari mata uangnya",
+      "amountOverLimit": "Nominal melebihi batas",
+      "missingAsset": "Tanpa aset",
+      "missingCategory": "Kategorinya sudah tidak ada",
+      "missingParent": "Kategori induknya sudah tidak ada",
+      "kindMismatch": "Jenisnya berbeda dari kategori",
+      "uncategorizedIncome": "Pemasukan tanpa kategori, periksa apakah sebenarnya pengeluaran",
+      "descriptionTooLong": "Deskripsi lebih dari 500 karakter",
+      "nameTooLong": "Nama lebih dari 100 karakter",
+      "nameEmpty": "Nama kosong",
+      "budgetOnIncomeCategory": "Anggaran pada kategori pemasukan",
+      "customWithoutDates": "Periode khusus tanpa tanggal",
+      "endBeforeStart": "Tanggal akhir sebelum tanggal mulai",
+      "categoryTooDeep": "Sub-kategori di bawah sub-kategori",
+      "kindDiffersFromParent": "Jenisnya berbeda dari induk",
+      "colorInvalid": "Warna tidak valid",
+      "intervalTooLong": "Interval lebih dari 365 hari",
+      "templateMissing": "Transaksi templatenya sudah tidak ada",
+      "idInvalid": "ID tidak sah",
+      "idCollision": "ID sama dengan data lain"
+    }
+  }
+}

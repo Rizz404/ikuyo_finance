@@ -94,6 +94,9 @@ extension AppNavigator on BuildContext {
     extra: group,
   );
 
+  // * Data Check Navigation
+  void pushToDataCheck() => push(AppRoutes.dataCheckPath);
+
   // * Export Navigation
   void pushToExport() => push(AppRoutes.exportPath);
 

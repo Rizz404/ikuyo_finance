@@ -953,6 +953,19 @@ abstract class LocaleKeys {
       'autoTransaction.validator.startDateRequired';
   static const autoTransactionValidatorTransactionRequired =
       'autoTransaction.validator.transactionRequired';
+  static const autoTransactionValidatorNameMaxLength =
+      'autoTransaction.validator.nameMaxLength';
+  static const autoTransactionValidatorDescriptionMaxLength =
+      'autoTransaction.validator.descriptionMaxLength';
+
+  // * DataCheck
+  static const dataCheckTitle = 'dataCheck.title';
+  static const dataCheckEmpty = 'dataCheck.empty';
+  static const dataCheckIntro = 'dataCheck.intro';
+  static const dataCheckUnnamed = 'dataCheck.unnamed';
+  // * Diikuti `.<DataIssueKind.name>` dan `.<DataEntity.name>`
+  static const dataCheckIssue = 'dataCheck.issue';
+  static const dataCheckEntity = 'dataCheck.entity';
 
   // * AutoTransaction — Screen
   static const autoTransactionScreenTitle = 'autoTransaction.screen.title';

@@ -118,6 +118,10 @@ final class AppRoutes {
   static const String autoLogName = 'auto-log';
   static const String autoLogPath = 'logs';
 
+  // * Data Check Routes
+  static const String dataCheckName = 'data-check';
+  static const String dataCheckPath = '/data-check';
+
   // * Export Routes
   static const String exportName = 'export';
   static const String exportPath = '/export';

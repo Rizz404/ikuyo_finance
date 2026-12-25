@@ -1,0 +1,40 @@
+{
+  "dataCheck": {
+    "title": "Data Check",
+    "empty": "Nothing needs fixing",
+    "intro": "These records would be rejected when syncing later. Nothing is changed or deleted automatically.",
+    "unnamed": "Unnamed",
+    "entity": {
+      "asset": "Asset",
+      "category": "Category",
+      "transaction": "Transaction",
+      "budget": "Budget",
+      "autoGroup": "Auto group",
+      "autoItem": "Auto item"
+    },
+    "issue": {
+      "amountNotConvertible": "Amount cannot be read",
+      "amountNotPositive": "Amount is zero or negative",
+      "amountExcessDecimals": "More decimals than the currency allows",
+      "amountOverLimit": "Amount exceeds the limit",
+      "missingAsset": "No asset",
+      "missingCategory": "Its category no longer exists",
+      "missingParent": "Its parent category no longer exists",
+      "kindMismatch": "Type differs from its category",
+      "uncategorizedIncome": "Uncategorized income, check whether it is really an expense",
+      "descriptionTooLong": "Description is over 500 characters",
+      "nameTooLong": "Name is over 100 characters",
+      "nameEmpty": "Name is empty",
+      "budgetOnIncomeCategory": "Budget on an income category",
+      "customWithoutDates": "Custom period without dates",
+      "endBeforeStart": "End date is before start date",
+      "categoryTooDeep": "Sub-category under a sub-category",
+      "kindDiffersFromParent": "Type differs from its parent",
+      "colorInvalid": "Invalid colour",
+      "intervalTooLong": "Interval is over 365 days",
+      "templateMissing": "Its template transaction no longer exists",
+      "idInvalid": "Invalid ID",
+      "idCollision": "Same ID as another record"
+    }
+  }
+}

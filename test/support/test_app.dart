@@ -154,7 +154,7 @@ class TestApp {
     // * never fire; the app's own redirect logic only kicks people OUT of
     // * the sign-in screens when authenticated, it never forces sign-in.
     final authListenable = SupabaseAuthListenable(SupabaseStatusService(null));
-    final router = createAppRouter(authListenable);
+    final router = createAppRouter(authListenable, storage: () => storage);
 
     return TestApp._(
       testStore,

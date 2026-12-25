@@ -62,7 +62,9 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
     if (widget.hasSourceTransaction) {
       final category = widget.transaction!.category.target;
       _selectedType = widget.transaction!.direction;
-      if (category != null) {
+      // * Kategori lama yang jenisnya beda tidak akan disimpan, jadi jangan
+      // * ditampilkan seolah terpilih
+      if (category != null && category.categoryType == _selectedType) {
         _selectedCategory = category;
       }
     }
@@ -313,6 +315,13 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
               onTypeChanged: (type) {
                 final originalCategory = widget.transaction?.category.target;
                 final originalType = originalCategory?.categoryType;
+                // * FormBuilder memulihkan nilai lama saat dropdown kategori
+                // * dibuat ulang; kosongkan dulu agar tidak tersimpan diam-diam
+                if (type != _selectedType) {
+                  _formKey.currentState?.fields['categoryUlid']?.didChange(
+                    null,
+                  );
+                }
                 setState(() {
                   _selectedType = type;
                   // * Restore original category if reverting to original type,

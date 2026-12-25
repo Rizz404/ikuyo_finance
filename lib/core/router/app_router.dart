@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ikuyo_finance/core/router/app_page_transitions.dart';
 import 'package:ikuyo_finance/core/router/app_routes.dart';
 import 'package:ikuyo_finance/core/router/router_listenables.dart';
+import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/asset/screens/asset_screen.dart';
 import 'package:ikuyo_finance/features/asset/screens/asset_search_screen.dart';
@@ -26,6 +27,7 @@ import 'package:ikuyo_finance/features/category/screens/category_upsert_screen.d
 import 'package:ikuyo_finance/features/other/screens/other_screen.dart';
 import 'package:ikuyo_finance/features/other/screens/setting_screen.dart';
 import 'package:ikuyo_finance/features/backup/screens/backup_screen.dart';
+import 'package:ikuyo_finance/features/data_check/screens/data_check_screen.dart';
 import 'package:ikuyo_finance/features/export/screens/export_screen.dart';
 import 'package:ikuyo_finance/features/security/screens/security_settings_screen.dart';
 import 'package:ikuyo_finance/features/statistic/screens/statistic_screen.dart';
@@ -37,7 +39,10 @@ import 'package:ikuyo_finance/features/transaction/screens/transaction_upsert_sc
 import 'package:ikuyo_finance/shared/widgets/user_shell.dart';
 
 // * Router instance
-GoRouter createAppRouter(SupabaseAuthListenable authListenable) {
+GoRouter createAppRouter(
+  SupabaseAuthListenable authListenable, {
+  required ObjectBoxStorage Function() storage,
+}) {
   return GoRouter(
     navigatorKey: AppRoutes.rootNavigatorKey,
     initialLocation: AppRoutes.transactionPath,
@@ -338,6 +343,15 @@ GoRouter createAppRouter(SupabaseAuthListenable authListenable) {
         pageBuilder: (context, state) => AppPageTransitions.slideRight(
           key: state.pageKey,
           child: const SecuritySettingsScreen(),
+        ),
+      ),
+      // * Data check route - outside shell (fullscreen)
+      GoRoute(
+        name: AppRoutes.dataCheckName,
+        path: AppRoutes.dataCheckPath,
+        pageBuilder: (context, state) => AppPageTransitions.slideRight(
+          key: state.pageKey,
+          child: DataCheckScreen(storage: storage()),
         ),
       ),
       // * Auto Transaction routes - outside shell (fullscreen)

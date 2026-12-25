@@ -191,10 +191,12 @@
       "dayOfMonthInvalid": "Tanggal harus antara 1 dan 28",
       "dayOfMonthRequired": "Tanggal dalam bulan wajib diisi",
       "dayOfWeekRequired": "Hari dalam minggu wajib dipilih",
+      "descriptionMaxLength": "Deskripsi maksimal 500 karakter",
       "frequencyRequired": "Frekuensi wajib dipilih",
       "intervalDaysInvalid": "Interval minimal 1 hari",
       "intervalDaysRequired": "Interval wajib diisi",
       "monthOfYearRequired": "Bulan wajib dipilih",
+      "nameMaxLength": "Nama grup maksimal 100 karakter",
       "nameRequired": "Nama grup wajib diisi",
       "scheduleHourInvalid": "Jam harus 0–23",
       "scheduleMinuteInvalid": "Menit harus 0–59",
@@ -431,7 +433,7 @@
       "iconHint": "Pilih gambar ikon (opsional)",
       "iconLabel": "Ikon Kategori",
       "inUseDeleteBlocked": "Kategori ini dipakai oleh {transactions} transaksi dan {budgets} anggaran. Pindahkan atau hapus terlebih dahulu.",
-      "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi tidak dapat diubah.",
+      "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi atau anggaran tidak dapat diubah.",
       "mainCategoryDesc": "Jadikan kategori utama tanpa induk",
       "nameLabel": "Nama Kategori",
       "namePlaceholder": "Contoh: Makan & Minum",
@@ -454,6 +456,44 @@
       "typeRequired": "Tipe kategori wajib dipilih",
       "ulidRequired": "ULID wajib diisi"
     }
+  },
+  "dataCheck": {
+    "empty": "Tidak ada data yang perlu diperbaiki",
+    "entity": {
+      "asset": "Aset",
+      "autoGroup": "Grup otomatis",
+      "autoItem": "Item otomatis",
+      "budget": "Anggaran",
+      "category": "Kategori",
+      "transaction": "Transaksi"
+    },
+    "intro": "Data berikut akan ditolak saat sinkronisasi nanti. Tidak ada yang diubah atau dihapus otomatis.",
+    "issue": {
+      "amountExcessDecimals": "Desimal lebih banyak dari mata uangnya",
+      "amountNotConvertible": "Nominal tidak bisa dibaca",
+      "amountNotPositive": "Nominal nol atau negatif",
+      "amountOverLimit": "Nominal melebihi batas",
+      "budgetOnIncomeCategory": "Anggaran pada kategori pemasukan",
+      "categoryTooDeep": "Sub-kategori di bawah sub-kategori",
+      "colorInvalid": "Warna tidak valid",
+      "customWithoutDates": "Periode khusus tanpa tanggal",
+      "descriptionTooLong": "Deskripsi lebih dari 500 karakter",
+      "endBeforeStart": "Tanggal akhir sebelum tanggal mulai",
+      "idCollision": "ID sama dengan data lain",
+      "idInvalid": "ID tidak sah",
+      "intervalTooLong": "Interval lebih dari 365 hari",
+      "kindDiffersFromParent": "Jenisnya berbeda dari induk",
+      "kindMismatch": "Jenisnya berbeda dari kategori",
+      "missingAsset": "Tanpa aset",
+      "missingCategory": "Kategorinya sudah tidak ada",
+      "missingParent": "Kategori induknya sudah tidak ada",
+      "nameEmpty": "Nama kosong",
+      "nameTooLong": "Nama lebih dari 100 karakter",
+      "templateMissing": "Transaksi templatenya sudah tidak ada",
+      "uncategorizedIncome": "Pemasukan tanpa kategori, periksa apakah sebenarnya pengeluaran"
+    },
+    "title": "Periksa Data",
+    "unnamed": "Tanpa nama"
   },
   "export": {
     "excel": {

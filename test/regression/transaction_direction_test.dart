@@ -293,33 +293,27 @@ void main() {
       expect(bal(a.ulid), 990);
     });
 
-    test('an explicit type passed with a conflicting category is what is '
-        'stored, balanced and reported', () async {
+    test('an explicit type passed with a conflicting category is rejected '
+        'and nothing changes', () async {
       final a = await asset(1000);
       final inc = await category(CategoryType.income);
-      final t = await tx(
-        a.ulid,
-        100,
-        categoryUlid: inc.ulid,
-        type: CategoryType.expense,
-      );
-      final stored = store.storage.box<Transaction>().get(t.id)!;
-      expect(stored.direction, CategoryType.expense);
-      expect(bal(a.ulid), 900);
-      final summary = (await txRepo
-              .getStatisticSummary(GetStatisticParams(
-                startDate: DateTime.now().subtract(const Duration(days: 1)),
-                endDate: DateTime.now().add(const Duration(days: 1)),
-              ))
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
-      expect(summary.totalExpense, 100);
-      expect(summary.totalIncome, 0);
+      final result = await txRepo
+          .createTransaction(
+            CreateTransactionParams(
+              assetUlid: a.ulid,
+              categoryUlid: inc.ulid,
+              type: CategoryType.expense,
+              amount: 100,
+            ),
+          )
+          .run();
+      expect(result.isLeft(), isTrue);
+      expect(store.storage.box<Transaction>().count(), 0);
+      expect(bal(a.ulid), 1000);
     });
 
-    test('an edit with an explicit type and a conflicting category follows '
-        'the type', () async {
+    test('an edit with an explicit type and a conflicting category is '
+        'rejected', () async {
       final a = await asset(1000);
       final exp = await category(CategoryType.expense);
       final inc = (await categoryRepo
@@ -331,14 +325,16 @@ void main() {
           .data!;
       final t = await tx(a.ulid, 100, categoryUlid: exp.ulid);
       expect(bal(a.ulid), 900);
-      await txRepo
+      final result = await txRepo
           .updateTransaction(UpdateTransactionParams(
             ulid: t.ulid,
             categoryUlid: inc.ulid,
             type: CategoryType.expense,
           ))
           .run();
+      expect(result.isLeft(), isTrue);
       final stored = store.storage.box<Transaction>().get(t.id)!;
+      expect(stored.category.target!.ulid, exp.ulid);
       expect(stored.direction, CategoryType.expense);
       expect(bal(a.ulid), 900);
     });

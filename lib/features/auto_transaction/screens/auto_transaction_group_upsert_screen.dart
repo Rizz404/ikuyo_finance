@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ikuyo_finance/core/constants/server_limits.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
@@ -159,6 +160,8 @@ class _AutoTransactionGroupUpsertScreenState
           }
         }
         final customName = (values['name'] as String?)?.trim();
+        // * Nama turunan dari deskripsi dipendekkan ke batas server
+        txName = String.fromCharCodes(txName.runes.take(maxNameLength));
         context.read<AutoTransactionBloc>().add(
           AutoGroupWithItemCreated(
             groupParams: CreateAutoGroupParams(
@@ -362,7 +365,7 @@ class _AutoTransactionGroupUpsertScreenState
                         initialValue: group?.name,
                         prefixIcon: const Icon(Icons.group_outlined),
                         validator: (_isSingleMode && !widget.isEdit)
-                            ? null
+                            ? CreateAutoGroupValidator.nameLength
                             : CreateAutoGroupValidator.name,
                       ),
                       const SizedBox(height: 16),
@@ -377,6 +380,7 @@ class _AutoTransactionGroupUpsertScreenState
                         initialValue: group?.description,
                         prefixIcon: const Icon(Icons.notes_outlined),
                         maxLines: 2,
+                        validator: CreateAutoGroupValidator.description,
                       ),
                       if (widget.isEdit && (group?.items.length ?? 0) == 1) ...[
                         const SizedBox(height: 8),
