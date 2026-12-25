@@ -61,26 +61,6 @@
       "selectOption": "Select option",
       "noMoreData": "No more data"
     },
-    "currencyMigration": {
-      "starting": "Starting migration...",
-      "success": "Migration Successful",
-      "failed": "Migration Failed",
-      "title": "Currency Migration",
-      "confirmTitle": "Confirm Changes",
-      "successDesc": "All financial data has been successfully converted from {from} to {to}.",
-      "errorDesc": "An error occurred during migration: {error}",
-      "warningDesc": "All asset values, transactions, and budgets will be converted to the new currency.",
-      "irreversibleWarning": "This process cannot be undone. Make sure you are certain.",
-      "assets": "Assets",
-      "transactions": "Transactions",
-      "budgets": "Budgets",
-      "total": "Total",
-      "duration": "Completed in {ms}ms",
-      "records": "{count} records",
-      "close": "Close",
-      "cancel": "Cancel",
-      "proceed": "Proceed"
-    },
     "themeToggle": {
       "switchToLight": "Switch to Light",
       "switchToDark": "Switch to Dark",

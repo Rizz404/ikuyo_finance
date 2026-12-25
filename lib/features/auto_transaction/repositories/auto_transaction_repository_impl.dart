@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/constants/server_limits.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
+import 'package:ikuyo_finance/core/utils/local_time.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
@@ -9,6 +10,7 @@ import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_calculator.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_fields.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/create_auto_group_params.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/create_auto_item_params.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/update_auto_group_params.dart';
@@ -67,6 +69,23 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
     }
   }
 
+  // * Keadaan yang ditolak impor backup tidak boleh bisa dibuat di sini
+  void _ensureRunnable(AutoTransactionGroup group) {
+    if (!group.isActive) return;
+    if (hasInvalidSchedule(
+      frequency: group.frequency,
+      hour: group.scheduleHour,
+      minute: group.scheduleMinute,
+      dayOfWeek: group.dayOfWeek,
+      dayOfMonth: group.dayOfMonth,
+      monthOfYear: group.monthOfYear,
+      intervalDays: group.intervalDays,
+      activeDaysMask: group.activeDaysMask,
+    )) {
+      throw Exception('Perbaiki jadwal grup sebelum mengaktifkannya');
+    }
+  }
+
   // ─── Group CRUD ───────────────────────────────────────────────────────────
 
   @override
@@ -75,11 +94,8 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   ) {
     return TaskEither.tryCatch(
       () async {
-        logService('Buat auto transaction group', 'nama: ${params.name}');
-        _ensureTextLimits(
-          name: params.name,
-          description: params.description,
-        );
+        logService('Buat auto transaction group');
+        _ensureTextLimits(name: params.name, description: params.description);
 
         // * Validasi batas 10 grup dengan scheduleHour:scheduleMinute yang sama
         final conflictCount = _groupBox
@@ -119,6 +135,8 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         );
 
         group.nextExecutedAt = AutoScheduleCalculator.calculateFirst(group);
+        group.effectiveFrom = localMinute(group.createdAt);
+        _ensureRunnable(group);
         _groupBox.put(group);
         logInfo('Auto transaction group berhasil dibuat: ${group.ulid}');
 
@@ -215,8 +233,10 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
             params.startDate != null;
         if (scheduleChanged) {
           group.nextExecutedAt = AutoScheduleCalculator.calculateFirst(group);
+          group.effectiveFrom = localMinute(DateTime.now());
         }
 
+        _ensureRunnable(group);
         group.updatedAt = DateTime.now();
         _groupBox.put(group);
 
@@ -354,6 +374,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
 
         final item = AutoTransactionItem(sortOrder: params.sortOrder);
         item.transaction.target = transaction;
+        item.copyTemplate(transaction);
         item.group.target = group;
 
         _itemBox.put(item);
@@ -390,8 +411,12 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
             throw Exception('Transaksi template tidak ditemukan');
           }
           item.transaction.target = transaction;
+          item.copyTemplate(transaction);
         }
 
+        if (item.isActive && item.type == null) {
+          throw Exception('Pilih transaksi template sebelum mengaktifkan item');
+        }
         item.updatedAt = DateTime.now();
         _itemBox.put(item);
 
@@ -544,6 +569,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         group.pauseStartAt = null;
         group.pauseEndAt = null;
         group.updatedAt = DateTime.now();
+        group.effectiveFrom = localMinute(group.updatedAt);
         _groupBox.put(group);
 
         logInfo('Grup di-resume: $ulid');
@@ -573,8 +599,10 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         // * periode saat grup nonaktif (AUTO-5)
         if (isActive && !group.isActive) {
           group.nextExecutedAt = AutoScheduleCalculator.calculateFirst(group);
+          group.effectiveFrom = localMinute(DateTime.now());
         }
         group.isActive = isActive;
+        _ensureRunnable(group);
         group.updatedAt = DateTime.now();
         _groupBox.put(group);
 

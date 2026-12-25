@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikuyo_finance/core/currency/models/currency_marker.dart';
+import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
+import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -32,7 +34,7 @@ void main() {
 
   group('BudgetPeriodRange (local calendar, [start, end))', () {
     Budget of(BudgetPeriod p, {DateTime? start, DateTime? end}) =>
-        Budget(amountLimit: 1, period: p.index, startDate: start, endDate: end);
+        Budget(amountLimitMinor: 1, period: p.index, startDate: start, endDate: end);
 
     test('monthly covers the first instant and excludes the next month', () {
       final r = BudgetPeriodRange.of(
@@ -109,6 +111,12 @@ void main() {
 
   group('BudgetRepository.getBudgetProgress', () {
     late ObjectBoxTestStore store;
+
+    // * Satuan terkecil menurut penanda mata uang saat baris ditulis
+    int minor(double value) => amountToMinor(
+      value,
+      storedCurrency(store.storage.store).decimalDigits,
+    );
     late BudgetRepositoryImpl repo;
     late Asset cash;
     late Category food;
@@ -121,7 +129,7 @@ void main() {
     setUp(() async {
       store = await ObjectBoxTestStore.open();
       repo = BudgetRepositoryImpl(store.storage);
-      cash = Asset(name: 'Cash', type: 0, balance: 0);
+      cash = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
       store.storage.box<Asset>().put(cash);
       food = Category(name: 'Food', type: CategoryType.expense.index);
       groceries = Category(name: 'Groceries', type: CategoryType.expense.index);
@@ -143,7 +151,7 @@ void main() {
       CategoryType type = CategoryType.expense,
     }) {
       final t = Transaction(
-        amount: amount,
+        amountMinor: minor(amount),
         transactionDate: date,
         type: type.index,
       )..asset.target = cash;
@@ -159,7 +167,7 @@ void main() {
       DateTime? end,
     }) {
       final b = Budget(
-        amountLimit: limit,
+        amountLimitMinor: minor(limit),
         period: period.index,
         startDate: start,
         endDate: end,
@@ -288,7 +296,7 @@ void main() {
       CategoryType type = CategoryType.expense,
     }) {
       final t = Transaction(
-        amount: amount,
+        amountMinor: minor(amount),
         type: type.index,
         createdAt: createdAt,
         updatedAt: createdAt,
@@ -316,7 +324,7 @@ void main() {
       // * created inside the period but dated outside -> excluded
       final out =
           Transaction(
-              amount: 70,
+              amountMinor: 70,
               type: CategoryType.expense.index,
               transactionDate: DateTime(2025, 12, 31),
               createdAt: DateTime(2026, 1, 10),
@@ -326,7 +334,7 @@ void main() {
       // * created outside but dated inside -> included
       final inside =
           Transaction(
-              amount: 3,
+              amountMinor: 3,
               type: CategoryType.expense.index,
               transactionDate: DateTime(2026, 1, 10),
               createdAt: DateTime(2025, 11, 1),
@@ -458,7 +466,7 @@ void main() {
             .updateBudget(UpdateBudgetParams(ulid: ok.ulid, amountLimit: 0))
             .run();
         expect(upd.isLeft(), isTrue);
-        expect(store.storage.box<Budget>().get(ok.id)!.amountLimit, 50);
+        expect(store.storage.box<Budget>().get(ok.id)!.amountLimitMinor, 50);
       },
     );
 
@@ -489,13 +497,13 @@ void main() {
       return TestApp.boot();
     });
     addTearDown(app!.close);
-    final cash = Asset(name: 'Cash', type: 0, balance: 0);
+    final cash = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
     app.storage.box<Asset>().put(cash);
     final food = Category(name: 'Food', type: CategoryType.expense.index);
     app.storage.box<Category>().put(food);
     app.storage.box<Transaction>().put(
       Transaction(
-          amount: 150,
+          amountMinor: 150,
           transactionDate: DateTime.now(),
           type: CategoryType.expense.index,
         )
@@ -503,7 +511,7 @@ void main() {
         ..category.target = food,
     );
     app.storage.box<Budget>().put(
-      Budget(amountLimit: 100)..category.target = food,
+      Budget(amountLimitMinor: 100)..category.target = food,
     );
 
     await tester.pumpWidget(app.build());

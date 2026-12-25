@@ -1,7 +1,6 @@
 enum DataIssueKind {
   amountNotConvertible,
   amountNotPositive,
-  amountExcessDecimals,
   amountOverLimit,
   missingAsset,
   missingCategory,
@@ -63,7 +62,6 @@ class DataIssue {
 class InspectionReport {
   final List<DataIssue> issues;
   final int lowercaseTransactionIds;
-  final int fractionalTransactionAmounts;
   final int transactionsWithoutCategory;
   final int transactionsWithoutDate;
   final int localFileIcons;
@@ -71,7 +69,6 @@ class InspectionReport {
   const InspectionReport({
     required this.issues,
     this.lowercaseTransactionIds = 0,
-    this.fractionalTransactionAmounts = 0,
     this.transactionsWithoutCategory = 0,
     this.transactionsWithoutDate = 0,
     this.localFileIcons = 0,

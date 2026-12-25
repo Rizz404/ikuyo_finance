@@ -1,0 +1,10 @@
+{
+  "dataMigration": {
+    "roundingTitle": "Nominal akan dibulatkan",
+    "roundingIntro": "Nominal berikut punya desimal lebih banyak daripada mata uangnya. Saldo aset tetap; selisihnya pindah ke saldo awal.",
+    "roundingRow": "Tersimpan {stored}, tampil {shown}, menjadi {next}",
+    "openingShift": "{asset}: saldo awal menampung {amount}",
+    "roundingApprove": "Bulatkan",
+    "cancel": "Batal"
+  }
+}

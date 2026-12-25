@@ -9,6 +9,7 @@ import 'package:ikuyo_finance/core/currency/service/currency_migration_service.d
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/utils/local_time.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_fields.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
@@ -227,10 +228,6 @@ MigrationCheck checkLegacyData(Store store, CurrencyCode currency) =>
       );
     });
 
-String _two(int value) => value.toString().padLeft(2, '0');
-
-String _date(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
-
 /// Mengisi kolom baru dari kolom lama. Panggil di dalam write transaction,
 /// setelah [checkLegacyData] tidak menemukan penghalang. [onTable] dipanggil
 /// setelah tiap jenis data ditulis.
@@ -258,7 +255,7 @@ void convertLegacyData(
     t.ulid = toEntityId(t.ulid);
     t.type = t.direction.index;
     t.transactionDate ??= t.createdAt;
-    t.occurredOn = _date(t.transactionDate!);
+    t.occurredOn = localDay(t.transactionDate!);
     t.amountMinor = minor(t.amount, t.deletedAt);
     t.isAdjustment = false;
     t.recurringItemUlid = null;
@@ -306,7 +303,7 @@ void convertLegacyData(
     g.ulid = toEntityId(g.ulid);
     // * Semua jadwal sebelum jadwal berikutnya sudah ditangani versi lama
     final from = g.nextExecutedAt ?? g.createdAt;
-    g.effectiveFrom = '${_date(from)}T${_two(from.hour)}:${_two(from.minute)}';
+    g.effectiveFrom = localMinute(from);
     if (hasInvalidSchedule(
       frequency: g.frequency,
       hour: g.scheduleHour,
@@ -327,11 +324,7 @@ void convertLegacyData(
   for (final i in items) {
     i.ulid = toEntityId(i.ulid);
     final template = i.template;
-    i.asset.targetId = template?.asset.targetId ?? 0;
-    i.category.targetId = template?.category.targetId ?? 0;
-    i.type = template?.type;
-    i.amountMinor = template?.amountMinor;
-    i.description = template?.description;
+    i.copyTemplate(template);
     // * Tanpa template tidak bisa jalan; dilengkapi pengguna nanti
     if (template == null) i.isActive = false;
   }

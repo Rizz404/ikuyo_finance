@@ -202,7 +202,7 @@ class _CalendarDayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasTransactions = transactions.isNotEmpty;
-    final totalAmount = _calculateTotalAmount();
+    final totalAmount = _calculateTotalAmount(context);
 
     return GestureDetector(
       onTap: hasTransactions ? () => _showTransactionModal(context) : null,
@@ -307,16 +307,16 @@ class _CalendarDayCell extends StatelessWidget {
     );
   }
 
-  _DayTotal _calculateTotalAmount() {
+  _DayTotal _calculateTotalAmount(BuildContext context) {
     double income = 0;
     double expense = 0;
 
     for (final transaction in transactions) {
       final isExpense = transaction.isExpense;
       if (isExpense) {
-        expense += transaction.amount;
+        expense += context.amountOf(transaction.amountMinor);
       } else {
-        income += transaction.amount;
+        income += context.amountOf(transaction.amountMinor);
       }
     }
 
@@ -349,13 +349,17 @@ class _TransactionDayModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totalIncome = transactions
-        .where((t) => t.direction == CategoryType.income)
-        .fold<double>(0, (sum, t) => sum + t.amount);
+    final totalIncome = context.amountOf(
+      transactions
+          .where((t) => t.direction == CategoryType.income)
+          .fold<int>(0, (sum, t) => sum + t.amountMinor!),
+    );
 
-    final totalExpense = transactions
-        .where((t) => t.direction == CategoryType.expense)
-        .fold<double>(0, (sum, t) => sum + t.amount);
+    final totalExpense = context.amountOf(
+      transactions
+          .where((t) => t.direction == CategoryType.expense)
+          .fold<int>(0, (sum, t) => sum + t.amountMinor!),
+    );
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,

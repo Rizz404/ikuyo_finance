@@ -20,6 +20,7 @@ import 'package:ikuyo_finance/features/auto_transaction/models/update_auto_item_
 import 'package:ikuyo_finance/features/auto_transaction/repositories/auto_transaction_repository_impl.dart';
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_notification_service.dart';
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_scheduler.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_v3.dart';
 import 'package:ikuyo_finance/features/backup/repositories/backup_repository_impl.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/budget/models/create_budget_params.dart';
@@ -44,6 +45,7 @@ import 'package:ikuyo_finance/features/transaction/repositories/transaction_repo
 import '../../support/fake_app_file_storage.dart';
 import '../../support/objectbox_test_store.dart';
 import '../../support/test_logger.dart';
+import '../../support/money.dart';
 
 class _FakeNotif extends Fake implements AutoTransactionNotificationService {
   @override
@@ -75,7 +77,7 @@ void main() {
     transactions = TransactionRepositoryImpl(store.storage);
     budgets = BudgetRepositoryImpl(store.storage);
     autos = AutoTransactionRepositoryImpl(store.storage);
-    asset = Asset(name: 'Cash', type: AssetType.cash.index, balance: 1000);
+    asset = Asset(name: 'Cash', type: AssetType.cash.index, openingBalanceMinor: 1000, currency: 'idr');
     food = Category(name: 'Food', type: CategoryType.expense.index);
     store.storage.box<Asset>().put(asset);
     store.storage.box<Category>().put(food);
@@ -126,7 +128,7 @@ void main() {
     final a = Asset(
       name: 'Lama',
       type: AssetType.cash.index,
-      balance: 5,
+      openingBalanceMinor: 5, currency: 'idr',
       deletedAt: DateTime.now(),
     );
     store.storage.box<Asset>().put(a);
@@ -138,12 +140,12 @@ void main() {
       'hapus memberi penanda dan mengembalikan saldo seperti dulu',
       () async {
         final t = await addTx();
-        expect(get<Asset>(asset.id).balance, 900);
+        expect(balanceOf(store.storage, asset), 900);
 
         final result = await transactions.deleteTransaction(ulid: t.ulid).run();
 
         expect(result.isRight(), isTrue);
-        expect(get<Asset>(asset.id).balance, 1000);
+        expect(balanceOf(store.storage, asset), 1000);
         expect(get<Transaction>(t.id).deletedAt, isNotNull);
       },
     );
@@ -153,7 +155,7 @@ void main() {
       final again = await transactions.deleteTransaction(ulid: t.ulid).run();
 
       expect(again.isLeft(), isTrue);
-      expect(get<Asset>(asset.id).balance, 1000);
+      expect(balanceOf(store.storage, asset), 1000);
     });
 
     test('tidak muncul di daftar, pencarian, dan filter', () async {
@@ -184,7 +186,7 @@ void main() {
 
       expect(byId.isLeft(), isTrue);
       expect(update.isLeft(), isTrue);
-      expect(get<Asset>(asset.id).balance, 1000);
+      expect(balanceOf(store.storage, asset), 1000);
     });
 
     test('tidak masuk statistik', () async {
@@ -239,7 +241,7 @@ void main() {
         expect(onAsset.isLeft(), isTrue);
         expect(onCategory.isLeft(), isTrue);
         expect(bulk.failedTransactions, hasLength(2));
-        expect(get<Asset>(asset.id).balance, 1000);
+        expect(balanceOf(store.storage, asset), 1000);
       },
     );
   });
@@ -248,7 +250,7 @@ void main() {
     test(
       'hapus memberi penanda; tidak muncul, tidak bisa diambil atau diubah',
       () async {
-        final old = Asset(name: 'Bank', type: AssetType.bank.index, balance: 7);
+        final old = Asset(name: 'Bank', type: AssetType.bank.index, openingBalanceMinor: 7, currency: 'idr');
         store.storage.box<Asset>().put(old);
         await assets.deleteAsset(ulid: old.ulid).run();
 
@@ -357,7 +359,7 @@ void main() {
         deletedCategory('Old child', parent: food);
         await deletedTx();
         store.storage.box<Budget>().put(
-          Budget(amountLimit: 1, deletedAt: DateTime.now())
+          Budget(amountLimitMinor: 1, deletedAt: DateTime.now())
             ..category.target = food,
         );
 
@@ -373,7 +375,7 @@ void main() {
       () async {
         await deletedTx();
         store.storage.box<Budget>().put(
-          Budget(amountLimit: 1, deletedAt: DateTime.now())
+          Budget(amountLimitMinor: 1, deletedAt: DateTime.now())
             ..category.target = food,
         );
 
@@ -394,7 +396,7 @@ void main() {
 
   group('anggaran', () {
     Budget addBudget() {
-      final b = Budget(amountLimit: 100)..category.target = food;
+      final b = Budget(amountLimitMinor: 100)..category.target = food;
       store.storage.box<Budget>().put(b);
       return b;
     }
@@ -440,7 +442,7 @@ void main() {
         await deletedTx();
         await addTx(amount: 30);
         store.storage.box<Transaction>().put(
-          Transaction(amount: 500, type: CategoryType.expense.index)
+          Transaction(amountMinor: 500, type: CategoryType.expense.index)
             ..asset.target = asset
             ..category.target = child,
         );
@@ -682,7 +684,7 @@ void main() {
 
       expect(get<AutoTransactionItem>(item.id).template, isNull);
       expect(store.storage.box<Transaction>().count(), 1);
-      expect(get<Asset>(asset.id).balance, 1000);
+      expect(balanceOf(store.storage, asset), 1000);
       final another = await addTx(description: 'x');
       await transactions.deleteTransaction(ulid: another.ulid).run();
       expect(
@@ -719,7 +721,7 @@ void main() {
       final gone = deletedCategory('Gone');
       deletedAsset();
       store.storage.box<Budget>().put(
-        Budget(amountLimit: -1, deletedAt: DateTime.now())
+        Budget(amountLimitMinor: -1, deletedAt: DateTime.now())
           ..category.target = gone,
       );
       final group = AutoTransactionGroup(
@@ -733,7 +735,10 @@ void main() {
       );
     }
 
-    test('backup format lama tidak memuat data terhapus', () async {
+    // * 3.0.0 membawa baris terhapus beserta penandanya, supaya tidak hidup
+    // * lagi saat diimpor
+    test('backup menandai data terhapus dan ringkasan tidak menghitungnya',
+        () async {
       await deleteOneOfEach();
       final backup = BackupRepositoryImpl(store.storage);
 
@@ -744,12 +749,12 @@ void main() {
           .getOrElse((f) => throw Exception(f.message))
           .data!;
 
-      expect(data.assets.map((a) => a.ulid), [asset.ulid]);
-      expect(data.categories.map((c) => c.ulid), [food.ulid]);
-      expect(data.transactions, isEmpty);
-      expect(data.budgets, isEmpty);
-      expect(data.autoGroups, isEmpty);
-      expect(data.autoItems, isEmpty);
+      expect({for (final t in BackupV3.tables) t: data.count(t)}, summary);
+      expect(data.totalItems, 2);
+      expect(
+        data.data['assets']!.where((a) => a['deletedAt'] != null),
+        isNotEmpty,
+      );
       expect(summary, {
         'categories': 1,
         'assets': 1,
@@ -761,22 +766,29 @@ void main() {
       });
     });
 
-    test('item dengan template terhapus tidak ikut backup', () async {
-      final group = AutoTransactionGroup(name: 'G', startDate: DateTime.now());
+    test('template terhapus tetap terhapus setelah diimpor', () async {
+      final group = AutoTransactionGroup(
+        name: 'G',
+        startDate: DateTime(2026),
+        effectiveFrom: '2026-01-01T08:00',
+      );
       store.storage.box<AutoTransactionGroup>().put(group);
       final template = await deletedTx();
       store.storage.box<AutoTransactionItem>().put(
-        AutoTransactionItem()
+        AutoTransactionItem(isActive: false)
           ..group.target = group
           ..transaction.target = template,
       );
+      final backup = BackupRepositoryImpl(store.storage);
 
-      final data = (await BackupRepositoryImpl(
-        store.storage,
-      ).exportData().run()).getOrElse((f) => throw Exception(f.message)).data!;
+      final data = (await backup.exportData().run())
+          .getOrElse((f) => throw Exception(f.message))
+          .data!;
+      final restored = await backup.importData(data).run();
 
-      expect(data.autoItems, isEmpty);
-      expect(data.autoGroups, hasLength(1));
+      expect(restored.isRight(), isTrue);
+      final item = store.storage.box<AutoTransactionItem>().getAll().single;
+      expect(item.template, isNull);
     });
 
     test('filter dan file Excel tidak memuat data terhapus', () async {
@@ -822,20 +834,18 @@ void main() {
     test('pemeriksa data tidak menandai data terhapus', () async {
       await deleteOneOfEach();
 
-      final report = inspectData(store.storage.store, CurrencyCode.idr);
+      final report = inspectData(store.storage.store);
 
       expect(report.issues, isEmpty);
       expect(report.lowercaseTransactionIds, 0);
     });
 
-    test('hitungan dialog mata uang tidak memuat data terhapus', () async {
+    test('data terhapus tidak mengunci mata uang', () async {
       await deleteOneOfEach();
+      // * Aset yang masih hidup di setUp belum punya nominal
+      store.storage.box<Asset>().put(asset..openingBalanceMinor = 0);
 
-      final counts = await CurrencyMigrationService(
-        store.storage,
-      ).getRecordCounts();
-
-      expect(counts, {'assets': 1, 'transactions': 0, 'budgets': 0});
+      expect(CurrencyMigrationService(store.storage).hasAmounts(), isFalse);
     });
   });
 }

@@ -3,7 +3,10 @@ import 'dart:io';
 import 'package:excel_community/excel_community.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
+import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
+import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/features/asset/services/asset_balance.dart';
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
@@ -71,7 +74,10 @@ class ExportRepositoryImpl implements ExportRepository {
         logService('Export Excel', 'Memulai proses ekspor');
 
         // * Query data
+        final digits = storedCurrency(_storage.store).decimalDigits;
+        double amountOf(int minor) => minorToAmount(minor, digits);
         final allAssets = _liveAssets();
+        fillBalances(_storage.store, allAssets);
         final allCategories = _liveCategories();
         final allTransactions = _transactionBox
             .query(Transaction_.deletedAt.isNull())
@@ -141,8 +147,14 @@ class ExportRepositoryImpl implements ExportRepository {
         // * Hapus default sheet
         excel.delete('Sheet1');
 
-        _buildTransactionSheet(excel, transactions, labels, currencySymbol);
-        _buildAssetSheet(excel, assets, labels, currencySymbol);
+        _buildTransactionSheet(
+          excel,
+          transactions,
+          labels,
+          currencySymbol,
+          amountOf,
+        );
+        _buildAssetSheet(excel, assets, labels, currencySymbol, amountOf);
         _buildCategorySheet(excel, categories, labels);
 
         // * Simpan file
@@ -176,6 +188,7 @@ class ExportRepositoryImpl implements ExportRepository {
     List<Transaction> transactions,
     Map<String, String> labels,
     String currencySymbol,
+    double Function(int minor) amountOf,
   ) {
     final sheetName = labels['sheet.transactions'] ?? 'Transactions';
     final sheet = excel[sheetName];
@@ -199,8 +212,8 @@ class ExportRepositoryImpl implements ExportRepository {
     final dateFormat = DateFormat('dd MMM yyyy');
     final dateTimeFormat = DateFormat('dd MMM yyyy HH:mm');
 
-    double totalIncome = 0;
-    double totalExpense = 0;
+    var totalIncome = 0;
+    var totalExpense = 0;
 
     // * Data rows
     for (var i = 0; i < transactions.length; i++) {
@@ -215,9 +228,9 @@ class ExportRepositoryImpl implements ExportRepository {
       // * Arah sama dengan perhitungan saldo aset
       final isIncome = t.direction == CategoryType.income;
       if (isIncome) {
-        totalIncome += t.amount;
+        totalIncome += t.amountMinor!;
       } else {
-        totalExpense += t.amount;
+        totalExpense += t.amountMinor!;
       }
 
       final row = [
@@ -228,7 +241,7 @@ class ExportRepositoryImpl implements ExportRepository {
         category?.name ?? '-',
         categoryTypeName,
         category?.parent.target?.name ?? '-',
-        '$currencySymbol ${_formatNumber(t.amount)}',
+        '$currencySymbol ${_formatNumber(amountOf(t.amountMinor!))}',
         t.description ?? '-',
         dateTimeFormat.format(t.createdAt),
       ];
@@ -242,19 +255,19 @@ class ExportRepositoryImpl implements ExportRepository {
       sheet,
       summaryStartRow,
       labels['summary.totalIncome'] ?? 'Total Income',
-      '$currencySymbol ${_formatNumber(totalIncome)}',
+      '$currencySymbol ${_formatNumber(amountOf(totalIncome))}',
     );
     _writeSummaryRow(
       sheet,
       summaryStartRow + 1,
       labels['summary.totalExpense'] ?? 'Total Expense',
-      '$currencySymbol ${_formatNumber(totalExpense)}',
+      '$currencySymbol ${_formatNumber(amountOf(totalExpense))}',
     );
     _writeSummaryRow(
       sheet,
       summaryStartRow + 2,
       labels['summary.net'] ?? 'Net',
-      '$currencySymbol ${_formatNumber(totalIncome - totalExpense)}',
+      '$currencySymbol ${_formatNumber(amountOf(totalIncome - totalExpense))}',
     );
   }
 
@@ -265,6 +278,7 @@ class ExportRepositoryImpl implements ExportRepository {
     List<Asset> assets,
     Map<String, String> labels,
     String currencySymbol,
+    double Function(int minor) amountOf,
   ) {
     final sheetName = labels['sheet.assets'] ?? 'Assets';
     final sheet = excel[sheetName];
@@ -280,17 +294,17 @@ class ExportRepositoryImpl implements ExportRepository {
     _writeHeaderRow(sheet, headers);
 
     final dateTimeFormat = DateFormat('dd MMM yyyy HH:mm');
-    double totalBalance = 0;
+    var totalBalance = 0;
 
     for (var i = 0; i < assets.length; i++) {
       final a = assets[i];
-      totalBalance += a.balance;
+      totalBalance += a.balanceMinor!;
 
       final row = [
         (i + 1).toString(),
         a.name,
         _assetTypeLabel(a.assetType, labels),
-        '$currencySymbol ${_formatNumber(a.balance)}',
+        '$currencySymbol ${_formatNumber(amountOf(a.balanceMinor!))}',
         dateTimeFormat.format(a.createdAt),
       ];
 
@@ -302,7 +316,7 @@ class ExportRepositoryImpl implements ExportRepository {
       sheet,
       summaryRow,
       labels['summary.totalBalance'] ?? 'Total Balance',
-      '$currencySymbol ${_formatNumber(totalBalance)}',
+      '$currencySymbol ${_formatNumber(amountOf(totalBalance))}',
     );
   }
 

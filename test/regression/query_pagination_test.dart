@@ -69,7 +69,7 @@ void main() {
           Asset(
             name: n(i.isEven ? 'Even' : 'Odd', i),
             type: (i % 3 == 0 ? AssetType.bank : AssetType.cash).index,
-            balance: i.toDouble(),
+            openingBalanceMinor: i,
             createdAt: at(i),
           ),
       ]);
@@ -101,7 +101,7 @@ void main() {
         ),
         expectedSizes: [15],
       );
-      expect(bank.map((a) => a.balance), [
+      expect(bank.map((a) => a.balanceMinor), [
         for (var i = 0; i < total; i += 3) i,
       ]);
 
@@ -224,7 +224,7 @@ void main() {
       store.storage.box<Budget>().putMany([
         for (var i = 0; i < total; i++)
           Budget(
-            amountLimit: (i + 1).toDouble(),
+            amountLimitMinor: i + 1,
             period:
                 (i.isEven ? BudgetPeriod.monthly : BudgetPeriod.weekly).index,
             createdAt: at(i),
@@ -240,7 +240,7 @@ void main() {
         (c) => page(GetBudgetsParams(cursor: c, limit: limit)),
         expectedSizes: [20, 20, 5],
       );
-      expect(got.map((b) => b.amountLimit), [
+      expect(got.map((b) => b.amountLimitMinor), [
         for (var i = total; i >= 1; i--) i,
       ]);
     });
@@ -260,7 +260,7 @@ void main() {
           ),
           expectedSizes: [10, 5],
         );
-        expect(travelBudgets.map((b) => b.amountLimit), [
+        expect(travelBudgets.map((b) => b.amountLimitMinor), [
           for (var i = 0; i < total; i += 3) i + 1,
         ]);
 

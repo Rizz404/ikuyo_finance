@@ -40,17 +40,14 @@ class AutoTransactionScheduler {
     logService('AutoTransactionScheduler: mulai scan pending groups');
 
     final result = await _repo.getPendingGroups().run();
-    final groups = result.match(
-      (failure) {
-        logError(
-          'Gagal mengambil pending groups: ${failure.message}',
-          null,
-          null,
-        );
-        return <AutoTransactionGroup>[];
-      },
-      (success) => success.data ?? <AutoTransactionGroup>[],
-    );
+    final groups = result.match((failure) {
+      logError(
+        'Gagal mengambil pending groups: ${failure.message}',
+        null,
+        null,
+      );
+      return <AutoTransactionGroup>[];
+    }, (success) => success.data ?? <AutoTransactionGroup>[]);
     logData('Pending groups ditemukan: ${groups.length}');
 
     for (final group in groups) {
@@ -113,7 +110,7 @@ class AutoTransactionScheduler {
     final windowStart = now.subtract(const Duration(days: 7));
     final endExclusive = _endExclusive(group);
 
-    logDomain('Processing group: ${group.ulid} (${group.name})');
+    logDomain('Processing group: ${group.ulid}');
 
     // * Auto-resume jika pauseEndAt sudah lewat (AUTO-9)
     if (group.isPaused) {
@@ -204,8 +201,10 @@ class AutoTransactionScheduler {
           isActive: stillActive,
         )
         .run();
-    final stored = (await _repo.getGroupByUlid(ulid: group.ulid).run())
-        .match((_) => null, (success) => success.data);
+    final stored = (await _repo.getGroupByUlid(ulid: group.ulid).run()).match(
+      (_) => null,
+      (success) => success.data,
+    );
     stillActive = stored?.isActive ?? stillActive;
 
     // * Re-arm exact alarm for the next tick so subsequent executions are
@@ -322,7 +321,7 @@ class AutoTransactionScheduler {
           assetUlid: assetUlid,
           categoryUlid: template.category.target?.ulid,
           type: template.direction,
-          amount: template.amount,
+          amountMinor: template.amountMinor,
           transactionDate: scheduledAt,
           description: template.description,
         ),

@@ -1,12 +1,13 @@
 import 'dart:convert';
 
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_content.dart';
 
 /// Backup format 3.0.0: nominal integer, termasuk data tanpa relasi dan data
 /// terhapus (dengan `deletedAt`).
 /// * Semua daftar berada di bawah `data` dan nama kolom nominalnya baru, jadi
 /// * aplikasi lama gagal membacanya, bukan salah menafsirkan 1500 sen
-class BackupV3 {
+class BackupV3 implements BackupContent {
   static const version = '3.0.0';
 
   static const tables = [
@@ -45,10 +46,20 @@ class BackupV3 {
     'data': data,
   };
 
+  @override
   String toJsonString() => const JsonEncoder.withIndent('  ').convert(toJson());
 
-  factory BackupV3.fromJsonString(String text) {
-    final json = jsonDecode(text) as Map<String, dynamic>;
+  @override
+  int count(String table) =>
+      data[table]?.where((row) => row['deletedAt'] == null).length ?? 0;
+
+  @override
+  int get totalItems => tables.fold(0, (sum, table) => sum + count(table));
+
+  factory BackupV3.fromJsonString(String text) =>
+      BackupV3.fromJson(jsonDecode(text) as Map<String, dynamic>);
+
+  factory BackupV3.fromJson(Map<String, dynamic> json) {
     if (json['version'] != version) {
       throw FormatException('versi backup tidak didukung: ${json['version']}');
     }

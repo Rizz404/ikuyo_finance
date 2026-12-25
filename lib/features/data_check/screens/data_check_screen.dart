@@ -1,12 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
+import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/router/app_routes.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/asset/services/asset_balance.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
@@ -30,16 +30,25 @@ class DataCheckScreen extends StatefulWidget {
 class _DataCheckScreenState extends State<DataCheckScreen> {
   late List<DataIssue> _issues = _inspect();
 
-  List<DataIssue> _inspect() => inspectData(
-    widget.storage.store,
-    context.read<CurrencyCubit>().state.currency.code,
-  ).issues;
+  List<DataIssue> _inspect() => inspectData(widget.storage.store).issues;
+
+  /// Nilai nominal disimpan dalam satuan terkecil
+  String? _value(DataIssue issue) => switch (issue.kind) {
+    DataIssueKind.amountNotPositive ||
+    DataIssueKind.amountOverLimit ||
+    DataIssueKind.uncategorizedIncome => context.formatMinor(
+      int.parse(issue.value!),
+    ),
+    _ => issue.value,
+  };
 
   void _open(DataIssue issue) {
     // * Layar ubah transaksi & aset milik tab utama; push dari luar tab membuat
     // * navigator ganda, jadi pindah ke tabnya
     switch (issue.source) {
       case final Asset a:
+        // * Formulir aset menampilkan saldo terhitung
+        fillBalances(widget.storage.store, [a]);
         context.goNamed(AppRoutes.assetEditName, extra: a);
         return;
       case final Transaction t:
@@ -97,7 +106,7 @@ class _DataCheckScreenState extends State<DataCheckScreen> {
                     subtitle: Text(
                       [
                         '${LocaleKeys.dataCheckIssue}.${issue.kind.name}'.tr(),
-                        ?issue.value,
+                        ?_value(issue),
                       ].join(' · '),
                     ),
                     trailing: const Icon(Icons.chevron_right),

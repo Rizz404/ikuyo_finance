@@ -1,12 +1,15 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:ulid/ulid.dart';
 
 const _crockford = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 final _entityId = RegExp('^[$_crockford]{26}\$');
 
 /// Server hanya menerima ID huruf besar
 String toEntityId(String id) => id.toUpperCase();
+
+String newEntityId() => toEntityId(Ulid().toString());
 
 bool isEntityId(String id) => _entityId.hasMatch(id);
 

@@ -68,8 +68,8 @@ void main() {
   testWidgets('AAOB-4 leaving asset search restores the full asset list',
       (tester) async {
     app.storage.box<Asset>().putMany([
-      Asset(name: 'Wallet', type: 0, balance: 1),
-      Asset(name: 'Bank', type: 1, balance: 2),
+      Asset(name: 'Wallet', type: 0, openingBalanceMinor: 1),
+      Asset(name: 'Bank', type: 1, openingBalanceMinor: 2),
     ]);
     await start(tester, '/asset');
     await searchThenLeave(tester, '/asset/search', 'Wal');
@@ -100,8 +100,8 @@ void main() {
     final fun = Category(name: 'Fun', type: CategoryType.expense.index);
     app.storage.box<Category>().putMany([food, fun]);
     app.storage.box<Budget>().putMany([
-      Budget(amountLimit: 10)..category.target = food,
-      Budget(amountLimit: 20)..category.target = fun,
+      Budget(amountLimitMinor: 10)..category.target = food,
+      Budget(amountLimitMinor: 20)..category.target = fun,
     ]);
     await start(tester, '/budget');
     await searchThenLeave(tester, '/budget/search', 'Foo');
@@ -114,23 +114,23 @@ void main() {
   testWidgets('TX-10 transaction search finds past months and leaving it '
       'restores the unfiltered month list', (tester) async {
     final now = DateTime.now();
-    final asset = Asset(name: 'Cash', type: 0, balance: 0);
+    final asset = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
     app.storage.box<Asset>().put(asset);
     app.storage.box<Transaction>().putMany([
       Transaction(
-        amount: 1,
+        amountMinor: 1,
         description: 'coffee now',
         transactionDate: DateTime(now.year, now.month, 1, 10),
         type: CategoryType.expense.index,
       )..asset.target = asset,
       Transaction(
-        amount: 1,
+        amountMinor: 1,
         description: 'lunch now',
         transactionDate: DateTime(now.year, now.month, 1, 12),
         type: CategoryType.expense.index,
       )..asset.target = asset,
       Transaction(
-        amount: 1,
+        amountMinor: 1,
         description: 'coffee old',
         transactionDate: DateTime(now.year - 1, now.month, 1, 10),
         type: CategoryType.expense.index,

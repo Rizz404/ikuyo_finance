@@ -20,16 +20,24 @@ import 'package:ikuyo_finance/features/transaction/models/create_transaction_par
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/features/transaction/models/update_transaction_params.dart';
 import 'package:ikuyo_finance/features/transaction/repositories/transaction_repository_impl.dart';
-import 'package:ikuyo_finance/features/transaction/services/transaction_type_backfill.dart';
+import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/features/data_migration/services/legacy_converter.dart';
+import 'package:ikuyo_finance/objectbox.g.dart';
 
 import '../support/fake_app_file_storage.dart';
 import '../support/objectbox_test_store.dart';
 import '../support/test_logger.dart';
+import '../support/money.dart';
 
 class _FakeNotif extends Fake implements AutoTransactionNotificationService {
   @override
   Future<void> showExecutionResult(AutoTransactionGroup g, int s, int f, int k) async {}
 }
+
+void convert(ObjectBoxStorage storage) => storage.store.runInTransaction(
+  TxMode.write,
+  () => convertLegacyData(storage.store, CurrencyCode.idr),
+);
 
 void main() {
   setUpAll(bootstrapTestLogger);
@@ -70,8 +78,10 @@ void main() {
               .run())
           .getOrElse((f) => throw Exception(f.message))
           .data!;
-  double bal(String ulid) =>
-      store.storage.box<Asset>().getAll().firstWhere((x) => x.ulid == ulid).balance;
+  int bal(String ulid) => balanceOf(
+        store.storage,
+        store.storage.box<Asset>().getAll().firstWhere((x) => x.ulid == ulid),
+      );
 
   group('A04 explicit direction without category', () {
     test('expense without category debits the asset and is persisted', () async {
@@ -124,7 +134,7 @@ void main() {
 
     test('deleting a category used by a budget is blocked', () async {
       final c = await category(CategoryType.expense);
-      store.storage.box<Budget>().put(Budget(amountLimit: 10)..category.target = c);
+      store.storage.box<Budget>().put(Budget(amountLimitMinor: 10)..category.target = c);
       final r = await categoryRepo.deleteCategory(ulid: c.ulid).run();
       expect(r.isLeft(), isTrue);
       expect(store.storage.box<Category>().count(), 1);
@@ -167,10 +177,13 @@ void main() {
       final r = await assetRepo.deleteAsset(ulid: a.ulid).run();
       expect(r.isLeft(), isTrue);
       expect(store.storage.box<Asset>().count(), 1);
+      CurrencyMigrationService(
+        store.storage,
+      ).markStoredCurrency(CurrencyCode.idr);
       final exp = (await BackupRepositoryImpl(store.storage).exportData().run())
           .getOrElse((_) => throw Exception())
           .data!;
-      expect(exp.transactions, hasLength(1));
+      expect(exp.count('transactions'), 1);
     });
 
     test('asset without transactions can still be deleted', () async {
@@ -221,30 +234,37 @@ void main() {
     expect(t.type, CategoryType.expense.index);
   });
 
-  group('legacy data backfill (non-destructive migration)', () {
-    test('fills type from category, or income when uncategorized, without touching balances', () {
+  group('legacy data conversion (non-destructive migration)', () {
+    test('fills type from category, or income when uncategorized, without '
+        'touching balances', () {
       final a = Asset(name: 'A', type: 0, balance: 777);
       store.storage.box<Asset>().put(a);
       final exp = Category(name: 'E', type: CategoryType.expense.index);
       final inc = Category(name: 'I', type: CategoryType.income.index);
       store.storage.box<Category>().putMany([exp, inc]);
-      final t1 = Transaction(amount: 1)..asset.target = a..category.target = exp;
-      final t2 = Transaction(amount: 2)..asset.target = a..category.target = inc;
+      final t1 = Transaction(amount: 1)
+        ..asset.target = a
+        ..category.target = exp;
+      final t2 = Transaction(amount: 2)
+        ..asset.target = a
+        ..category.target = inc;
       final t3 = Transaction(amount: 3)..asset.target = a;
-      final t4 = Transaction(amount: 4, type: CategoryType.expense.index)..asset.target = a;
+      final t4 = Transaction(amount: 4, type: CategoryType.expense.index)
+        ..asset.target = a;
       store.storage.box<Transaction>().putMany([t1, t2, t3, t4]);
       expect(store.storage.box<Transaction>().get(t1.id)!.type, isNull);
 
-      final updated = TransactionTypeBackfill(store.storage).run();
-      expect(updated, 3);
-      final box = store.storage.box<Transaction>();
-      expect(box.get(t1.id)!.type, CategoryType.expense.index);
-      expect(box.get(t2.id)!.type, CategoryType.income.index);
-      // * Legacy uncategorized rows were booked as income: keep that meaning
-      expect(box.get(t3.id)!.type, CategoryType.income.index);
-      expect(box.get(t4.id)!.type, CategoryType.expense.index);
-      expect(store.storage.box<Asset>().get(a.id)!.balance, 777);
-      expect(TransactionTypeBackfill(store.storage).run(), 0, reason: 'idempotent');
+      // * Dua kali: hasilnya sama
+      for (var i = 0; i < 2; i++) {
+        convert(store.storage);
+        final box = store.storage.box<Transaction>();
+        expect(box.get(t1.id)!.type, CategoryType.expense.index);
+        expect(box.get(t2.id)!.type, CategoryType.income.index);
+        // * Legacy uncategorized rows were booked as income: keep that meaning
+        expect(box.get(t3.id)!.type, CategoryType.income.index);
+        expect(box.get(t4.id)!.type, CategoryType.expense.index);
+        expect(balanceOf(store.storage, a), 777);
+      }
     });
   });
 
@@ -256,7 +276,7 @@ void main() {
       final a = await asset(1000);
       final inc = await category(CategoryType.income);
       final template = Transaction(
-        amount: 10,
+        amountMinor: 10,
         type: CategoryType.expense.index,
         transactionDate: DateTime(2026, 1, 1),
       )
@@ -290,7 +310,8 @@ void main() {
           .getAll()
           .firstWhere((t) => t.id != template.id);
       expect(booked.direction, CategoryType.expense);
-      expect(bal(a.ulid), 990);
+      // * Template (10) dan hasil pembukuannya (10)
+      expect(bal(a.ulid), 980);
     });
 
     test('an explicit type passed with a conflicting category is rejected '
@@ -346,7 +367,7 @@ void main() {
       final legacy = Transaction(amount: 50, transactionDate: DateTime.now())
         ..asset.target = a;
       store.storage.box<Transaction>().put(legacy);
-      TransactionTypeBackfill(store.storage).run();
+      convert(store.storage);
       final stored = store.storage.box<Transaction>().get(legacy.id)!;
       expect(stored.direction, CategoryType.income);
       final summary = (await txRepo
@@ -358,10 +379,10 @@ void main() {
           .getOrElse((_) => throw Exception())
           .data!;
       expect(summary.totalIncome, 50);
-      expect(store.storage.box<Asset>().get(a.id)!.balance, 500);
+      expect(balanceOf(store.storage, a), 500);
       // * Menghapus baris lama mengembalikan saldo dengan arah yang sama
       await txRepo.deleteTransaction(ulid: stored.ulid).run();
-      expect(store.storage.box<Asset>().get(a.id)!.balance, 450);
+      expect(balanceOf(store.storage, a), 450);
     });
   });
 }

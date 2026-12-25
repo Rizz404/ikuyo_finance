@@ -107,44 +107,6 @@ abstract class LocaleKeys {
   static const sharedWidgetsSearchableDropdownNoMoreData =
       'sharedWidgets.searchableDropdown.noMoreData';
 
-  // * SharedWidgets — CurrencyMigration
-  static const sharedWidgetsCurrencyMigrationStarting =
-      'sharedWidgets.currencyMigration.starting';
-  static const sharedWidgetsCurrencyMigrationSuccess =
-      'sharedWidgets.currencyMigration.success';
-  static const sharedWidgetsCurrencyMigrationFailed =
-      'sharedWidgets.currencyMigration.failed';
-  static const sharedWidgetsCurrencyMigrationTitle =
-      'sharedWidgets.currencyMigration.title';
-  static const sharedWidgetsCurrencyMigrationConfirmTitle =
-      'sharedWidgets.currencyMigration.confirmTitle';
-  static const sharedWidgetsCurrencyMigrationSuccessDesc =
-      'sharedWidgets.currencyMigration.successDesc';
-  static const sharedWidgetsCurrencyMigrationErrorDesc =
-      'sharedWidgets.currencyMigration.errorDesc';
-  static const sharedWidgetsCurrencyMigrationWarningDesc =
-      'sharedWidgets.currencyMigration.warningDesc';
-  static const sharedWidgetsCurrencyMigrationIrreversibleWarning =
-      'sharedWidgets.currencyMigration.irreversibleWarning';
-  static const sharedWidgetsCurrencyMigrationAssets =
-      'sharedWidgets.currencyMigration.assets';
-  static const sharedWidgetsCurrencyMigrationTransactions =
-      'sharedWidgets.currencyMigration.transactions';
-  static const sharedWidgetsCurrencyMigrationBudgets =
-      'sharedWidgets.currencyMigration.budgets';
-  static const sharedWidgetsCurrencyMigrationTotal =
-      'sharedWidgets.currencyMigration.total';
-  static const sharedWidgetsCurrencyMigrationDuration =
-      'sharedWidgets.currencyMigration.duration';
-  static const sharedWidgetsCurrencyMigrationRecords =
-      'sharedWidgets.currencyMigration.records';
-  static const sharedWidgetsCurrencyMigrationClose =
-      'sharedWidgets.currencyMigration.close';
-  static const sharedWidgetsCurrencyMigrationCancel =
-      'sharedWidgets.currencyMigration.cancel';
-  static const sharedWidgetsCurrencyMigrationProceed =
-      'sharedWidgets.currencyMigration.proceed';
-
   // * SharedWidgets — ThemeToggle
   static const sharedWidgetsThemeToggleSwitchToLight =
       'sharedWidgets.themeToggle.switchToLight';
@@ -581,6 +543,7 @@ abstract class LocaleKeys {
   static const otherSettingTitle = 'other.setting.title';
   static const otherSettingAppearance = 'other.setting.appearance';
   static const otherSettingCurrency = 'other.setting.currency';
+  static const otherSettingCurrencyLocked = 'other.setting.currencyLocked';
   static const otherSettingCurrencyChangeSuccess =
       'other.setting.currencyChangeSuccess';
   static const otherSettingTheme = 'other.setting.theme';
@@ -895,8 +858,7 @@ abstract class LocaleKeys {
   static const securityRetry = 'security.lock.retry';
   static const securityUseDeviceCredential =
       'security.lock.useDeviceCredential';
-  static const securityNoDeviceCredential =
-      'security.lock.noDeviceCredential';
+  static const securityNoDeviceCredential = 'security.lock.noDeviceCredential';
   static const securityResetLock = 'security.lock.resetLock';
   static const securityResetLockTitle = 'security.lock.resetLockTitle';
   static const securityResetLockMessage = 'security.lock.resetLockMessage';
@@ -1175,4 +1137,10 @@ abstract class LocaleKeys {
   static const securityCancel = 'security.common.cancel';
   static const securitySave = 'security.common.save';
   static const securityNext = 'security.common.next';
+  static const dataMigrationRoundingTitle = 'dataMigration.roundingTitle';
+  static const dataMigrationRoundingIntro = 'dataMigration.roundingIntro';
+  static const dataMigrationRoundingRow = 'dataMigration.roundingRow';
+  static const dataMigrationOpeningShift = 'dataMigration.openingShift';
+  static const dataMigrationRoundingApprove = 'dataMigration.roundingApprove';
+  static const dataMigrationCancel = 'dataMigration.cancel';
 }

@@ -46,7 +46,7 @@ void main() {
   tearDown(() => testStore.close());
 
   Transaction createTransactionFixture() {
-    final tx = Transaction(amount: 5000);
+    final tx = Transaction(amountMinor: 5000);
     testStore.storage.box<Transaction>().put(tx);
     return tx;
   }

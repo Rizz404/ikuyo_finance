@@ -1,5 +1,4 @@
 import 'package:ikuyo_finance/core/constants/server_limits.dart';
-import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
@@ -16,21 +15,14 @@ final _color = RegExp(r'^#[0-9A-Fa-f]{6}$');
 
 /// Mencari data yang akan ditolak server. Hanya membaca: semua akses berada
 /// dalam satu transaksi baca ObjectBox.
-InspectionReport inspectData(Store store, CurrencyCode currency) =>
-    store.runInTransaction(
-      TxMode.read,
-      () => _Inspection(
-        store,
-        Currency.currencies[currency]!.decimalDigits,
-      ).run(),
-    );
+InspectionReport inspectData(Store store) =>
+    store.runInTransaction(TxMode.read, () => _Inspection(store).run());
 
 class _Inspection {
   final Store _store;
-  final int _digits;
   final _issues = <DataIssue>[];
 
-  _Inspection(this._store, this._digits);
+  _Inspection(this._store);
 
   List<T> _live<T>(DateTime? Function(T) deletedAt) => [
     for (final row in _store.box<T>().getAll())
@@ -65,7 +57,8 @@ class _Inspection {
 
     for (final a in assets) {
       _name(DataEntity.asset, a.ulid, a.name, a);
-      _amount(DataEntity.asset, a.ulid, a.name, a, a.balance);
+      // * Server membatasi saldo awal, bukan saldo terhitung
+      _amount(DataEntity.asset, a.ulid, a.name, a, a.openingBalanceMinor);
     }
     categories.forEach(_category);
     transactions.forEach(_transaction);
@@ -103,9 +96,7 @@ class _Inspection {
       lowercaseTransactionIds: transactions
           .where((t) => t.ulid != toEntityId(t.ulid))
           .length,
-      fractionalTransactionAmounts: transactions
-          .where((t) => t.amount != t.amount.roundToDouble())
-          .length,
+
       transactionsWithoutCategory: transactions
           .where((t) => t.category.target == null)
           .length,
@@ -147,7 +138,7 @@ class _Inspection {
       t.ulid,
       label,
       t,
-      t.amount,
+      t.amountMinor,
       mustBePositive: true,
     );
     if (t.asset.target == null) add(DataIssueKind.missingAsset);
@@ -155,7 +146,7 @@ class _Inspection {
     final category = t.category.target;
     if (category == null) {
       if (t.category.targetId != 0) add(DataIssueKind.missingCategory);
-      if (!t.isExpense) add(DataIssueKind.uncategorizedIncome, t.amount);
+      if (!t.isExpense) add(DataIssueKind.uncategorizedIncome, t.amountMinor);
     } else if (t.type != null && t.type != category.type) {
       add(DataIssueKind.kindMismatch, category.name);
     }
@@ -176,7 +167,7 @@ class _Inspection {
       b.ulid,
       label,
       b,
-      b.amountLimit,
+      b.amountLimitMinor,
       mustBePositive: true,
     );
     if (category == null) {
@@ -245,24 +236,18 @@ class _Inspection {
     String ulid,
     String label,
     Object source,
-    double amount, {
+    int? minor, {
     bool mustBePositive = false,
   }) {
     void add(DataIssueKind kind) =>
-        _add(kind, entity, ulid, label, source, amount);
+        _add(kind, entity, ulid, label, source, minor);
 
-    final int minor;
-    try {
-      minor = amountToMinor(amount, _digits);
-    } on ArgumentError {
+    if (minor == null) {
       add(DataIssueKind.amountNotConvertible);
       return;
     }
-    if (mustBePositive && amount <= 0) add(DataIssueKind.amountNotPositive);
+    if (mustBePositive && minor <= 0) add(DataIssueKind.amountNotPositive);
     if (!isWithinServerLimit(minor)) add(DataIssueKind.amountOverLimit);
-    if (hasExcessDecimals(amount, _digits)) {
-      add(DataIssueKind.amountExcessDecimals);
-    }
   }
 
   void _ids(DataEntity entity, Map<String, (String, Object)> rows) {

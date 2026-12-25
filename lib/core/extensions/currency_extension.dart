@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/currency/utils/currency_converter.dart';
+import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 
 /// Extension for easy currency access from BuildContext
 extension CurrencyContextExtension on BuildContext {
@@ -23,6 +24,14 @@ extension CurrencyContextExtension on BuildContext {
   String formatMoney(double amount, {bool compact = false}) {
     return read<CurrencyCubit>().formatAmount(amount, compact: compact);
   }
+
+  /// Nominal tersimpan (satuan terkecil) sebagai angka untuk tampilan
+  double amountOf(int? minor) => minorToAmount(
+    minor ?? 0,
+    read<CurrencyCubit>().state.currency.decimalDigits,
+  );
+
+  String formatMinor(int? minor) => formatMoney(amountOf(minor));
 }
 
 /// Extension for easy currency formatting on double values

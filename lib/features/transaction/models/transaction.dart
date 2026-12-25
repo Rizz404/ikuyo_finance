@@ -1,5 +1,5 @@
 import 'package:objectbox/objectbox.dart';
-import 'package:ulid/ulid.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 
@@ -20,7 +20,7 @@ class Transaction {
   double amount;
 
   // * Arah transaksi eksplisit (index CategoryType), null = data lama
-  // * yang belum di-backfill; lihat TransactionTypeBackfill
+  // * yang belum dimigrasi
   int? type;
 
   @Property(type: PropertyType.date)
@@ -54,7 +54,7 @@ class Transaction {
   Transaction({
     this.id = 0,
     String? ulid,
-    required this.amount,
+    this.amount = 0,
     this.type,
     this.transactionDate,
     this.description,
@@ -67,7 +67,7 @@ class Transaction {
     this.isAdjustment,
     this.recurringItemUlid,
     this.scheduledFor,
-  }) : ulid = ulid ?? Ulid().toString(),
+  }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 

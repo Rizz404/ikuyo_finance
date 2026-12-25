@@ -9,6 +9,9 @@ class CreateTransactionParams extends Equatable {
   final String? categoryUlid;
   final CategoryType? type;
   final double amount;
+
+  /// Nominal persis dalam satuan terkecil; kalau diisi, [amount] diabaikan
+  final int? amountMinor;
   final DateTime? transactionDate;
   final String? description;
   final String? imagePath;
@@ -17,7 +20,8 @@ class CreateTransactionParams extends Equatable {
     required this.assetUlid,
     this.categoryUlid,
     this.type,
-    required this.amount,
+    this.amount = 0,
+    this.amountMinor,
     this.transactionDate,
     this.description,
     this.imagePath,
@@ -37,6 +41,8 @@ class CreateTransactionParams extends Equatable {
       categoryUlid: categoryUlid != null ? categoryUlid() : this.categoryUlid,
       type: type != null ? type() : this.type,
       amount: amount ?? this.amount,
+      // * Nominal baru menggantikan nominal persis yang lama
+      amountMinor: amount == null ? amountMinor : null,
       transactionDate: transactionDate != null
           ? transactionDate()
           : this.transactionDate,
@@ -89,6 +95,7 @@ class CreateTransactionParams extends Equatable {
     categoryUlid,
     type,
     amount,
+    amountMinor,
     transactionDate,
     description,
     imagePath,

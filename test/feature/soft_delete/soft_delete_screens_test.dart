@@ -6,13 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/storage/database_seeder.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
+import 'package:ikuyo_finance/core/utils/local_time.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
-import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
+import 'package:ikuyo_finance/features/data_migration/services/legacy_converter.dart';
+import 'package:ikuyo_finance/objectbox.g.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
-import 'package:ikuyo_finance/features/transaction/services/transaction_type_backfill.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/test_app.dart';
@@ -31,17 +32,19 @@ void main() {
     });
     rootBundle.clear();
     app = await TestApp.boot();
-    asset = Asset(name: 'Wallet', type: AssetType.cash.index, balance: 1000);
+    asset = Asset(name: 'Wallet', type: AssetType.cash.index, openingBalanceMinor: 1000, currency: 'idr');
     app.storage.box<Asset>().put(asset);
   });
   tearDown(() => app.close());
 
   Transaction tx(String description, {DateTime? deletedAt}) {
     final t = Transaction(
-      amount: 100,
+      amountMinor: 100,
       type: 1,
       description: description,
       transactionDate: DateTime.now(),
+      occurredOn: localDay(DateTime.now()),
+      isAdjustment: false,
       deletedAt: deletedAt,
     )..asset.target = asset;
     app.storage.box<Transaction>().put(t);
@@ -154,33 +157,28 @@ void main() {
     expect(box.get(live.id)!.sortOrder, 1);
   });
 
-  // * Konversi dan backfill sengaja menyentuh semua baris: baris terhapus harus
-  // * tetap satu mata uang dan satu aturan arah dengan baris lainnya
-  test('konversi mata uang ikut mengonversi baris terhapus', () async {
+  // * Konversi data lama sengaja menyentuh semua baris: baris terhapus harus
+  // * tetap satu aturan dengan baris lainnya
+  test('ganti mata uang tidak mengubah nominal baris terhapus', () {
     final t = tx('Lama', deletedAt: DateTime.now());
-    app.storage.box<Budget>().put(
-      Budget(amountLimit: 16800, deletedAt: DateTime.now()),
-    );
-    final service = CurrencyMigrationService(app.storage);
-    service.markStoredCurrency(CurrencyCode.idr);
+    final before = app.storage.box<Transaction>().get(t.id)!.amountMinor;
 
-    await service.migrateAllData(
-      fromCurrency: CurrencyCode.idr,
-      toCurrency: CurrencyCode.usd,
-    );
+    CurrencyMigrationService(app.storage).changeCurrency(CurrencyCode.usd);
 
     final stored = app.storage.box<Transaction>().get(t.id)!;
-    expect(stored.amount, lessThan(100));
+    expect(stored.amountMinor, before);
     expect(stored.deletedAt, isNotNull);
-    expect(app.storage.box<Budget>().getAll().single.amountLimit, lessThan(2));
   });
 
-  test('backfill arah tidak menghidupkan baris terhapus', () {
-    final t = Transaction(amount: 1, deletedAt: DateTime.now())
+  test('konversi data lama tidak menghidupkan baris terhapus', () {
+    final t = Transaction(amountMinor: 1, deletedAt: DateTime.now())
       ..asset.target = asset;
     app.storage.box<Transaction>().put(t);
 
-    TransactionTypeBackfill(app.storage).run();
+    app.storage.store.runInTransaction(
+      TxMode.write,
+      () => convertLegacyData(app.storage.store, CurrencyCode.idr),
+    );
 
     final stored = app.storage.box<Transaction>().get(t.id)!;
     expect(stored.type, CategoryType.income.index);
@@ -198,18 +196,23 @@ void main() {
     expect(app.storage.box<Asset>().count(), 1);
   });
 
-  // * Perilaku saat ini: impor mengganti seluruh isi, termasuk penanda hapus
-  test('impor backup membuang baris terhapus bersama data lama', () async {
+  // * 3.0.0 mengganti seluruh isi, dan data terhapus tetap terhapus
+  test('impor backup mempertahankan penanda hapus', () async {
     tx('Hidup');
     tx('Hapus', deletedAt: DateTime.now());
     CurrencyMigrationService(app.storage).markStoredCurrency(CurrencyCode.idr);
     final data = (await app.backupRepository.exportData().run())
         .getOrElse((f) => throw Exception(f.message))
         .data!;
+    tx('Sesudah backup');
 
-    await app.backupRepository.importData(data).run();
+    final result = await app.backupRepository.importData(data).run();
 
+    expect(result.isRight(), isTrue, reason: '$result');
     final rows = app.storage.box<Transaction>().getAll();
-    expect(rows.map((t) => t.description), ['Hidup']);
+    expect(
+      {for (final t in rows) t.description: t.deletedAt != null},
+      {'Hidup': false, 'Hapus': true},
+    );
   });
 }

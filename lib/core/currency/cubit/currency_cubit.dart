@@ -59,59 +59,18 @@ class CurrencyCubit extends Cubit<CurrencyState> {
     }
   }
 
-  /// Change currency and migrate all database values
-  /// * This will convert all amounts in database from old to new currency
-  Future<CurrencyMigrationResult> setCurrency(
-    CurrencyCode code, {
-    void Function(String status, double progress)? onProgress,
-  }) async {
-    if (code == state.currentCurrency) {
-      return const CurrencyMigrationResult();
-    }
-
-    final oldCurrency = state.currentCurrency;
-
+  /// Mengganti mata uang; false kalau sudah ada nominal (tidak ada konversi)
+  Future<bool> setCurrency(CurrencyCode code) async {
+    if (code == state.currentCurrency) return true;
     try {
-      // * Set migrating state
-      emit(state.copyWith(isMigrating: true));
-
-      // * Migrate all data in database
-      final result = await _migrationService.migrateAllData(
-        fromCurrency: oldCurrency,
-        toCurrency: code,
-        onProgress: onProgress,
-      );
-
-      if (!result.success) {
-        if (!isClosed) emit(state.copyWith(isMigrating: false));
-        return result;
-      }
-
-      // * Konversi + penanda sudah commit; prefs hanya cermin
+      if (!_migrationService.changeCurrency(code)) return false;
+      // * Penanda sudah commit; prefs hanya cermin
       await _syncPreference(code);
-      if (isClosed) return result;
-      emit(state.copyWith(currentCurrency: code, isMigrating: false));
-      logInfo('Currency migrated to ${code.name}');
-
-      return result;
+      if (!isClosed) emit(state.copyWith(currentCurrency: code));
+      return true;
     } catch (e, s) {
-      logError('Failed to migrate currency', e, s);
-      if (!isClosed) emit(state.copyWith(isMigrating: false));
-      return CurrencyMigrationResult.failure(e.toString());
-    }
-  }
-
-  /// Quick currency switch without migration (for display-only)
-  Future<void> setDisplayCurrency(CurrencyCode code) async {
-    try {
-      // * Nominal tidak dikonversi: DB kini dianggap dalam mata uang [code]
-      _migrationService.markStoredCurrency(code);
-      await _syncPreference(code);
-      if (isClosed) return;
-      emit(state.copyWith(currentCurrency: code));
-      logInfo('Display currency changed to ${code.name}');
-    } catch (e, s) {
-      logError('Failed to change display currency', e, s);
+      logError('Failed to change currency', e, s);
+      return false;
     }
   }
 
@@ -128,11 +87,6 @@ class CurrencyCubit extends Cubit<CurrencyState> {
     } catch (e, s) {
       logError('Failed to reload currency from store', e, s);
     }
-  }
-
-  /// Get record counts that will be affected by migration
-  Future<Map<String, int>> getRecordCounts() {
-    return _migrationService.getRecordCounts();
   }
 
   /// Format amount in current currency (no conversion needed now)

@@ -17,6 +17,7 @@ import '../../../support/fake_app_file_storage.dart';
 import '../../../support/locale_test_helper.dart';
 import '../../../support/objectbox_test_store.dart';
 import '../../../support/test_logger.dart';
+import '../../../support/money.dart';
 
 void main() {
   setUpAll(bootstrapTestLogger);
@@ -73,7 +74,7 @@ void main() {
       expect(result.isRight(), isTrue);
       final transaction = result.getOrElse((_) => throw Exception()).data!;
       expect(transaction.ulid, isNotEmpty);
-      expect(transaction.amount, 100);
+      expect(transaction.amountMinor, 100);
       expect(transaction.asset.target?.ulid, asset.ulid);
       expect(transaction.category.target, isNull);
     });
@@ -142,7 +143,7 @@ void main() {
       () async {
         final asset = await createAsset();
         final legacy = Transaction(
-          amount: 9,
+          amountMinor: 9,
           createdAt: DateTime(2024, 6, 1),
           updatedAt: DateTime(2024, 6, 1),
         )..asset.target = asset;
@@ -216,7 +217,7 @@ void main() {
       final updatedAsset = (await assetRepository.getAssetById(ulid: asset.ulid).run())
           .getOrElse((_) => throw Exception())
           .data!;
-      expect(updatedAsset.balance, 100);
+      expect(balanceOf(testStore.storage, updatedAsset), 100);
     });
 
     test('increases asset balance for an income category', () async {
@@ -236,7 +237,7 @@ void main() {
       final updatedAsset = (await assetRepository.getAssetById(ulid: asset.ulid).run())
           .getOrElse((_) => throw Exception())
           .data!;
-      expect(updatedAsset.balance, 200);
+      expect(balanceOf(testStore.storage, updatedAsset), 200);
     });
 
     test('decreases asset balance for an expense category', () async {
@@ -256,7 +257,7 @@ void main() {
       final updatedAsset = (await assetRepository.getAssetById(ulid: asset.ulid).run())
           .getOrElse((_) => throw Exception())
           .data!;
-      expect(updatedAsset.balance, 60);
+      expect(balanceOf(testStore.storage, updatedAsset), 60);
     });
   });
 
@@ -292,7 +293,7 @@ void main() {
       final updatedAsset = (await assetRepository.getAssetById(ulid: asset.ulid).run())
           .getOrElse((_) => throw Exception())
           .data!;
-      expect(updatedAsset.balance, 70);
+      expect(balanceOf(testStore.storage, updatedAsset), 70);
     });
 
     test('records a per-item failure when an asset is missing, without aborting the batch', () async {
@@ -348,7 +349,7 @@ void main() {
       final updatedAsset = (await assetRepository.getAssetById(ulid: asset.ulid).run())
           .getOrElse((_) => throw Exception())
           .data!;
-      expect(updatedAsset.balance, 30);
+      expect(balanceOf(testStore.storage, updatedAsset), 30);
     });
   });
 
@@ -467,7 +468,7 @@ void main() {
 
       final success = result.getOrElse((_) => throw Exception());
       expect(success.data, hasLength(1));
-      expect(success.data!.single.amount, 50);
+      expect(success.data!.single.amountMinor, 50);
     });
 
     test('searches case-insensitively by description', () async {
@@ -501,7 +502,7 @@ void main() {
           .run();
 
       final success = result.getOrElse((_) => throw Exception());
-      expect(success.data!.map((t) => t.amount), [20, 50, 100]);
+      expect(success.data!.map((t) => t.amountMinor), [20, 50, 100]);
     });
 
     test('sorts by amount descending', () async {
@@ -515,7 +516,7 @@ void main() {
           .run();
 
       final success = result.getOrElse((_) => throw Exception());
-      expect(success.data!.map((t) => t.amount), [100, 50, 20]);
+      expect(success.data!.map((t) => t.amountMinor), [100, 50, 20]);
     });
 
     test('sorts by transactionDate descending by default', () async {
@@ -564,7 +565,7 @@ void main() {
       final result = await repository.getTransactionById(ulid: created.ulid).run();
 
       expect(result.isRight(), isTrue);
-      expect(result.getOrElse((_) => throw Exception()).data!.amount, 100);
+      expect(result.getOrElse((_) => throw Exception()).data!.amountMinor, 100);
     });
 
     test('fails for an unknown ulid', () async {
@@ -597,7 +598,7 @@ void main() {
           .run();
 
       final updated = result.getOrElse((_) => throw Exception()).data!;
-      expect(updated.amount, 150);
+      expect(updated.amountMinor, 150);
       expect(updated.description, 'Updated note');
       expect(updated.imagePath, '/tmp/receipt.png');
     });
@@ -666,7 +667,7 @@ void main() {
       final updatedAsset = (await assetRepository.getAssetById(ulid: asset.ulid).run())
           .getOrElse((_) => throw Exception())
           .data!;
-      expect(updatedAsset.balance, 150);
+      expect(balanceOf(testStore.storage, updatedAsset), 150);
     });
 
     test('reverts the old asset and applies to the new asset when the asset changes', () async {
@@ -692,8 +693,8 @@ void main() {
       final refreshedNew = (await assetRepository.getAssetById(ulid: newAsset.ulid).run())
           .getOrElse((_) => throw Exception())
           .data!;
-      expect(refreshedOld.balance, 0);
-      expect(refreshedNew.balance, 100);
+      expect(balanceOf(testStore.storage, refreshedOld), 0);
+      expect(balanceOf(testStore.storage, refreshedNew), 100);
     });
 
     test('flips the balance direction when moving from no category to an expense category', () async {
@@ -717,7 +718,7 @@ void main() {
       final updatedAsset = (await assetRepository.getAssetById(ulid: asset.ulid).run())
           .getOrElse((_) => throw Exception())
           .data!;
-      expect(updatedAsset.balance, -100);
+      expect(balanceOf(testStore.storage, updatedAsset), -100);
     });
   });
 
@@ -747,7 +748,7 @@ void main() {
       final updatedAsset = (await assetRepository.getAssetById(ulid: asset.ulid).run())
           .getOrElse((_) => throw Exception())
           .data!;
-      expect(updatedAsset.balance, 0);
+      expect(balanceOf(testStore.storage, updatedAsset), 0);
     });
 
     test('fails for an unknown ulid', () async {

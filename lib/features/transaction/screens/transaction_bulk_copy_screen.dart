@@ -145,7 +145,7 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
           assetName: trx.asset.target?.name,
           categoryUlid: category?.ulid,
           categoryName: category?.name,
-          amount: trx.amount,
+          amount: context.amountOf(trx.amountMinor),
           transactionDate: DateTime.now(),
           description: trx.description,
         );

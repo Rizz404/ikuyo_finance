@@ -1,0 +1,10 @@
+{
+  "dataMigration": {
+    "roundingTitle": "Amounts will be rounded",
+    "roundingIntro": "These amounts have more decimals than the currency allows. Asset balances stay the same; the difference moves into the opening balance.",
+    "roundingRow": "Stored {stored}, shown {shown}, becomes {next}",
+    "openingShift": "{asset}: opening balance absorbs {amount}",
+    "roundingApprove": "Round them",
+    "cancel": "Cancel"
+  }
+}

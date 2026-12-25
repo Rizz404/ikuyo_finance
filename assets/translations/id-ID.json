@@ -470,7 +470,6 @@
     },
     "intro": "Data berikut akan ditolak saat sinkronisasi nanti. Tidak ada yang diubah atau dihapus otomatis.",
     "issue": {
-      "amountExcessDecimals": "Desimal lebih banyak dari mata uangnya",
       "amountNotConvertible": "Nominal tidak bisa dibaca",
       "amountNotPositive": "Nominal nol atau negatif",
       "amountOverLimit": "Nominal melebihi batas",
@@ -496,6 +495,14 @@
     },
     "title": "Periksa Data",
     "unnamed": "Tanpa nama"
+  },
+  "dataMigration": {
+    "cancel": "Batal",
+    "openingShift": "{asset}: saldo awal menampung {amount}",
+    "roundingApprove": "Bulatkan",
+    "roundingIntro": "Nominal berikut punya desimal lebih banyak daripada mata uangnya. Saldo aset tetap; selisihnya pindah ke saldo awal.",
+    "roundingRow": "Tersimpan {stored}, tampil {shown}, menjadi {next}",
+    "roundingTitle": "Nominal akan dibulatkan"
   },
   "export": {
     "excel": {
@@ -585,7 +592,8 @@
       "currency": "MATA UANG",
       "currencyChangeSuccess": "Mata uang berhasil diubah",
       "currencyLabel": "Mata Uang",
-      "currencySubtitle": "Semua nilai akan dikonversi",
+      "currencyLocked": "Mata uang tidak bisa diganti karena sudah ada nominal",
+      "currencySubtitle": "Bisa diganti selama belum ada nominal",
       "currencyTitle": "Mata Uang",
       "language": "Bahasa",
       "languageSubtitle": "Pilih bahasa aplikasi",
@@ -701,26 +709,6 @@
     },
     "colorPicker": {
       "customColorLabel": "Warna Custom (Hex)"
-    },
-    "currencyMigration": {
-      "assets": "Aset",
-      "budgets": "Budget",
-      "cancel": "Batal",
-      "close": "Tutup",
-      "confirmTitle": "Konfirmasi Perubahan",
-      "duration": "Selesai dalam {ms}ms",
-      "errorDesc": "Terjadi kesalahan saat migrasi: {error}",
-      "failed": "Migrasi Gagal",
-      "irreversibleWarning": "Proses ini tidak dapat dibatalkan. Pastikan Anda yakin.",
-      "proceed": "Lanjutkan",
-      "records": "{count} records",
-      "starting": "Memulai migrasi...",
-      "success": "Migrasi Berhasil",
-      "successDesc": "Semua data keuangan berhasil dikonversi dari {from} ke {to}.",
-      "title": "Migrasi Mata Uang",
-      "total": "Total",
-      "transactions": "Transaksi",
-      "warningDesc": "Semua nilai aset, transaksi, dan budget akan dikonversi ke mata uang baru."
     },
     "detailActions": {
       "delete": "Hapus",

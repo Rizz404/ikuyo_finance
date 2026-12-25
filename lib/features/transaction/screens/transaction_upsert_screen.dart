@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
 import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
 import 'package:ikuyo_finance/core/currency/utils/currency_input.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
@@ -200,8 +201,9 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
   }
 
   String? _buildInitialAmountValue() {
-    final amount = widget.transaction?.amount;
-    if (amount == null) return null;
+    final minor = widget.transaction?.amountMinor;
+    if (minor == null) return null;
+    final amount = context.amountOf(minor);
 
     final decimalDigits = context
         .read<CurrencyCubit>()

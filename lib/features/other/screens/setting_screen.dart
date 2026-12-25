@@ -10,9 +10,7 @@ import 'package:ikuyo_finance/features/asset/bloc/asset_bloc.dart';
 import 'package:ikuyo_finance/features/budget/bloc/budget_bloc.dart';
 import 'package:ikuyo_finance/features/other/widgets/setting_group.dart';
 import 'package:ikuyo_finance/features/other/widgets/setting_tile.dart';
-import 'package:ikuyo_finance/features/transaction/bloc/transaction_bloc.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
-import 'package:ikuyo_finance/shared/widgets/currency_migration_dialog.dart';
 import 'package:ikuyo_finance/shared/widgets/screen_wrapper.dart';
 
 class SettingScreen extends StatelessWidget {
@@ -110,23 +108,23 @@ class SettingScreen extends StatelessWidget {
   ) async {
     if (newCurrency == currentState.currentCurrency) return;
 
-    // * Show confirmation & migration dialog
-    final success = await CurrencyMigrationDialog.show(
-      context,
-      from: currentState.currentCurrency,
-      to: newCurrency,
+    final changed = await context.read<CurrencyCubit>().setCurrency(
+      newCurrency,
     );
-
-    if (success && context.mounted) {
-      // * Refresh all blocs to reload migrated data
-      context.read<AssetBloc>().add(const AssetRefreshed());
-      context.read<TransactionBloc>().add(const TransactionRefreshed());
-      context.read<BudgetBloc>().add(const BudgetRefreshed());
-
-      ToastHelper.instance.showSuccess(
+    if (!context.mounted) return;
+    if (!changed) {
+      ToastHelper.instance.showWarning(
         context: context,
-        title: LocaleKeys.otherSettingCurrencyChangeSuccess.tr(),
+        title: LocaleKeys.otherSettingCurrencyLocked.tr(),
       );
+      return;
     }
+    context.read<AssetBloc>().add(const AssetRefreshed());
+    context.read<BudgetBloc>().add(const BudgetRefreshed());
+
+    ToastHelper.instance.showSuccess(
+      context: context,
+      title: LocaleKeys.otherSettingCurrencyChangeSuccess.tr(),
+    );
   }
 }

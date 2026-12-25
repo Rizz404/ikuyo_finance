@@ -46,10 +46,10 @@ void main() {
     app.storage.box<Asset>().put(asset);
     app.storage.box<Category>().put(salary);
     app.storage.box<Budget>().put(
-      Budget(amountLimit: 100)..category.target = salary,
+      Budget(amountLimitMinor: 100)..category.target = salary,
     );
     app.storage.box<Transaction>().put(
-      Transaction(amount: 0, type: 1, description: 'Kosong')
+      Transaction(amountMinor: 0, type: 1, description: 'Kosong')
         ..asset.target = asset,
     );
 
@@ -68,7 +68,11 @@ void main() {
     tester,
   ) async {
     app.storage.box<Asset>().put(
-      Asset(name: 'n' * 101, type: AssetType.cash.index),
+      Asset(
+        name: 'n' * 101,
+        type: AssetType.cash.index,
+        openingBalanceMinor: 0,
+      ),
     );
 
     await open(tester);
@@ -87,7 +91,7 @@ void main() {
     final salary = Category(name: 'Salary', type: CategoryType.income.index);
     app.storage.box<Category>().put(salary);
     app.storage.box<Budget>().put(
-      Budget(amountLimit: 100)..category.target = salary,
+      Budget(amountLimitMinor: 100)..category.target = salary,
     );
     final group = AutoTransactionGroup(name: '', startDate: DateTime.now());
     app.storage.box<AutoTransactionGroup>().put(group);

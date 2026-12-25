@@ -232,7 +232,7 @@ void main() {
       expectLiveIntact();
       final result = await pending;
       expect(result.isRight(), isTrue, reason: '$result');
-      expect(store.storage.box<Asset>().getAll().single.ulid, 'a1');
+      expect(store.storage.box<Asset>().getAll().single.ulid, 'A1');
       expect(
         CurrencyMigrationService(store.storage).readMarker(),
         CurrencyCode.idr,
@@ -245,21 +245,21 @@ void main() {
         final result = await repo.importData(snapshot()).run();
         expect(result.isRight(), isTrue, reason: '$result');
         final t = store.storage.box<Transaction>().getAll().single;
-        expect(t.ulid, 't1');
-        expect(t.amount, 168000);
-        expect(t.asset.target!.ulid, 'a1');
-        expect(t.category.target!.ulid, 'c1');
+        expect(t.ulid, 'T1');
+        expect(t.amountMinor, 168000);
+        expect(t.asset.target!.ulid, 'A1');
+        expect(t.category.target!.ulid, 'C1');
         final c = store.storage.box<Category>().getAll().firstWhere(
-          (c) => c.ulid == 'c1',
+          (c) => c.ulid == 'C1',
         );
-        expect(c.parent.target!.ulid, 'p1');
+        expect(c.parent.target!.ulid, 'P1');
         expect(
           store.storage.box<Budget>().getAll().single.category.target!.ulid,
-          'c1',
+          'C1',
         );
         final item = store.storage.box<AutoTransactionItem>().getAll().single;
-        expect(item.group.target!.ulid, 'g1');
-        expect(item.transaction.target!.ulid, 't1');
+        expect(item.group.target!.ulid, 'G1');
+        expect(item.transaction.target!.ulid, 'T1');
         expect(
           store.storage
               .box<AutoTransactionLog>()
@@ -268,7 +268,7 @@ void main() {
               .group
               .target!
               .ulid,
-          'g1',
+          'G1',
         );
         expect(store.storage.box<CurrencyMarker>().count(), 1);
         expect(

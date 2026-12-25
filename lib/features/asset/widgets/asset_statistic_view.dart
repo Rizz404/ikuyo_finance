@@ -52,7 +52,8 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
   Map<AssetType, double> _groupByType() {
     final map = <AssetType, double>{};
     for (final asset in widget.assets) {
-      map[asset.assetType] = (map[asset.assetType] ?? 0) + asset.balance;
+      map[asset.assetType] =
+          (map[asset.assetType] ?? 0) + context.amountOf(asset.balanceMinor!);
     }
     return map;
   }
@@ -63,16 +64,16 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
       return _buildEmptyState(context);
     }
 
-    final totalBalance = widget.assets.fold(0.0, (sum, a) => sum + a.balance);
+    final totalBalance = context.amountOf(
+      widget.assets.fold<int>(0, (sum, a) => sum + a.balanceMinor!),
+    );
     final byType = _groupByType();
     final sortedEntries = byType.entries.where((e) => e.value > 0).toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return CustomScrollView(
       slivers: [
-        SliverToBoxAdapter(
-          child: _buildSummaryCard(context, totalBalance),
-        ),
+        SliverToBoxAdapter(child: _buildSummaryCard(context, totalBalance)),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),

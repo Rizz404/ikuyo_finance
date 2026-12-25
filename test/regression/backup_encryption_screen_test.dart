@@ -18,6 +18,7 @@ import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_data.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_v3.dart';
 import 'package:ikuyo_finance/features/backup/screens/backup_screen.dart';
 import 'package:ikuyo_finance/features/backup/services/backup_crypto.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
@@ -200,7 +201,10 @@ void main() {
     final decoded = await tester.runAsync(
       () => BackupCrypto.decodeBackup(bytes, passphrase: _pass),
     );
-    expect(decoded!.data.categories.map((c) => c.name), ['SecretFood']);
+    expect(
+      (decoded!.content as BackupV3).data['categories']!.map((c) => c['name']),
+      ['SecretFood'],
+    );
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
   }, timeout: const Timeout(Duration(seconds: 60)));
@@ -227,8 +231,7 @@ void main() {
     final decoded = await tester.runAsync(
       () => BackupCrypto.decodeBackup(bytes, passphrase: _pass),
     );
-    expect(decoded!.data.currency?.code, 'idr');
-    expect(decoded.data.currency?.decimalDigits, 0);
+    expect((decoded!.content as BackupV3).currency, CurrencyCode.idr);
     expect(
       CurrencyMigrationService(app.storage).readMarker(),
       CurrencyCode.idr,
@@ -260,7 +263,9 @@ void main() {
     final file = backups().single;
     expect(file.path, endsWith('.json'));
     expect(
-      BackupData.fromJsonString(file.readAsStringSync()).categories.single.name,
+      BackupV3.fromJsonString(
+        file.readAsStringSync(),
+      ).data['categories']!.single['name'],
       'PlainFood',
     );
     await tester.pump(const Duration(seconds: 6));

@@ -19,6 +19,7 @@
       "title": "Pengaturan",
       "appearance": "TAMPILAN",
       "currency": "MATA UANG",
+      "currencyLocked": "Mata uang tidak bisa diganti karena sudah ada nominal",
       "currencyChangeSuccess": "Mata uang berhasil diubah",
       "theme": "Tema",
       "themeTitle": "Tema Aplikasi",
@@ -28,7 +29,7 @@
       "themeSystem": "Sistem",
       "currencyLabel": "Mata Uang",
       "currencyTitle": "Mata Uang",
-      "currencySubtitle": "Semua nilai akan dikonversi",
+      "currencySubtitle": "Bisa diganti selama belum ada nominal",
       "language": "Bahasa",
       "languageTitle": "Bahasa",
       "languageSubtitle": "Pilih bahasa aplikasi"

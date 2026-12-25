@@ -16,7 +16,6 @@
     "issue": {
       "amountNotConvertible": "Amount cannot be read",
       "amountNotPositive": "Amount is zero or negative",
-      "amountExcessDecimals": "More decimals than the currency allows",
       "amountOverLimit": "Amount exceeds the limit",
       "missingAsset": "No asset",
       "missingCategory": "Its category no longer exists",

@@ -5,9 +5,12 @@ abstract class BackupEvent {}
 class BackupExportRequested extends BackupEvent {}
 
 class BackupImportRequested extends BackupEvent {
-  final BackupData backupData;
+  final BackupContent backup;
 
-  BackupImportRequested(this.backupData);
+  /// Pengguna menyetujui pembulatan nominal backup format lama
+  final bool roundingApproved;
+
+  BackupImportRequested(this.backup, {this.roundingApproved = false});
 }
 
 class BackupSummaryRequested extends BackupEvent {}

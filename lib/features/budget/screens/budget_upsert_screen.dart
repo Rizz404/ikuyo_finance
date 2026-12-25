@@ -5,6 +5,7 @@ import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
 import 'package:ikuyo_finance/core/currency/utils/currency_input.dart';
+import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/utils/toast_helper.dart';
@@ -249,9 +250,17 @@ class _BudgetUpsertScreenState extends State<BudgetUpsertScreen> {
                     label: LocaleKeys.budgetUpsertAmountLimitLabel.tr(),
                     // * Format mengikuti mata uang aktif agar desimal tidak
                     // * dibulatkan saat edit (A16)
-                    initialValue: widget.budget?.amountLimit.toStringAsFixed(
-                      context.read<CurrencyCubit>().state.currency.decimalDigits,
-                    ),
+                    initialValue: widget.budget == null
+                        ? null
+                        : context
+                              .amountOf(widget.budget!.amountLimitMinor)
+                              .toStringAsFixed(
+                                context
+                                    .read<CurrencyCubit>()
+                                    .state
+                                    .currency
+                                    .decimalDigits,
+                              ),
                     placeHolder: LocaleKeys.budgetUpsertAmountLimitPlaceholder
                         .tr(),
                     type: AppTextFieldType.currency,

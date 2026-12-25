@@ -1,9 +1,10 @@
-// Regression: CORE-5 / A09 (non-atomic currency migration; retry after a
-// partial failure double-converts). The A09 round-trip rounding loss is
-// expected precision loss and is not asserted here. Real ObjectBox store.
+// Regression: CORE-5 / A09. Konversi massal sudah dibuang; mata uang hanya bisa
+// diganti selama belum ada nominal, sehingga nominal tidak pernah berubah arti.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikuyo_finance/core/currency/currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 
@@ -14,57 +15,53 @@ void main() {
   setUpAll(bootstrapTestLogger);
 
   late ObjectBoxTestStore store;
-  setUp(() async => store = await ObjectBoxTestStore.open());
+  late CurrencyMigrationService service;
+  setUp(() async {
+    store = await ObjectBoxTestStore.open();
+    service = CurrencyMigrationService(store.storage)
+      ..markStoredCurrency(CurrencyCode.idr);
+  });
   tearDown(() => store.close());
 
-  test('a failure mid-migration leaves every record unchanged and a retry '
-      'converts exactly once', () async {
-    final a = Asset(name: 'A', type: 0, balance: 168000);
-    store.storage.box<Asset>().put(a);
-    final t = Transaction(amount: 16800)..asset.target = a;
-    store.storage.box<Transaction>().put(t);
-    final b = Budget(amountLimit: 33600);
-    store.storage.box<Budget>().put(b);
+  CurrencyCode stored() => storedCurrency(store.storage.store).code;
 
-    final svc = CurrencyMigrationService(store.storage);
-    final failed = await svc.migrateAllData(
-      fromCurrency: CurrencyCode.idr,
-      toCurrency: CurrencyCode.usd,
-      onProgress: (status, progress) {
-        // * Simulasi crash/exception setelah aset dikonversi dan tersimpan
-        if (status.startsWith('Migrating transaction ')) {
-          throw StateError('simulated failure while migrating transactions');
-        }
-      },
-    );
-    expect(failed.success, isFalse);
-    expect(store.storage.box<Asset>().get(a.id)!.balance, 168000);
-    expect(store.storage.box<Transaction>().get(t.id)!.amount, 16800);
-    expect(store.storage.box<Budget>().get(b.id)!.amountLimit, 33600);
+  final amounts = <String, void Function()>{
+    'saldo awal aset': () => store.storage.box<Asset>().put(
+      Asset(name: 'A', type: 0, openingBalanceMinor: 168000, currency: 'idr'),
+    ),
+    'transaksi': () =>
+        store.storage.box<Transaction>().put(Transaction(amountMinor: 16800)),
+    'anggaran': () => store.storage.box<Budget>().put(
+      Budget(amountLimitMinor: 33600, currency: 'idr'),
+    ),
+    'item otomatis': () => store.storage.box<AutoTransactionItem>().put(
+      AutoTransactionItem(amountMinor: 500),
+    ),
+  };
 
-    final retry = await svc.migrateAllData(
-      fromCurrency: CurrencyCode.idr,
-      toCurrency: CurrencyCode.usd,
+  for (final MapEntry(key: name, value: seed) in amounts.entries) {
+    test('dikunci kalau sudah ada $name', () {
+      seed();
+
+      expect(service.changeCurrency(CurrencyCode.usd), isFalse);
+      expect(stored(), CurrencyCode.idr);
+    });
+  }
+
+  test('tanpa nominal: penanda, aset, dan anggaran ikut berganti', () {
+    store.storage.box<Asset>().put(
+      Asset(name: 'A', type: 0, openingBalanceMinor: 0, currency: 'idr'),
     );
-    expect(retry.success, isTrue);
-    final idr = Currency.getByCode(CurrencyCode.idr);
-    final usd = Currency.getByCode(CurrencyCode.usd);
-    double conv(double v) => CurrencyConverter.convert(
-      amount: v,
-      from: idr,
-      to: usd,
+    store.storage.box<Budget>().put(
+      Budget(amountLimitMinor: 100, currency: 'idr', deletedAt: DateTime.now()),
     );
-    expect(
-      store.storage.box<Asset>().get(a.id)!.balance,
-      closeTo(conv(168000), 0.006),
-    );
-    expect(
-      store.storage.box<Transaction>().get(t.id)!.amount,
-      closeTo(conv(16800), 0.006),
-    );
-    expect(
-      store.storage.box<Budget>().get(b.id)!.amountLimit,
-      closeTo(conv(33600), 0.006),
-    );
+
+    expect(service.changeCurrency(CurrencyCode.usd), isTrue);
+
+    expect(stored(), CurrencyCode.usd);
+    expect(store.storage.box<Asset>().getAll().single.currency, 'usd');
+    final budget = store.storage.box<Budget>().getAll().single;
+    expect(budget.currency, 'usd');
+    expect(budget.amountLimitMinor, 100);
   });
 }

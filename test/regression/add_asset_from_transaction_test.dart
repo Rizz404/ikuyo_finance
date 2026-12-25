@@ -28,7 +28,7 @@ void main() {
     });
     rootBundle.clear();
     app = await TestApp.boot();
-    wallet = Asset(name: 'Wallet', type: AssetType.cash.index, balance: 1000);
+    wallet = Asset(name: 'Wallet', type: AssetType.cash.index, openingBalanceMinor: 1000);
     app.storage.box<Asset>().put(wallet);
   });
   tearDown(() => app.close());
@@ -100,7 +100,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     final stored = app.storage.box<Transaction>().getAll().single;
-    expect(stored.amount, 2500);
+    expect(stored.amountMinor, 2500);
     expect(stored.description, 'Kopi');
     expect(stored.direction, CategoryType.income);
     expect(stored.asset.target!.name, 'Tabungan');
@@ -110,7 +110,7 @@ void main() {
     tester,
   ) async {
     final t = Transaction(
-      amount: 100,
+      amountMinor: 100,
       type: CategoryType.expense.index,
       transactionDate: DateTime.now(),
     )..asset.target = wallet;

@@ -1,5 +1,4 @@
-/// Baca dan tulis [BackupV3] dari/ke database format baru. Belum dipakai layar
-/// backup (bagian 6).
+/// Baca dan tulis [BackupV3] dari/ke database format baru.
 library;
 
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
@@ -34,11 +33,13 @@ BackupV3 exportBackupV3(Store store) => store.runInTransaction(TxMode.read, () {
   final currency = CurrencyMigrationService(
     ObjectBoxStorage.wrap(store),
   ).readMarker();
+  // ! Tidak ditebak: database yang sudah dimigrasi selalu punya penanda
+  if (currency == null) throw StateError('mata uang data belum ditetapkan');
   final legacy = store.box<DataVersion>().getAll().first.legacyCurrency;
 
   return BackupV3(
     createdAt: DateTime.now(),
-    currency: currency!,
+    currency: currency,
     legacyCurrency: legacy == null ? null : CurrencyCode.values.byName(legacy),
     data: {
       'categories': [

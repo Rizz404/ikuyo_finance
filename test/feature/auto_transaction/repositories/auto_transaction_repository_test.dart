@@ -29,7 +29,7 @@ void main() {
   /// Puts a bare-bones [Transaction] directly into the store so it can be
   /// used as the template referenced by an [AutoTransactionItem].
   Transaction createTransactionFixture({double amount = 10000}) {
-    final transaction = Transaction(amount: amount);
+    final transaction = Transaction(amountMinor: amount.round());
     testStore.storage.box<Transaction>().put(transaction);
     return transaction;
   }

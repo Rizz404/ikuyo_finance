@@ -23,6 +23,7 @@ import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:workmanager_android/workmanager_android.dart';
 
 import '../support/test_logger.dart';
+import '../support/money.dart';
 
 class _FakeNotif extends Fake implements AutoTransactionNotificationService {
   int shown = 0;
@@ -76,11 +77,11 @@ void main() {
   });
 
   void seedPendingGroup() {
-    final asset = Asset(name: 'Cash', type: 0, balance: 1000);
+    final asset = Asset(name: 'Cash', type: 0, openingBalanceMinor: 1000);
     ui.box<Asset>().put(asset);
     final cat = Category(name: 'Food', type: CategoryType.expense.index);
     ui.box<Category>().put(cat);
-    final template = Transaction(amount: 10, transactionDate: DateTime(2026))
+    final template = Transaction(amountMinor: 10, transactionDate: DateTime(2026))
       ..asset.target = asset
       ..category.target = cat;
     ui.box<Transaction>().put(template);
@@ -108,7 +109,7 @@ void main() {
     expect(ok, isTrue);
     // * UI store melihat transaksi hasil isolate/background run
     expect(ui.box<Transaction>().count(), 2);
-    expect(ui.box<Asset>().getAll().single.balance, 990);
+    expect(balanceOf(ui, ui.box<Asset>().getAll().single), 990);
     expect(shown, 1);
   });
 

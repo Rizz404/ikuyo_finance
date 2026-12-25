@@ -16,7 +16,6 @@
     "issue": {
       "amountNotConvertible": "Nominal tidak bisa dibaca",
       "amountNotPositive": "Nominal nol atau negatif",
-      "amountExcessDecimals": "Desimal lebih banyak dari mata uangnya",
       "amountOverLimit": "Nominal melebihi batas",
       "missingAsset": "Tanpa aset",
       "missingCategory": "Kategorinya sudah tidak ada",

@@ -1,5 +1,8 @@
 import 'package:fpdart/fpdart.dart' hide Order;
+import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
+import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/utils/local_time.dart';
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
@@ -15,11 +18,6 @@ import 'package:ikuyo_finance/features/transaction/repositories/transaction_repo
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
-
-// * Helper untuk menghitung balance adjustment berdasarkan arah transaksi
-double _getBalanceAdjustment(double amount, CategoryType direction) {
-  return direction == CategoryType.expense ? -amount : amount;
-}
 
 // * Satu aturan arah untuk semua jalur (sama dengan Transaction.direction,
 // * backfill, dan import backup): type eksplisit → tipe kategori → income.
@@ -42,6 +40,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
   Box<Transaction> get _box => _storage.box<Transaction>();
   Box<Asset> get _assetBox => _storage.box<Asset>();
   Box<Category> get _categoryBox => _storage.box<Category>();
+
+  int get _digits => storedCurrency(_storage.store).decimalDigits;
+  int _toMinor(double amount) => amountToMinor(amount, _digits);
 
   // * Data terhapus diperlakukan sama seperti tidak ada
   Asset? _findAsset(String ulid) => _assetBox
@@ -66,7 +67,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
       () async {
         logService('Buat transaksi', 'aset: ${params.assetUlid}');
 
-        // * Transaksi & saldo ditulis atomik dalam satu transaksi ObjectBox
+        // * Saldo aset dihitung dari transaksi, jadi hanya transaksi yang ditulis
         return _storage.store.runInTransaction(TxMode.write, () {
           // * Get asset (required)
           final asset = _findAsset(params.assetUlid);
@@ -77,9 +78,12 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
           // * Tanpa tanggal pilihan: tanggal tercatat = saat dibuat (F6)
           final recordedAt = DateTime.now();
+          final date = params.transactionDate ?? recordedAt;
           final transaction = Transaction(
-            amount: params.amount,
-            transactionDate: params.transactionDate ?? recordedAt,
+            amountMinor: params.amountMinor ?? _toMinor(params.amount),
+            transactionDate: date,
+            occurredOn: localDay(date),
+            isAdjustment: false,
             description: params.description,
             imagePath: params.imagePath,
             createdAt: recordedAt,
@@ -110,17 +114,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
           transaction.type = direction.index;
           _box.put(transaction);
 
-          // * Update asset balance berdasarkan arah transaksi
-          // * Income: +amount, Expense: -amount
-          final balanceAdjustment = _getBalanceAdjustment(
-            params.amount,
-            direction,
-          );
-          asset.balance += balanceAdjustment;
-          asset.updatedAt = DateTime.now();
-          _assetBox.put(asset);
-
-          logInfo('Transaksi berhasil dibuat, saldo aset diperbarui');
+          logInfo('Transaksi berhasil dibuat');
 
           return Success(
             message: 'Transaksi berhasil dibuat',
@@ -178,15 +172,13 @@ class TransactionRepositoryImpl implements TransactionRepository {
     return _storage.store.runInTransaction(TxMode.write, () {
       final List<Transaction> successfulTransactions = [];
       final List<BulkCreateFailure> failedTransactions = [];
-      final Map<String, Asset> modifiedAssets = {};
 
       for (int i = 0; i < paramsList.length; i++) {
         final params = paramsList[i];
 
         try {
           // * Get asset (required)
-          final asset =
-              modifiedAssets[params.assetUlid] ?? _findAsset(params.assetUlid);
+          final asset = _findAsset(params.assetUlid);
 
           if (asset == null) {
             failedTransactions.add(
@@ -201,9 +193,12 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
           // * Tanpa tanggal pilihan: tanggal tercatat = saat dibuat (F6)
           final recordedAt = DateTime.now();
+          final date = params.transactionDate ?? recordedAt;
           final transaction = Transaction(
-            amount: params.amount,
-            transactionDate: params.transactionDate ?? recordedAt,
+            amountMinor: params.amountMinor ?? _toMinor(params.amount),
+            transactionDate: date,
+            occurredOn: localDay(date),
+            isAdjustment: false,
             description: params.description,
             imagePath: params.imagePath,
             createdAt: recordedAt,
@@ -248,17 +243,6 @@ class TransactionRepositoryImpl implements TransactionRepository {
           transaction.type = direction.index;
           _box.put(transaction);
 
-          // * Update asset balance
-          final balanceAdjustment = _getBalanceAdjustment(
-            params.amount,
-            direction,
-          );
-          asset.balance += balanceAdjustment;
-          asset.updatedAt = DateTime.now();
-
-          // * Track modified asset
-          modifiedAssets[params.assetUlid] = asset;
-
           successfulTransactions.add(transaction);
         } catch (e) {
           failedTransactions.add(
@@ -269,11 +253,6 @@ class TransactionRepositoryImpl implements TransactionRepository {
             ),
           );
         }
-      }
-
-      // * Save all modified assets at once
-      if (modifiedAssets.isNotEmpty) {
-        _assetBox.putMany(modifiedAssets.values.toList());
       }
 
       logInfo(
@@ -311,14 +290,15 @@ class TransactionRepositoryImpl implements TransactionRepository {
         if (dateCondition != null) conditions.add(dateCondition);
 
         // * Amount range filter
-        if (params.minAmount != null && params.maxAmount != null) {
+        final min = params.minAmount;
+        final max = params.maxAmount;
+        if (min != null) {
           conditions.add(
-            Transaction_.amount.between(params.minAmount!, params.maxAmount!),
+            Transaction_.amountMinor.greaterOrEqual(_toMinor(min)),
           );
-        } else if (params.minAmount != null) {
-          conditions.add(Transaction_.amount.greaterOrEqual(params.minAmount!));
-        } else if (params.maxAmount != null) {
-          conditions.add(Transaction_.amount.lessOrEqual(params.maxAmount!));
+        }
+        if (max != null) {
+          conditions.add(Transaction_.amountMinor.lessOrEqual(_toMinor(max)));
         }
 
         // * Case-insensitive search by description
@@ -345,7 +325,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
         switch (params.sortBy) {
           case TransactionSortBy.amount:
-            queryBuilder.order(Transaction_.amount, flags: orderFlags);
+            queryBuilder.order(Transaction_.amountMinor, flags: orderFlags);
             break;
           case TransactionSortBy.createdAt:
             queryBuilder.order(Transaction_.createdAt, flags: orderFlags);
@@ -464,15 +444,16 @@ class TransactionRepositoryImpl implements TransactionRepository {
             throw Exception('Transaksi tidak ditemukan');
           }
 
-          final oldAmount = transaction.amount;
-          final oldAsset = transaction.asset.target;
           final oldCategory = transaction.category.target;
           final oldDirection = transaction.direction;
 
           // * Update fields jika ada
-          if (params.amount != null) transaction.amount = params.amount!;
+          if (params.amount != null) {
+            transaction.amountMinor = _toMinor(params.amount!);
+          }
           if (params.transactionDate != null) {
             transaction.transactionDate = params.transactionDate;
+            transaction.occurredOn = localDay(params.transactionDate!);
           }
           if (params.description != null) {
             transaction.description = params.description;
@@ -482,9 +463,8 @@ class TransactionRepositoryImpl implements TransactionRepository {
           }
 
           // * Update asset jika ada
-          Asset? newAsset;
           if (params.assetUlid != null) {
-            newAsset = _findAsset(params.assetUlid!);
+            final newAsset = _findAsset(params.assetUlid!);
 
             if (newAsset == null) {
               throw Exception('Aset tidak ditemukan');
@@ -519,45 +499,10 @@ class TransactionRepositoryImpl implements TransactionRepository {
               : oldDirection;
           transaction.type = newDirection.index;
 
-          // * Handle balance updates
-          final amountChanged =
-              params.amount != null && params.amount != oldAmount;
-          final assetChanged =
-              newAsset != null && newAsset.ulid != oldAsset?.ulid;
-          final directionChanged = newDirection != oldDirection;
-
-          // * Calculate old and new balance adjustments
-          final oldBalanceAdjustment = _getBalanceAdjustment(
-            oldAmount,
-            oldDirection,
-          );
-          final newBalanceAdjustment = _getBalanceAdjustment(
-            transaction.amount,
-            newDirection,
-          );
-
-          if (assetChanged && oldAsset != null) {
-            // * Revert old asset balance (undo old adjustment)
-            oldAsset.balance -= oldBalanceAdjustment;
-            oldAsset.updatedAt = DateTime.now();
-            _assetBox.put(oldAsset);
-
-            // * Apply to new asset
-            newAsset.balance += newBalanceAdjustment;
-            newAsset.updatedAt = DateTime.now();
-            _assetBox.put(newAsset);
-          } else if ((amountChanged || directionChanged) && oldAsset != null) {
-            // * Same asset, different amount or category: adjust by difference
-            final difference = newBalanceAdjustment - oldBalanceAdjustment;
-            oldAsset.balance += difference;
-            oldAsset.updatedAt = DateTime.now();
-            _assetBox.put(oldAsset);
-          }
-
           transaction.updatedAt = DateTime.now();
           _box.put(transaction);
 
-          logInfo('Transaksi berhasil diperbarui, saldo aset diperbarui');
+          logInfo('Transaksi berhasil diperbarui');
           return Success(
             message: 'Transaksi berhasil diperbarui',
             data: transaction,
@@ -590,21 +535,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
             throw Exception('Transaksi tidak ditemukan');
           }
 
-          // * Revert asset balance (undo the original adjustment)
-          final asset = transaction.asset.target;
-          if (asset != null) {
-            final balanceAdjustment = _getBalanceAdjustment(
-              transaction.amount,
-              transaction.direction,
-            );
-            asset.balance -= balanceAdjustment;
-            asset.updatedAt = DateTime.now();
-            _assetBox.put(asset);
-          }
-
           transaction.deletedAt = transaction.updatedAt = DateTime.now();
           _box.put(transaction);
-          logInfo('Transaksi berhasil dihapus, saldo aset dikembalikan');
+          logInfo('Transaksi berhasil dihapus');
 
           return const ActionSuccess(message: 'Transaksi berhasil dihapus');
         });
@@ -663,24 +596,24 @@ class TransactionRepositoryImpl implements TransactionRepository {
           }
         }
 
-        // * Calculate totals
-        double totalIncome = 0;
-        double totalExpense = 0;
+        // * Calculate totals (dijumlah dalam satuan terkecil)
+        final digits = _digits;
+        int totalOf(List<Transaction> rows) =>
+            rows.fold(0, (sum, t) => sum + t.amountMinor!);
+        var incomeMinor = 0;
+        var expenseMinor = 0;
 
         // * Build income summaries
         final incomeSummaries = <CategorySummary>[];
         for (final entry in incomeByCategory.entries) {
           final categoryTransactions = entry.value;
-          final total = categoryTransactions.fold<double>(
-            0,
-            (sum, t) => sum + t.amount,
-          );
-          totalIncome += total;
+          final total = totalOf(categoryTransactions);
+          incomeMinor += total;
 
           incomeSummaries.add(
             CategorySummary(
               category: categoryTransactions.first.category.target,
-              totalAmount: total,
+              totalAmount: minorToAmount(total, digits),
               transactionCount: categoryTransactions.length,
             ),
           );
@@ -690,20 +623,20 @@ class TransactionRepositoryImpl implements TransactionRepository {
         final expenseSummaries = <CategorySummary>[];
         for (final entry in expenseByCategory.entries) {
           final categoryTransactions = entry.value;
-          final total = categoryTransactions.fold<double>(
-            0,
-            (sum, t) => sum + t.amount,
-          );
-          totalExpense += total;
+          final total = totalOf(categoryTransactions);
+          expenseMinor += total;
 
           expenseSummaries.add(
             CategorySummary(
               category: categoryTransactions.first.category.target,
-              totalAmount: total,
+              totalAmount: minorToAmount(total, digits),
               transactionCount: categoryTransactions.length,
             ),
           );
         }
+
+        final totalIncome = minorToAmount(incomeMinor, digits);
+        final totalExpense = minorToAmount(expenseMinor, digits);
 
         // * Calculate percentages and sort by amount descending
         final incomeWithPercentage = incomeSummaries.map((summary) {
@@ -727,9 +660,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
           expenseSummaries: expenseWithPercentage,
         );
 
-        logInfo(
-          'Ringkasan statistik diambil: pemasukan=${summary.totalIncome}, pengeluaran=${summary.totalExpense}',
-        );
+        logInfo('Ringkasan statistik diambil');
 
         return Success(
           message: 'Ringkasan statistik berhasil diambil',

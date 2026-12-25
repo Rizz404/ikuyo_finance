@@ -24,7 +24,7 @@ class AutoItemTile extends StatelessWidget {
     final tx = item.template;
     final description = tx?.description ?? 'Unnamed Transaction';
     final category = tx?.category.target?.name;
-    final amount = tx?.amount ?? 0;
+    final amount = context.amountOf(tx?.amountMinor);
     final currencySymbol = context.read<CurrencyCubit>().symbol;
 
     return ListTile(

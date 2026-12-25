@@ -9,6 +9,7 @@ import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/data_check/models/data_issue.dart';
 import 'package:ikuyo_finance/features/data_check/services/data_inspector.dart';
+import 'package:ikuyo_finance/features/data_migration/services/legacy_converter.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
@@ -24,7 +25,7 @@ void main() {
 
   setUp(() async {
     store = await ObjectBoxTestStore.open();
-    asset = Asset(name: 'Cash', type: 0);
+    asset = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
     expense = Category(name: 'Food', type: CategoryType.expense.index);
     income = Category(name: 'Salary', type: CategoryType.income.index);
     box<Asset>().put(asset);
@@ -33,7 +34,7 @@ void main() {
   tearDown(() => store.close());
 
   Transaction tx({
-    double amount = 1000,
+    int? amount = 1000,
     CategoryType type = CategoryType.expense,
     Category? category,
     String? ulid,
@@ -41,7 +42,7 @@ void main() {
     bool withAsset = true,
   }) {
     final t = Transaction(
-      amount: amount,
+      amountMinor: amount,
       type: type.index,
       ulid: ulid,
       description: description,
@@ -53,23 +54,18 @@ void main() {
     return t;
   }
 
-  Set<DataIssueKind> kindsOf(
-    String ulid, [
-    CurrencyCode currency = CurrencyCode.idr,
-  ]) => inspectData(
+  Set<DataIssueKind> kindsOf(String ulid) => inspectData(
     store.storage.store,
-    currency,
   ).issues.where((i) => i.ulid == ulid).map((i) => i.kind).toSet();
-
   Budget budget({
-    double limit = 100,
+    int limit = 100,
     BudgetPeriod period = BudgetPeriod.monthly,
     Category? category,
     DateTime? start,
     DateTime? end,
   }) {
     final b = Budget(
-      amountLimit: limit,
+      amountLimitMinor: limit,
       period: period.index,
       startDate: start,
       endDate: end,
@@ -118,18 +114,24 @@ void main() {
     expect(kindsOf(negative.ulid), {DataIssueKind.amountNotPositive});
   });
 
+  // * Desimal berlebih hanya ada di data lama, jadi diperiksa sebelum konversi
   test('IDR berdesimal, tetapi bukan sisa hitungan double', () {
-    final half = tx(amount: 1500.5);
-    final noise = tx(amount: 505.41999999999996);
+    final half = Transaction(amount: 1500.5);
+    final noise = Transaction(amount: 505.41999999999996);
+    box<Transaction>().putMany([half, noise]);
+    List<String> rounded(CurrencyCode currency) => [
+      for (final r in checkLegacyData(store.storage.store, currency).rounding)
+        r.ulid,
+    ];
 
-    expect(kindsOf(half.ulid), {DataIssueKind.amountExcessDecimals});
-    expect(kindsOf(noise.ulid, CurrencyCode.usd), isEmpty);
+    expect(rounded(CurrencyCode.idr), [half.ulid, noise.ulid]);
+    expect(rounded(CurrencyCode.usd), isEmpty);
   });
 
-  test('nominal yang tidak bisa dikonversi dan yang melebihi batas', () {
-    final infinite = tx(amount: double.infinity);
-    final huge = tx(amount: 2e15);
-    expect(kindsOf(infinite.ulid), {DataIssueKind.amountNotConvertible});
+  test('nominal yang tidak terkonversi dan yang melebihi batas', () {
+    final missing = tx(amount: null);
+    final huge = tx(amount: 2000000000000000);
+    expect(kindsOf(missing.ulid), {DataIssueKind.amountNotConvertible});
     expect(kindsOf(huge.ulid), {DataIssueKind.amountOverLimit});
   });
 

@@ -262,7 +262,7 @@ class AutoGroupTile extends StatelessWidget {
 
     final txName = tx.description ?? '—';
     final category = tx.category.target?.name;
-    final amount = tx.amount;
+    final amount = context.amountOf(tx.amountMinor);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

@@ -80,7 +80,7 @@ class BudgetCard extends StatelessWidget {
             const SizedBox(height: 12),
             // * Amount Limit
             AppText(
-              context.formatMoney(budget.amountLimit),
+              context.formatMinor(budget.amountLimitMinor),
               style: AppTextStyle.titleMedium,
               fontWeight: FontWeight.bold,
               color: context.colorScheme.primary,

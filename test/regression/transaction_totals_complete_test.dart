@@ -24,14 +24,14 @@ void main() {
   tearDown(() => store.close());
 
   void seed(int count, DateTime Function(int i) dateOf) {
-    final asset = Asset(name: 'Cash', type: 0, balance: 0);
+    final asset = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
     store.storage.box<Asset>().put(asset);
     final cat = Category(name: 'Food', type: CategoryType.expense.index);
     store.storage.box<Category>().put(cat);
     store.storage.box<Transaction>().putMany([
       for (var i = 0; i < count; i++)
         Transaction(
-          amount: 1,
+          amountMinor: 1,
           transactionDate: dateOf(i),
           type: CategoryType.expense.index,
         )
@@ -67,12 +67,12 @@ void main() {
     });
     addTearDown(app!.close);
     final now = DateTime.now();
-    final asset = Asset(name: 'Cash', type: 0, balance: 0);
+    final asset = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
     app.storage.box<Asset>().put(asset);
     app.storage.box<Transaction>().putMany([
       for (var i = 0; i < 45; i++)
         Transaction(
-          amount: 1,
+          amountMinor: 1,
           transactionDate: DateTime(now.year, now.month, 1 + i % 28, 10),
           type: CategoryType.expense.index,
         )..asset.target = asset,

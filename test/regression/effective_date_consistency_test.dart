@@ -34,7 +34,7 @@ void main() {
 
   setUp(() async {
     store = await ObjectBoxTestStore.open();
-    cash = Asset(name: 'Cash', type: 0, balance: 0);
+    cash = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
     store.storage.box<Asset>().put(cash);
     food = Category(name: 'Food', type: CategoryType.expense.index);
     store.storage.box<Category>().put(food);
@@ -45,7 +45,7 @@ void main() {
   Transaction put(double amount, {DateTime? date, required DateTime created}) {
     final t =
         Transaction(
-            amount: amount,
+            amountMinor: amount.round(),
             type: CategoryType.expense.index,
             transactionDate: date,
             createdAt: created,
@@ -81,7 +81,7 @@ void main() {
     return r.getOrElse((f) => throw Exception(f.message)).data!.totalExpense;
   }
 
-  Future<List<double>> listed({DateTime? start, DateTime? end}) async {
+  Future<List<int>> listed({DateTime? start, DateTime? end}) async {
     final r = await TransactionRepositoryImpl(store.storage)
         .getTransactions(
           GetTransactionsParams(startDate: start, endDate: end, limit: 100),
@@ -90,7 +90,7 @@ void main() {
     return r
         .getOrElse((f) => throw Exception(f.message))
         .data!
-        .map((t) => t.amount)
+        .map((t) => t.amountMinor!)
         .toList()
       ..sort();
   }
@@ -113,7 +113,7 @@ void main() {
     'NEW-3 statistics agree with the budget progress for the same month',
     () async {
       seedJanuary();
-      final budget = Budget(amountLimit: 1000)..category.target = food;
+      final budget = Budget(amountLimitMinor: 1000)..category.target = food;
       store.storage.box<Budget>().put(budget);
       final progress = await BudgetRepositoryImpl(
         store.storage,

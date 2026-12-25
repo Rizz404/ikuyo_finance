@@ -6,21 +6,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/features/data_check/models/data_issue.dart';
 import 'package:ikuyo_finance/features/data_check/services/data_inspector.dart';
+import 'package:ikuyo_finance/features/data_migration/services/legacy_converter.dart';
+import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
 import '../../support/migration_fixtures.dart';
 
-Map<String, int> _anomalies(InspectionReport r) {
+/// [legacy] menghitung yang hanya ada di data lama (ID huruf kecil, tanggal
+/// kosong); sisanya diperiksa setelah konversi
+Map<String, int> _anomalies(
+  InspectionReport r, {
+  required InspectionReport legacy,
+  required int fractional,
+}) {
   int count(DataIssueKind kind, DataEntity entity) => r.count(kind, entity);
   const tx = DataEntity.transaction;
   const budget = DataEntity.budget;
   const category = DataEntity.category;
   return {
-    'lowercaseIds': r.lowercaseTransactionIds,
+    'lowercaseIds': legacy.lowercaseTransactionIds,
     'transactionAmountNotPositive': count(DataIssueKind.amountNotPositive, tx),
-    'transactionAmountFractional': r.fractionalTransactionAmounts,
+    'transactionAmountFractional': fractional,
     'transactionWithoutCategory': r.transactionsWithoutCategory,
-    'transactionWithoutDate': r.transactionsWithoutDate,
+    'transactionWithoutDate': legacy.transactionsWithoutDate,
     'transactionAssetMissing': count(DataIssueKind.missingAsset, tx),
     'transactionCategoryMissing': count(DataIssueKind.missingCategory, tx),
     'transactionKindMismatch': count(DataIssueKind.kindMismatch, tx),
@@ -60,21 +68,42 @@ void main() {
       () async {
         final dir = fixture.copyDatabase();
         addTearDown(() => dir.deleteSync(recursive: true));
-        // * Pembukaan pertama boleh memperbarui skema; setelah itu file harus
-        // * persis sama sebelum dan sesudah diperiksa
-        (await openStore(directory: dir.path)).close();
-        final before = _hash(dir);
-
-        final store = await openStore(directory: dir.path);
-        final report = inspectData(
-          store,
-          CurrencyCode.values.byName(fixture.expected['currency'] as String),
+        final currency = CurrencyCode.values.byName(
+          fixture.expected['currency'] as String,
+        );
+        final scale = currency == CurrencyCode.usd ? 100 : 1;
+        var store = await openStore(directory: dir.path);
+        final legacy = inspectData(store);
+        final fractional = store
+            .box<Transaction>()
+            .getAll()
+            .where((t) => t.amount != t.amount.roundToDouble())
+            .length;
+        // * Nominal yang dibulatkan menjadi nol baru terlihat setelah konversi
+        final roundedToZero = store
+            .box<Transaction>()
+            .getAll()
+            .where((t) => t.amount > 0 && (t.amount * scale).round() == 0)
+            .length;
+        store.runInTransaction(
+          TxMode.write,
+          () => convertLegacyData(store, currency),
         );
         store.close();
+        final before = _hash(dir);
 
+        store = await openStore(directory: dir.path);
+        final report = inspectData(store);
+        store.close();
+
+        final expected =
+            jsonDecode(jsonEncode(fixture.expected['anomalies']))
+                as Map<String, dynamic>;
+        expected['transactionAmountNotPositive'] =
+            (expected['transactionAmountNotPositive'] as int) + roundedToZero;
         expect(
-          _anomalies(report),
-          jsonDecode(jsonEncode(fixture.expected['anomalies'])),
+          _anomalies(report, legacy: legacy, fractional: fractional),
+          expected,
         );
         expect(_hash(dir), before);
       },

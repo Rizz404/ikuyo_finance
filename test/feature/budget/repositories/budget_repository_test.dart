@@ -47,7 +47,7 @@ void main() {
       expect(result.isRight(), isTrue);
       final budget = result.getOrElse((_) => throw Exception()).data!;
       expect(budget.ulid, isNotEmpty);
-      expect(budget.amountLimit, 1000000);
+      expect(budget.amountLimitMinor, 1000000);
       expect(budget.budgetPeriod, BudgetPeriod.monthly);
       expect(budget.category.target?.ulid, category.ulid);
     });
@@ -144,7 +144,7 @@ void main() {
 
       final success = result.getOrElse((_) => throw Exception());
       expect(success.data, hasLength(1));
-      expect(success.data!.single.amountLimit, 900);
+      expect(success.data!.single.amountLimitMinor, 900);
     });
 
     test('filters by categoryUlid', () async {
@@ -174,7 +174,7 @@ void main() {
 
       final success = result.getOrElse((_) => throw Exception());
       expect(success.data, hasLength(1));
-      expect(success.data!.single.amountLimit, 900);
+      expect(success.data!.single.amountLimitMinor, 900);
     });
 
     test('filters by startDate range', () async {
@@ -189,7 +189,7 @@ void main() {
 
       final success = result.getOrElse((_) => throw Exception());
       expect(success.data, hasLength(1));
-      expect(success.data!.single.amountLimit, 900);
+      expect(success.data!.single.amountLimitMinor, 900);
     });
 
     test('filters by endDate range', () async {
@@ -204,7 +204,7 @@ void main() {
 
       final success = result.getOrElse((_) => throw Exception());
       expect(success.data, hasLength(1));
-      expect(success.data!.single.amountLimit, 500);
+      expect(success.data!.single.amountLimitMinor, 500);
     });
 
     test('sorts by amountLimit ascending', () async {
@@ -218,7 +218,7 @@ void main() {
           .run();
 
       final success = result.getOrElse((_) => throw Exception());
-      expect(success.data!.map((b) => b.amountLimit), [500, 900, 1500]);
+      expect(success.data!.map((b) => b.amountLimitMinor), [500, 900, 1500]);
     });
 
     test('paginates using cursor and reports hasNextPage', () async {
@@ -264,7 +264,7 @@ void main() {
       final result = await repository.getBudgetById(ulid: created.ulid).run();
 
       expect(result.isRight(), isTrue);
-      expect(result.getOrElse((_) => throw Exception()).data!.amountLimit, 1000);
+      expect(result.getOrElse((_) => throw Exception()).data!.amountLimitMinor, 1000);
     });
 
     test('fails for an unknown ulid', () async {
@@ -298,7 +298,7 @@ void main() {
           .run();
 
       final updated = result.getOrElse((_) => throw Exception()).data!;
-      expect(updated.amountLimit, 2000);
+      expect(updated.amountLimitMinor, 2000);
       expect(updated.budgetPeriod, BudgetPeriod.yearly);
       expect(updated.startDate, DateTime(2026, 1, 1));
       expect(updated.endDate, DateTime(2026, 12, 31));
@@ -321,7 +321,7 @@ void main() {
           .run();
 
       final updated = result.getOrElse((_) => throw Exception()).data!;
-      expect(updated.amountLimit, 5000);
+      expect(updated.amountLimitMinor, 5000);
       expect(updated.category.target?.ulid, category.ulid);
     });
 

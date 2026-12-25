@@ -3,6 +3,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
+import 'package:ikuyo_finance/core/currency/service/currency_migration_service.dart';
+import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
+import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/asset/models/create_asset_params.dart';
@@ -15,6 +19,7 @@ import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/money.dart';
 import '../support/test_app.dart';
 
 void main() {
@@ -32,7 +37,16 @@ void main() {
     // ! Bundle easy_localization di-cache per file; bersihkan per test
     rootBundle.clear();
     app = await TestApp.boot();
+    // * Seperti aplikasi: penanda ada sebelum data ditulis
+    CurrencyMigrationService(
+      app.storage,
+    ).markStoredCurrency(CurrencyCode.values.byName(currency));
   }
+
+  int minor(double value) => amountToMinor(
+    value,
+    storedCurrency(app.storage.store).decimalDigits,
+  );
 
   tearDown(() => app.close());
 
@@ -100,9 +114,16 @@ void main() {
     await saveChanges(tester);
 
     final stored = app.storage.box<Transaction>().get(trx.id)!;
-    expect(stored.amount, amount, reason: 'amount must survive edit+save');
-    final storedAsset = app.storage.box<Asset>().get(asset.id)!;
-    expect(storedAsset.balance, 1000 - amount, reason: 'balance unchanged');
+    expect(
+      stored.amountMinor,
+      minor(amount),
+      reason: 'amount must survive edit+save',
+    );
+    expect(
+      balanceOf(app.storage, asset),
+      minor(1000 - amount),
+      reason: 'balance unchanged',
+    );
   }
 
   testWidgets('USD 9.99 transaction edit+save keeps 9.99', (tester) async {
@@ -153,7 +174,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fieldText(tester, 'balance'), '1,234.56');
     await saveChanges(tester);
-    expect(app.storage.box<Asset>().get(asset.id)!.balance, 1234.56);
+    expect(balanceOf(app.storage, asset), 123456);
   });
 
   testWidgets('IDR asset balance 2,500,000 survives edit+save (AAOB-2)', (
@@ -166,7 +187,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fieldText(tester, 'balance'), '2.500.000');
     await saveChanges(tester);
-    expect(app.storage.box<Asset>().get(asset.id)!.balance, 2500000);
+    expect(balanceOf(app.storage, asset), 2500000);
   });
 
   testWidgets('USD budget limit 12.50 survives edit+save (A16)', (
@@ -201,6 +222,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(fieldText(tester, 'amountLimit'), '12.50');
     await saveChanges(tester);
-    expect(app.storage.box<Budget>().get(budget.id)!.amountLimit, 12.5);
+    expect(app.storage.box<Budget>().get(budget.id)!.amountLimitMinor, 1250);
   });
 }

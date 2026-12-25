@@ -72,9 +72,6 @@ class BudgetProgress extends Equatable {
     required this.period,
   });
 
-  static int toMinor(double amount, int decimalDigits) =>
-      (amount * math.pow(10, decimalDigits)).round();
-
   double _major(int minor) => minor / math.pow(10, decimalDigits);
 
   double get spent => _major(spentMinor);

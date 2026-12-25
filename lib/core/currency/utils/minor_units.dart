@@ -17,6 +17,10 @@ int amountToMinor(double amount, int decimalDigits) {
   return int.parse(amount.toStringAsFixed(decimalDigits).replaceFirst('.', ''));
 }
 
+/// Kebalikan [amountToMinor], hanya untuk ditampilkan atau diisikan ke formulir
+double minorToAmount(int minor, int decimalDigits) =>
+    minor / pow(10, decimalDigits);
+
 bool isWithinServerLimit(int minor) => minor.abs() <= maxAmountMinor;
 
 /// Apakah [amount] punya desimal lebih banyak daripada mata uangnya.

@@ -1,5 +1,5 @@
 import 'package:objectbox/objectbox.dart';
-import 'package:ulid/ulid.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
@@ -46,6 +46,14 @@ class AutoTransactionItem {
     return target?.deletedAt == null ? target : null;
   }
 
+  void copyTemplate(Transaction? template) {
+    asset.targetId = template?.asset.targetId ?? 0;
+    category.targetId = template?.category.targetId ?? 0;
+    type = template?.type;
+    amountMinor = template?.amountMinor;
+    description = template?.description;
+  }
+
   AutoTransactionItem({
     this.id = 0,
     String? ulid,
@@ -57,7 +65,7 @@ class AutoTransactionItem {
     this.type,
     this.amountMinor,
     this.description,
-  }) : ulid = ulid ?? Ulid().toString(),
+  }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 }

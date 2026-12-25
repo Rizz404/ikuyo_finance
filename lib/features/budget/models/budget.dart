@@ -1,5 +1,5 @@
 import 'package:objectbox/objectbox.dart';
-import 'package:ulid/ulid.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 
 enum BudgetPeriod { monthly, weekly, yearly, custom }
@@ -40,7 +40,7 @@ class Budget {
   Budget({
     this.id = 0,
     String? ulid,
-    required this.amountLimit,
+    this.amountLimit = 0,
     this.period = 0, // * Default: monthly
     this.startDate,
     this.endDate,
@@ -49,7 +49,7 @@ class Budget {
     this.deletedAt,
     this.amountLimitMinor,
     this.currency,
-  }) : ulid = ulid ?? Ulid().toString(),
+  }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 

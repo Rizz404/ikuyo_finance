@@ -4,7 +4,7 @@ enum BackupStatus { initial, loading, success, failure }
 
 class BackupState {
   final BackupStatus status;
-  final BackupData? exportedData;
+  final BackupContent? exportedData;
   final Map<String, int>? summary;
   final String? message;
   final BackupScheduleSettings schedule;
@@ -35,7 +35,7 @@ class BackupState {
 
   BackupState copyWith({
     BackupStatus? status,
-    BackupData? exportedData,
+    BackupContent? exportedData,
     Map<String, int>? summary,
     String? message,
     BackupScheduleSettings? schedule,

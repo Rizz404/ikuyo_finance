@@ -3,6 +3,8 @@ import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/service/app_file_storage.dart';
+import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
+import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
@@ -12,6 +14,7 @@ import 'package:ikuyo_finance/features/asset/models/create_asset_params.dart';
 import 'package:ikuyo_finance/features/asset/models/get_assets_params.dart';
 import 'package:ikuyo_finance/features/asset/models/update_asset_params.dart';
 import 'package:ikuyo_finance/features/asset/repositories/asset_repository.dart';
+import 'package:ikuyo_finance/features/asset/services/asset_balance.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
@@ -30,11 +33,13 @@ class AssetRepositoryImpl implements AssetRepository {
       .query(Asset_.ulid.equals(ulid).and(Asset_.deletedAt.isNull()))
       .findFirstAndClose();
 
+  int get _digits => storedCurrency(_storage.store).decimalDigits;
+
   @override
   TaskEither<Failure, Success<Asset>> createAsset(CreateAssetParams params) {
     return TaskEither.tryCatch(
       () async {
-        logService('Buat aset', params.name);
+        logService('Buat aset');
 
         // * Save icon to app storage
         final savedIconPath = await _fileStorage.saveFile(
@@ -42,14 +47,21 @@ class AssetRepositoryImpl implements AssetRepository {
           subFolder: _kAssetIconsFolder,
         );
 
+        // * Aset baru belum punya transaksi: saldo awal = saldo
+        final currency = storedCurrency(_storage.store);
         final asset = Asset(
           name: params.name,
           type: params.type.index,
-          balance: params.balance,
+          openingBalanceMinor: amountToMinor(
+            params.balance,
+            currency.decimalDigits,
+          ),
+          currency: currency.code.name,
           icon: savedIconPath,
         );
 
         _box.put(asset);
+        asset.balanceMinor = asset.openingBalanceMinor;
         logInfo('Aset berhasil dibuat');
 
         return Success(message: 'Aset berhasil dibuat', data: asset);
@@ -67,7 +79,7 @@ class AssetRepositoryImpl implements AssetRepository {
       () async {
         logService(
           'Ambil aset',
-          'cursor: ${params.cursor}, limit: ${params.limit}, cari: ${params.searchQuery}, urutkan: ${params.sortBy}',
+          'cursor: ${params.cursor}, limit: ${params.limit}, urutkan: ${params.sortBy}',
         );
 
         // * Build conditions list
@@ -76,17 +88,6 @@ class AssetRepositoryImpl implements AssetRepository {
         // * Filter by type
         if (params.type != null) {
           conditions.add(Asset_.type.equals(params.type!.index));
-        }
-
-        // * Balance range filter
-        if (params.minBalance != null && params.maxBalance != null) {
-          conditions.add(
-            Asset_.balance.between(params.minBalance!, params.maxBalance!),
-          );
-        } else if (params.minBalance != null) {
-          conditions.add(Asset_.balance.greaterOrEqual(params.minBalance!));
-        } else if (params.maxBalance != null) {
-          conditions.add(Asset_.balance.lessOrEqual(params.maxBalance!));
         }
 
         // * Case-insensitive search by name
@@ -103,32 +104,59 @@ class AssetRepositoryImpl implements AssetRepository {
         }
         final queryBuilder = _box.query(combinedCondition);
 
-        // * Apply sorting based on sortBy parameter
-        final orderFlags = params.sortOrder == AssetSortOrder.descending
-            ? Order.descending
+        final descending = params.sortOrder == AssetSortOrder.descending;
+        final orderFlags = descending ? Order.descending : 0;
+        final offset = params.cursor != null
+            ? int.tryParse(params.cursor!) ?? 0
             : 0;
 
+        // * Saldo dihitung, bukan kolom: urut dan filter menurut saldo
+        // * memuat semua aset yang cocok, lalu dipotong per halaman
+        final byBalance =
+            params.sortBy == AssetSortBy.balance ||
+            params.minBalance != null ||
+            params.maxBalance != null;
         switch (params.sortBy) {
           case AssetSortBy.name:
             queryBuilder.order(Asset_.name, flags: orderFlags);
             break;
-          case AssetSortBy.balance:
-            queryBuilder.order(Asset_.balance, flags: orderFlags);
-            break;
           case AssetSortBy.createdAt:
             queryBuilder.order(Asset_.createdAt, flags: orderFlags);
             break;
+          case AssetSortBy.balance:
+            break;
         }
 
-        // * Halaman langsung dari query (offset/limit native) + 1 baris
-        // * look-ahead untuk hasNextPage (P03)
-        final offset = params.cursor != null
-            ? int.tryParse(params.cursor!) ?? 0
-            : 0;
-        final results = queryBuilder.findPageAndClose(
-          offset: offset,
-          limit: params.limit + 1,
-        );
+        // * Halaman + 1 baris look-ahead untuk hasNextPage (P03)
+        final List<Asset> results;
+        if (byBalance) {
+          final all = queryBuilder.findAndClose();
+          fillBalances(_storage.store, all);
+          final digits = _digits;
+          final min = params.minBalance, max = params.maxBalance;
+          if (min != null) {
+            final limit = amountToMinor(min, digits);
+            all.removeWhere((a) => a.balanceMinor! < limit);
+          }
+          if (max != null) {
+            final limit = amountToMinor(max, digits);
+            all.removeWhere((a) => a.balanceMinor! > limit);
+          }
+          if (params.sortBy == AssetSortBy.balance) {
+            all.sort((a, b) {
+              final order = a.balanceMinor!.compareTo(b.balanceMinor!);
+              if (order == 0) return a.id.compareTo(b.id);
+              return descending ? -order : order;
+            });
+          }
+          results = all.skip(offset).take(params.limit + 1).toList();
+        } else {
+          results = queryBuilder.findPageAndClose(
+            offset: offset,
+            limit: params.limit + 1,
+          );
+          fillBalances(_storage.store, results);
+        }
 
         final hasMore = results.length > params.limit;
         final assets = hasMore ? results.sublist(0, params.limit) : results;
@@ -166,6 +194,7 @@ class AssetRepositoryImpl implements AssetRepository {
           throw Exception('Aset tidak ditemukan');
         }
 
+        fillBalances(_storage.store, [asset]);
         logInfo('Aset berhasil diambil');
         return Success(message: 'Aset berhasil diambil', data: asset);
       },
@@ -195,7 +224,6 @@ class AssetRepositoryImpl implements AssetRepository {
         // * Update fields jika ada
         if (params.name != null) asset.name = params.name!;
         if (params.type != null) asset.type = params.type!.index;
-        if (params.balance != null) asset.balance = params.balance!;
 
         // * Handle icon update - save new and delete old
         if (params.icon != null && params.icon != asset.icon) {
@@ -207,8 +235,17 @@ class AssetRepositoryImpl implements AssetRepository {
           asset.icon = savedIconPath;
         }
 
-        asset.updatedAt = DateTime.now();
-        _box.put(asset);
+        // * Edit saldo menyesuaikan saldo awal, tanpa transaksi koreksi
+        _storage.store.runInTransaction(TxMode.write, () {
+          if (params.balance != null) {
+            asset.openingBalanceMinor =
+                amountToMinor(params.balance!, _digits) -
+                assetEffectMinor(_storage.store, asset.id);
+          }
+          asset.updatedAt = DateTime.now();
+          _box.put(asset);
+          fillBalances(_storage.store, [asset]);
+        });
 
         logInfo('Aset berhasil diperbarui');
         return Success(message: 'Aset berhasil diperbarui', data: asset);

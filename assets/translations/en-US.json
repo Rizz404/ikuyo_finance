@@ -470,7 +470,6 @@
     },
     "intro": "These records would be rejected when syncing later. Nothing is changed or deleted automatically.",
     "issue": {
-      "amountExcessDecimals": "More decimals than the currency allows",
       "amountNotConvertible": "Amount cannot be read",
       "amountNotPositive": "Amount is zero or negative",
       "amountOverLimit": "Amount exceeds the limit",
@@ -496,6 +495,14 @@
     },
     "title": "Data Check",
     "unnamed": "Unnamed"
+  },
+  "dataMigration": {
+    "cancel": "Cancel",
+    "openingShift": "{asset}: opening balance absorbs {amount}",
+    "roundingApprove": "Round them",
+    "roundingIntro": "These amounts have more decimals than the currency allows. Asset balances stay the same; the difference moves into the opening balance.",
+    "roundingRow": "Stored {stored}, shown {shown}, becomes {next}",
+    "roundingTitle": "Amounts will be rounded"
   },
   "export": {
     "excel": {
@@ -585,7 +592,8 @@
       "currency": "CURRENCY",
       "currencyChangeSuccess": "Currency changed successfully",
       "currencyLabel": "Currency",
-      "currencySubtitle": "All values will be converted",
+      "currencyLocked": "Currency is locked because amounts already exist",
+      "currencySubtitle": "Can be changed while there are no amounts yet",
       "currencyTitle": "Currency",
       "language": "Language",
       "languageSubtitle": "Choose app language",
@@ -701,26 +709,6 @@
     },
     "colorPicker": {
       "customColorLabel": "Custom Color (Hex)"
-    },
-    "currencyMigration": {
-      "assets": "Assets",
-      "budgets": "Budgets",
-      "cancel": "Cancel",
-      "close": "Close",
-      "confirmTitle": "Confirm Changes",
-      "duration": "Completed in {ms}ms",
-      "errorDesc": "An error occurred during migration: {error}",
-      "failed": "Migration Failed",
-      "irreversibleWarning": "This process cannot be undone. Make sure you are certain.",
-      "proceed": "Proceed",
-      "records": "{count} records",
-      "starting": "Starting migration...",
-      "success": "Migration Successful",
-      "successDesc": "All financial data has been successfully converted from {from} to {to}.",
-      "title": "Currency Migration",
-      "total": "Total",
-      "transactions": "Transactions",
-      "warningDesc": "All asset values, transactions, and budgets will be converted to the new currency."
     },
     "detailActions": {
       "delete": "Delete",

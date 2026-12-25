@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/features/data_migration/services/data_migration.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
 /// Opens a throwaway ObjectBox store backed by a temp directory, so
@@ -14,6 +15,8 @@ class ObjectBoxTestStore {
   static Future<ObjectBoxTestStore> open() async {
     final dir = Directory.systemTemp.createTempSync('ikuyo_finance_test_db_');
     final store = await openStore(directory: dir.path);
+    // * Seperti aplikasi: database yang dipakai sudah berformat baru
+    writeDataVersion(store, null);
     return ObjectBoxTestStore._(ObjectBoxStorage.forTesting(store), dir);
   }
 

@@ -224,8 +224,9 @@ void main() {
         report!.issues
             .where((i) => i.kind == DataIssueKind.amountNotPositive)
             .map((i) => (i.entity, i.value)),
-        [(DataEntity.transaction, '0.3')],
+        [(DataEntity.transaction, '0')],
       );
+      expect(report.rounding.map((r) => (r.value, r.minor)), [(0.3, 0)]);
     });
 
     test('kolom baru yang sudah terisi diabaikan', () async {

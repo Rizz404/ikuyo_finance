@@ -19,6 +19,7 @@ import 'package:ikuyo_finance/features/transaction/repositories/transaction_repo
 
 import '../support/objectbox_test_store.dart';
 import '../support/test_logger.dart';
+import '../support/money.dart';
 
 class _FakeNotif extends Fake implements AutoTransactionNotificationService {
   @override
@@ -55,11 +56,11 @@ void main() {
 
   setUp(() async {
     store = await ObjectBoxTestStore.open();
-    asset = Asset(name: 'Cash', type: 0, balance: 1000);
+    asset = Asset(name: 'Cash', type: 0, openingBalanceMinor: 1000);
     store.storage.box<Asset>().put(asset);
     final cat = Category(name: 'Food', type: CategoryType.expense.index);
     store.storage.box<Category>().put(cat);
-    template = Transaction(amount: 10, transactionDate: DateTime(2026, 1, 1))
+    template = Transaction(amountMinor: 10, transactionDate: DateTime(2026, 1, 1))
       ..asset.target = asset
       ..category.target = cat;
     store.storage.box<Transaction>().put(template);
@@ -140,7 +141,7 @@ void main() {
     ]);
     await pumpEventQueue(times: 200);
     expect(generated(), 1);
-    expect(store.storage.box<Asset>().get(asset.id)!.balance, 990);
+    expect(balanceOf(store.storage, asset), 990);
   });
 
   test('AUTO-3 the tick is claimed (nextExecutedAt advanced) before booking',
@@ -176,7 +177,7 @@ void main() {
 
     await scheduler(txRepo: flaky).runPendingExecutions();
     expect(generated(), 1);
-    expect(store.storage.box<Asset>().get(asset.id)!.balance, 990);
+    expect(balanceOf(store.storage, asset), 990);
     expect(store.storage.box<AutoTransactionLog>().count(), 1);
     expect(reload(g).nextExecutedAt!.isAfter(DateTime.now()), isTrue);
   });

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
-import 'package:ikuyo_finance/features/backup/models/backup_data.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_content.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_schedule_settings.dart';
 import 'package:ikuyo_finance/features/backup/repositories/backup_repository_impl.dart';
 import 'package:ikuyo_finance/features/backup/services/auto_backup_key_store.dart';
@@ -147,7 +147,7 @@ class AutoBackupService {
   @visibleForTesting
   static Future<AutoBackupOutcome> runEncryptedBackup({
     AutoBackupKeyStore keyStore = const AutoBackupKeyStore(),
-    Future<BackupData?> Function()? exportData,
+    Future<BackupContent?> Function()? exportData,
     Future<Directory> Function()? resolveTargetDir,
     Future<void> Function(AutoBackupOutcome outcome)? notifyFailure,
     DateTime? now,
@@ -200,7 +200,9 @@ class AutoBackupService {
     }
   }
 
-  static Future<BackupData?> _exportFromStore(String? storageDirectory) async {
+  static Future<BackupContent?> _exportFromStore(
+    String? storageDirectory,
+  ) async {
     final directory =
         storageDirectory ?? await ObjectBoxStorage.defaultDirectory();
     if (!isDataMigrated(Directory(directory))) throw const _NotMigrated();
@@ -298,7 +300,7 @@ class AutoBackupService {
   @visibleForTesting
   static Future<String?> writeBackupFile(
     Directory targetDir,
-    BackupData backupData,
+    BackupContent backupData,
     BackupKeyMaterial key, {
     DateTime? now,
   }) async {

@@ -19,6 +19,7 @@
       "title": "Settings",
       "appearance": "APPEARANCE",
       "currency": "CURRENCY",
+      "currencyLocked": "Currency is locked because amounts already exist",
       "currencyChangeSuccess": "Currency changed successfully",
       "theme": "Theme",
       "themeTitle": "App Theme",
@@ -28,7 +29,7 @@
       "themeSystem": "System",
       "currencyLabel": "Currency",
       "currencyTitle": "Currency",
-      "currencySubtitle": "All values will be converted",
+      "currencySubtitle": "Can be changed while there are no amounts yet",
       "language": "Language",
       "languageTitle": "Language",
       "languageSubtitle": "Choose app language"

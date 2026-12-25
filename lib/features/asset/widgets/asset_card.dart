@@ -25,7 +25,7 @@ class AssetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = _getAssetColor(context);
     context.currencyState; // triggers rebuild on currency change
-    final formattedBalance = context.formatMoney(asset.balance);
+    final formattedBalance = context.formatMinor(asset.balanceMinor!);
 
     return GestureDetector(
       onTap: onTap ?? () => context.pushToEditAsset(asset),
@@ -88,7 +88,7 @@ class AssetCard extends StatelessWidget {
               formattedBalance,
               style: AppTextStyle.bodyMedium,
               fontWeight: FontWeight.bold,
-              color: asset.balance >= 0
+              color: asset.balanceMinor! >= 0
                   ? context.semantic.success
                   : context.semantic.error,
             ),

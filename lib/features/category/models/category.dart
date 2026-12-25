@@ -1,5 +1,5 @@
 import 'package:objectbox/objectbox.dart';
-import 'package:ulid/ulid.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
 
 enum CategoryType { income, expense }
 
@@ -38,7 +38,7 @@ class Category {
     DateTime? createdAt,
     DateTime? updatedAt,
     this.deletedAt,
-  }) : ulid = ulid ?? Ulid().toString(),
+  }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 

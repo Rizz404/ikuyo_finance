@@ -119,13 +119,17 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
     required int month,
     required List<Transaction> transactions,
   }) {
-    final totalIncome = transactions
-        .where((t) => t.direction == CategoryType.income)
-        .fold<double>(0, (sum, t) => sum + t.amount);
+    final totalIncome = context.amountOf(
+      transactions
+          .where((t) => t.direction == CategoryType.income)
+          .fold<int>(0, (sum, t) => sum + t.amountMinor!),
+    );
 
-    final totalExpense = transactions
-        .where((t) => t.direction == CategoryType.expense)
-        .fold<double>(0, (sum, t) => sum + t.amount);
+    final totalExpense = context.amountOf(
+      transactions
+          .where((t) => t.direction == CategoryType.expense)
+          .fold<int>(0, (sum, t) => sum + t.amountMinor!),
+    );
 
     final balance = totalIncome - totalExpense;
     final transactionCount = transactions.length;
@@ -311,7 +315,8 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
     for (final t in expenseTransactions) {
       final category = t.category.target;
       final key = category?.ulid ?? 'unknown';
-      categoryTotals[key] = (categoryTotals[key] ?? 0) + t.amount;
+      categoryTotals[key] =
+          (categoryTotals[key] ?? 0) + context.amountOf(t.amountMinor);
       if (category != null) categoryMap[key] = category;
     }
 
@@ -320,9 +325,8 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     final topCategories = sortedCategories.take(3).toList();
-    final totalExpense = expenseTransactions.fold<double>(
-      0,
-      (sum, t) => sum + t.amount,
+    final totalExpense = context.amountOf(
+      expenseTransactions.fold<int>(0, (sum, t) => sum + t.amountMinor!),
     );
 
     return Container(

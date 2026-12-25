@@ -1,5 +1,5 @@
 import 'package:objectbox/objectbox.dart';
-import 'package:ulid/ulid.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log_status.dart';
 
@@ -47,7 +47,7 @@ class AutoTransactionLog {
     this.errorMessage,
     DateTime? createdAt,
     DateTime? updatedAt,
-  }) : ulid = ulid ?? Ulid().toString(),
+  }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 

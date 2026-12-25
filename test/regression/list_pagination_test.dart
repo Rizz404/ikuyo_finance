@@ -71,7 +71,7 @@ void main() {
       (tester) async {
     app.storage.box<Asset>().putMany([
       for (var i = 0; i < count; i++)
-        Asset(name: name('A', i), type: 0, balance: 1, createdAt: createdAt(i)),
+        Asset(name: name('A', i), type: 0, openingBalanceMinor: 1, createdAt: createdAt(i)),
     ]);
     await start(tester, '/asset');
 
@@ -88,7 +88,7 @@ void main() {
       (tester) async {
     app.storage.box<Asset>().putMany([
       for (var i = 0; i < count; i++)
-        Asset(name: name('A', i), type: 0, balance: 1, createdAt: createdAt(i)),
+        Asset(name: name('A', i), type: 0, openingBalanceMinor: 1, createdAt: createdAt(i)),
     ]);
     await start(tester, '/asset');
     await tester.tap(find.text(LocaleKeys.assetScreenTabStatistic.tr()));
@@ -121,7 +121,7 @@ void main() {
     final cats = seedCategories('B');
     app.storage.box<Budget>().putMany([
       for (var i = 0; i < count; i++)
-        Budget(amountLimit: 10, createdAt: createdAt(i))
+        Budget(amountLimitMinor: 10, createdAt: createdAt(i))
           ..category.target = cats[i],
     ]);
     await start(tester, '/budget');
@@ -138,7 +138,7 @@ void main() {
   testWidgets('AAOB-7 the budget edit dropdown contains the budget category '
       'even when it is beyond the first category page', (tester) async {
     final cats = seedCategories('C');
-    final budget = Budget(amountLimit: 10)..category.target = cats[0];
+    final budget = Budget(amountLimitMinor: 10)..category.target = cats[0];
     app.storage.box<Budget>().put(budget);
     await start(tester, '/budget');
     app.router.push('/budget/edit', extra: budget);

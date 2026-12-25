@@ -156,13 +156,17 @@ class _DailyTransactionViewState extends State<DailyTransactionView> {
     required DateTime date,
     required List<Transaction> transactions,
   }) {
-    final totalIncome = transactions
-        .where((t) => t.direction == CategoryType.income)
-        .fold<double>(0, (sum, t) => sum + t.amount);
+    final totalIncome = context.amountOf(
+      transactions
+          .where((t) => t.direction == CategoryType.income)
+          .fold<int>(0, (sum, t) => sum + t.amountMinor!),
+    );
 
-    final totalExpense = transactions
-        .where((t) => t.direction == CategoryType.expense)
-        .fold<double>(0, (sum, t) => sum + t.amount);
+    final totalExpense = context.amountOf(
+      transactions
+          .where((t) => t.direction == CategoryType.expense)
+          .fold<int>(0, (sum, t) => sum + t.amountMinor!),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

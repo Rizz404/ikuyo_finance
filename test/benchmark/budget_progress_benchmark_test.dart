@@ -30,7 +30,7 @@ void main() {
     final now = DateTime(2026, 6, 15, 12);
 
     store.storage.box<CurrencyMarker>().put(CurrencyMarker(currency: 'usd'));
-    final cash = Asset(name: 'Cash', type: 0, balance: 0);
+    final cash = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
     store.storage.box<Asset>().put(cash);
     final cats = [
       for (var i = 0; i < _categories; i++)
@@ -45,7 +45,7 @@ void main() {
     store.storage.box<Transaction>().putMany([
       for (var i = 0; i < _transactions; i++)
         Transaction(
-            amount: (i % 997 + 1) / 100,
+            amountMinor: i % 997 + 1,
             type:
                 (i % 6 == 0 ? CategoryType.income : CategoryType.expense).index,
             transactionDate: i % 5 == 0
@@ -58,7 +58,7 @@ void main() {
     ]);
     final budgets = [
       for (var i = 0; i < _budgets; i++)
-        Budget(amountLimit: 100, period: BudgetPeriod.values[i % 3].index)
+        Budget(amountLimitMinor: 100, period: BudgetPeriod.values[i % 3].index)
           ..category.target = i % 10 == 0 ? null : cats[i % _categories],
     ];
     store.storage.box<Budget>().putMany(budgets);

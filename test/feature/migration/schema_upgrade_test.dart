@@ -10,12 +10,12 @@ import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
-import 'package:ikuyo_finance/features/backup/models/backup_data.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
+import '../../support/legacy_backup.dart';
 import '../../support/migration_fixtures.dart';
 
 Map<String, dynamic> _model(String path) =>
@@ -134,29 +134,29 @@ void main() {
 
       compare(
         'categories',
-        categories.map((c) => CategoryBackup.fromEntity(c).toJson()),
+        categories.map((c) => legacyCategory(c).toJson()),
       );
-      compare('assets', assets.map((a) => AssetBackup.fromEntity(a).toJson()));
+      compare('assets', assets.map((a) => legacyAsset(a).toJson()));
       compare('transactions', [
         for (final t in transactions)
-          if (t.asset.target != null) TransactionBackup.fromEntity(t).toJson(),
+          if (t.asset.target != null) legacyTransaction(t).toJson(),
       ]);
       compare('budgets', [
         for (final b in budgets)
-          if (b.category.target != null) BudgetBackup.fromEntity(b).toJson(),
+          if (b.category.target != null) legacyBudget(b).toJson(),
       ]);
       compare(
         'autoGroups',
-        groups.map((g) => AutoGroupBackup.fromEntity(g).toJson()),
+        groups.map((g) => legacyAutoGroup(g).toJson()),
       );
       compare('autoItems', [
         for (final i in items)
           if (i.transaction.target != null)
-            AutoItemBackup.fromEntity(i).toJson(),
+            legacyAutoItem(i).toJson(),
       ]);
       compare(
         'autoLogs',
-        logs.map((l) => AutoLogBackup.fromEntity(l).toJson()),
+        logs.map((l) => legacyAutoLog(l).toJson()),
       );
 
       // * Kolom baru belum berisi apa pun sebelum migrasi data. Diperiksa per

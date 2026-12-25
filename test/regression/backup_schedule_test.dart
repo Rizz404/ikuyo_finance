@@ -13,7 +13,10 @@ import 'package:fpdart/fpdart.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
 import 'package:ikuyo_finance/features/backup/bloc/backup_bloc.dart';
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_content.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_data.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_v3.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_schedule_settings.dart';
 import 'package:ikuyo_finance/features/backup/repositories/backup_repository.dart';
 import 'package:ikuyo_finance/features/backup/services/auto_backup_key_store.dart';
@@ -26,17 +29,13 @@ import '../support/test_logger.dart';
 
 class _FakeBackupRepo implements BackupRepository {
   @override
-  TaskEither<Failure, Success<BackupData>> exportData() => TaskEither.right(
+  TaskEither<Failure, Success<BackupV3>> exportData() => TaskEither.right(
     Success(
       message: 'ok',
-      data: BackupData(
-        version: '1',
+      data: BackupV3(
         createdAt: DateTime(2026),
-        appName: 'Ikuyo Finance',
-        categories: const [],
-        assets: const [],
-        transactions: const [],
-        budgets: const [],
+        currency: CurrencyCode.idr,
+        data: {for (final table in BackupV3.tables) table: []},
       ),
     ),
   );
@@ -46,8 +45,10 @@ class _FakeBackupRepo implements BackupRepository {
       TaskEither.right(const Success(message: 'ok', data: {'categories': 1}));
 
   @override
-  TaskEither<Failure, Success<void>> importData(BackupData backupData) =>
-      TaskEither.right(const Success(message: 'imported'));
+  TaskEither<Failure, Success<void>> importData(
+    BackupContent backup, {
+    bool roundingApproved = false,
+  }) => TaskEither.right(const Success(message: 'imported'));
 }
 
 // * Argon2id berjalan di isolate nyata: tunggu dengan waktu nyata

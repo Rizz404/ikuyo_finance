@@ -1,5 +1,5 @@
 import 'package:objectbox/objectbox.dart';
-import 'package:ulid/ulid.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
 
 enum AssetType { cash, bank, eWallet, stock, crypto }
 
@@ -29,6 +29,10 @@ class Asset {
   @Property(type: PropertyType.date)
   DateTime? deletedAt;
 
+  /// Saldo terhitung, diisi repository; tidak disimpan
+  @Transient()
+  int? balanceMinor;
+
   Asset({
     this.id = 0,
     String? ulid,
@@ -41,7 +45,7 @@ class Asset {
     this.deletedAt,
     this.openingBalanceMinor,
     this.currency,
-  }) : ulid = ulid ?? Ulid().toString(),
+  }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 

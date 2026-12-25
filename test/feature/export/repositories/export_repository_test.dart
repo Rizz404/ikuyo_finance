@@ -32,7 +32,7 @@ void main() {
   });
 
   Asset putAsset({String name = 'Cash', AssetType type = AssetType.cash, double balance = 0}) {
-    final asset = Asset(name: name, type: type.index, balance: balance);
+    final asset = Asset(name: name, type: type.index, openingBalanceMinor: balance.round());
     testStore.storage.box<Asset>().put(asset);
     return asset;
   }
@@ -56,7 +56,7 @@ void main() {
     String? description,
   }) {
     final tx = Transaction(
-      amount: amount,
+      amountMinor: amount.round(),
       transactionDate: transactionDate,
       description: description,
     );

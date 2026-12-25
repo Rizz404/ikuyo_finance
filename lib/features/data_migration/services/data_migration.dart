@@ -205,7 +205,7 @@ class DataMigration {
             if (a.deletedAt == null) a.ulid: a.openingBalanceMinor!,
         },
         rounding: check.rounding,
-        issues: _remainingIssues(opened, currency),
+        issues: inspectData(opened).issues,
         copy: copy.file,
       );
     } catch (e) {
@@ -241,47 +241,5 @@ class DataMigration {
     );
     _step(MigrationStep.copied);
     return copy;
-  }
-
-  // * Yang tersisa setelah konversi: desimal berlebih sudah dibulatkan, dan
-  // * nominal yang menjadi nol baru terlihat sekarang
-  List<DataIssue> _remainingIssues(Store store, CurrencyCode currency) {
-    DataIssue zero(
-      DataEntity entity,
-      String ulid,
-      String label,
-      double value,
-      Object source,
-    ) => DataIssue(
-      kind: DataIssueKind.amountNotPositive,
-      entity: entity,
-      ulid: ulid,
-      label: label,
-      value: '$value',
-      source: source,
-    );
-
-    return [
-      for (final issue in inspectData(store, currency).issues)
-        if (issue.kind != DataIssueKind.amountExcessDecimals) issue,
-      for (final t in store.box<Transaction>().getAll())
-        if (t.deletedAt == null && t.amount > 0 && t.amountMinor == 0)
-          zero(
-            DataEntity.transaction,
-            t.ulid,
-            t.description ?? '',
-            t.amount,
-            t,
-          ),
-      for (final b in store.box<Budget>().getAll())
-        if (b.deletedAt == null && b.amountLimit > 0 && b.amountLimitMinor == 0)
-          zero(
-            DataEntity.budget,
-            b.ulid,
-            b.category.target?.name ?? '',
-            b.amountLimit,
-            b,
-          ),
-    ];
   }
 }
