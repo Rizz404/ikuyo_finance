@@ -12,11 +12,13 @@ class ObjectBoxTestStore {
 
   ObjectBoxTestStore._(this.storage, this._dir);
 
-  static Future<ObjectBoxTestStore> open() async {
-    final dir = Directory.systemTemp.createTempSync('ikuyo_finance_test_db_');
+  static Future<ObjectBoxTestStore> open({Directory? directory}) async {
+    final dir =
+        directory ??
+        Directory.systemTemp.createTempSync('ikuyo_finance_test_db_');
     final store = await openStore(directory: dir.path);
     // * Seperti aplikasi: database yang dipakai sudah berformat baru
-    writeDataVersion(store, null);
+    if (directory == null) writeDataVersion(store, null);
     return ObjectBoxTestStore._(ObjectBoxStorage.forTesting(store), dir);
   }
 

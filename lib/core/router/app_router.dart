@@ -376,9 +376,11 @@ GoRouter createAppRouter(
           key: state.pageKey,
           child: MissedSchedulesScreen(
             storage: storage(),
+            // * Scheduler baru diambil saat tombol ditekan
             resolve:
                 resolveMissed ??
-                getIt<AutoTransactionScheduler>().resolveMissed,
+                (ulid, {required record}) => getIt<AutoTransactionScheduler>()
+                    .resolveMissed(ulid, record: record),
           ),
         ),
       ),

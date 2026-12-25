@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -118,11 +120,12 @@ class TestApp {
     _fallbackValuesRegistered = true;
   }
 
-  static Future<TestApp> boot() async {
+  /// [directory]: database yang sudah ada (mis. hasil migrasi), ikut dihapus
+  static Future<TestApp> boot({Directory? directory}) async {
     bootstrapTestLogger();
     _registerFallbackValues();
 
-    final testStore = await ObjectBoxTestStore.open();
+    final testStore = await ObjectBoxTestStore.open(directory: directory);
     final storage = testStore.storage;
     final fileStorage = FakeAppFileStorage();
 
