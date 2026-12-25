@@ -98,6 +98,10 @@ extension AppNavigator on BuildContext {
   // * Data Check Navigation
   void pushToDataCheck() => push(AppRoutes.dataCheckPath);
 
+  // * Data Migration Navigation
+  void pushToMissedSchedules() => push(AppRoutes.missedSchedulesPath);
+  void pushToDatabaseCopies() => push(AppRoutes.databaseCopiesPath);
+
   // * Export Navigation
   void pushToExport() => push(AppRoutes.exportPath);
 

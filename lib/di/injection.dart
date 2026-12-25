@@ -5,10 +5,9 @@ import 'package:ikuyo_finance/di/router.dart';
 
 export 'package:ikuyo_finance/di/service_locator.dart';
 
-// * Main entry point untuk setup semua dependencies
+// * Yang butuh database; setupCommons() dan migrasi harus sudah selesai
 Future<void> setupDependencies() async {
-  // * Setup commons (logger, storage, supabase)
-  await setupCommons();
+  setupDatabase();
 
   // * Seed database only on first install
   await seedDatabaseIfNeeded();

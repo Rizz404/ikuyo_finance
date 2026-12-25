@@ -18,6 +18,11 @@ bool isDataMigrated(Directory database) {
   }
 }
 
+void deleteDataVersionFile(Directory database) {
+  final file = _versionFile(database);
+  if (file.existsSync()) file.deleteSync();
+}
+
 void writeDataVersionFile(Directory database) {
   if (isDataMigrated(database)) return;
   File('${database.path}/data_version.tmp')

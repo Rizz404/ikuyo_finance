@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +11,16 @@ import 'package:ikuyo_finance/core/locale/cubit/locale_cubit.dart';
 import 'package:ikuyo_finance/core/router/app_routes.dart';
 import 'package:ikuyo_finance/core/theme/cubit/theme_cubit.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
+import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/storage/storage_keys.dart';
+import 'package:ikuyo_finance/di/commons.dart';
 import 'package:ikuyo_finance/di/injection.dart';
+import 'package:ikuyo_finance/features/data_migration/screens/migration_screen.dart';
+import 'package:ikuyo_finance/features/data_migration/screens/missed_schedules_screen.dart';
+import 'package:ikuyo_finance/features/data_migration/services/data_gate.dart';
+import 'package:ikuyo_finance/features/data_migration/services/data_migration.dart';
+import 'package:ikuyo_finance/features/data_migration/services/database_copy.dart';
+import 'package:ikuyo_finance/features/data_migration/widgets/migration_app.dart';
 import 'package:ikuyo_finance/features/auth/bloc/auth_bloc.dart';
 import 'package:ikuyo_finance/features/auto_transaction/bloc/auto_transaction_bloc.dart';
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_notification_service.dart';
@@ -25,6 +35,7 @@ import 'package:ikuyo_finance/features/statistic/bloc/statistic_bloc.dart';
 import 'package:ikuyo_finance/features/transaction/bloc/transaction_bloc.dart';
 import 'package:ikuyo_finance/features/asset/bloc/asset_bloc.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +43,50 @@ void main() async {
   await dotenv.load(fileName: '.env');
   await EasyLocalization.ensureInitialized();
   await initializeDateFormatting();
+  // * Belum membuka database: data lama tidak boleh disentuh kode baru
+  await setupCommons();
+
+  final database = Directory(await ObjectBoxStorage.defaultDirectory());
+  final copies = await databaseCopiesDirectory();
+  final migration = DataMigration(database: database, copies: copies);
+  final preferred = getIt<SharedPreferences>().getString(StorageKeys.currency);
+
+  if (await isDataReady(database) ||
+      await prepareNewInstall(migration, preferred)) {
+    await _launch();
+  } else {
+    _migrateFirst(migration, preferred);
+  }
+}
+
+Widget _localized(Widget child) => EasyLocalization(
+  supportedLocales: LocaleCubit.supportedLocales,
+  path: 'assets/translations',
+  fallbackLocale: const Locale('en', 'US'),
+  child: child,
+);
+
+/// Layar migrasi; aplikasi penuh baru dirakit setelah datanya berformat baru
+void _migrateFirst(DataMigration migration, String? preferredCurrency) {
+  runApp(
+    _localized(
+      MigrationApp(
+        theme: getIt<ThemeCubit>(),
+        security: getIt<SecurityCubit>(),
+        lock: (context, child) =>
+            AppSecurityWrapper(runScheduler: false, child: child!),
+        home: MigrationScreen(
+          run: migration.run,
+          copies: migration.copies,
+          preferredCurrency: preferredCurrency,
+          onDone: _launch,
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _launch() async {
   await setupDependencies();
 
   // * Run scheduler on startup to execute any pending auto transactions
@@ -44,14 +99,32 @@ void main() async {
 
   talker.logInfo('Ikuyo Finance started');
 
-  runApp(
-    EasyLocalization(
-      supportedLocales: LocaleCubit.supportedLocales,
-      path: 'assets/translations',
-      fallbackLocale: const Locale('en', 'US'),
-      child: const MyApp(),
-    ),
-  );
+  runApp(_localized(const MyApp()));
+}
+
+/// Jadwal yang terlewat ditanyakan setiap aplikasi dibuka sampai dipilih
+class _MissedSchedulesPrompt extends StatefulWidget {
+  final Widget child;
+
+  const _MissedSchedulesPrompt({required this.child});
+
+  @override
+  State<_MissedSchedulesPrompt> createState() => _MissedSchedulesPromptState();
+}
+
+class _MissedSchedulesPromptState extends State<_MissedSchedulesPrompt> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (waitingGroups(getIt<ObjectBoxStorage>()).isNotEmpty) {
+        getIt<GoRouter>().push(AppRoutes.missedSchedulesPath);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class MyApp extends StatelessWidget {
@@ -105,7 +178,9 @@ class MyApp extends StatelessWidget {
               supportedLocales: context.supportedLocales,
               locale: context.locale,
               builder: (context, child) {
-                return AppSecurityWrapper(child: child!);
+                return _MissedSchedulesPrompt(
+                  child: AppSecurityWrapper(child: child!),
+                );
               },
             );
           },
@@ -174,10 +249,14 @@ class AppSecurityWrapper extends StatefulWidget {
   /// * Scan pending auto transaction saat resume; default scheduler DI
   final Future<void> Function()? runPendingExecutions;
 
+  /// * False di layar migrasi: belum ada scheduler maupun bloc data
+  final bool runScheduler;
+
   const AppSecurityWrapper({
     super.key,
     required this.child,
     this.runPendingExecutions,
+    this.runScheduler = true,
   });
 
   @override
@@ -213,6 +292,7 @@ class _AppSecurityWrapperState extends State<AppSecurityWrapper>
         break;
       case AppLifecycleState.resumed:
         cubit.onAppResumed();
+        if (!widget.runScheduler) break;
         // * Run scheduler when app comes to foreground, then refresh stale blocs
         final run =
             widget.runPendingExecutions ??

@@ -161,7 +161,23 @@ class _AutoTransactionScreenState extends State<AutoTransactionScreen> {
       separatorBuilder: (_, index) =>
           index == 0 ? const SizedBox.shrink() : const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        if (index == 0) return _buildSchedulerNotice(context);
+        if (index == 0) {
+          return Column(
+            children: [
+              if (state.groups.any((g) => g.missedPending ?? false))
+                Card(
+                  child: ListTile(
+                    key: const Key('missed_schedules_tile'),
+                    leading: const Icon(Icons.history),
+                    title: Text(LocaleKeys.dataMigrationMissedTitle.tr()),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: context.pushToMissedSchedules,
+                  ),
+                ),
+              _buildSchedulerNotice(context),
+            ],
+          );
+        }
         final group = state.groups[index - 1];
         return AutoGroupTile(
           group: group,

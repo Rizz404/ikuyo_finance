@@ -67,7 +67,10 @@ Future<void> _setupStorage() async {
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
   getIt.registerSingleton<FlutterSecureStorage>(flutterSecureStorage);
+}
 
+/// Dipanggil hanya setelah data berformat baru
+void setupDatabase() {
   getIt.registerSingletonAsync<ObjectBoxStorage>(() async {
     final objectBoxStorage = ObjectBoxStorage();
     await objectBoxStorage.init();

@@ -28,6 +28,10 @@ import 'package:ikuyo_finance/features/other/screens/other_screen.dart';
 import 'package:ikuyo_finance/features/other/screens/setting_screen.dart';
 import 'package:ikuyo_finance/features/backup/screens/backup_screen.dart';
 import 'package:ikuyo_finance/features/data_check/screens/data_check_screen.dart';
+import 'package:ikuyo_finance/di/service_locator.dart';
+import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_scheduler.dart';
+import 'package:ikuyo_finance/features/data_migration/screens/database_copies_screen.dart';
+import 'package:ikuyo_finance/features/data_migration/screens/missed_schedules_screen.dart';
 import 'package:ikuyo_finance/features/export/screens/export_screen.dart';
 import 'package:ikuyo_finance/features/security/screens/security_settings_screen.dart';
 import 'package:ikuyo_finance/features/statistic/screens/statistic_screen.dart';
@@ -42,6 +46,7 @@ import 'package:ikuyo_finance/shared/widgets/user_shell.dart';
 GoRouter createAppRouter(
   SupabaseAuthListenable authListenable, {
   required ObjectBoxStorage Function() storage,
+  Future<bool> Function(String ulid, {required bool record})? resolveMissed,
 }) {
   return GoRouter(
     navigatorKey: AppRoutes.rootNavigatorKey,
@@ -361,6 +366,27 @@ GoRouter createAppRouter(
         pageBuilder: (context, state) => AppPageTransitions.slideRight(
           key: state.pageKey,
           child: DataCheckScreen(storage: storage()),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.missedSchedulesName,
+        path: AppRoutes.missedSchedulesPath,
+        pageBuilder: (context, state) => AppPageTransitions.slideRight(
+          key: state.pageKey,
+          child: MissedSchedulesScreen(
+            storage: storage(),
+            resolve:
+                resolveMissed ??
+                getIt<AutoTransactionScheduler>().resolveMissed,
+          ),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.databaseCopiesName,
+        path: AppRoutes.databaseCopiesPath,
+        pageBuilder: (context, state) => AppPageTransitions.slideRight(
+          key: state.pageKey,
+          child: const DatabaseCopiesScreen(),
         ),
       ),
       // * Auto Transaction routes - outside shell (fullscreen)

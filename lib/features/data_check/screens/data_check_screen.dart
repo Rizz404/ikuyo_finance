@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
+import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/router/app_routes.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
@@ -78,6 +79,14 @@ class _DataCheckScreenState extends State<DataCheckScreen> {
       appBar: AppBar(
         title: Text(LocaleKeys.dataCheckTitle.tr()),
         centerTitle: true,
+        actions: [
+          IconButton(
+            key: const Key('data_check_copies'),
+            icon: const Icon(Icons.save_outlined),
+            tooltip: LocaleKeys.dataMigrationCopiesTitle.tr(),
+            onPressed: context.pushToDatabaseCopies,
+          ),
+        ],
       ),
       body: ScreenWrapper(
         child: _issues.isEmpty

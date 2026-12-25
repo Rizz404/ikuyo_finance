@@ -2,8 +2,24 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 
 Future<Digest> _hash(File file) => sha256.bind(file.openRead()).first;
+
+/// Tempat salinan sebelum migrasi di aplikasi
+Future<Directory> databaseCopiesDirectory() async => Directory(
+  '${(await getApplicationDocumentsDirectory()).path}/ikuyo_finance_copies',
+);
+
+/// Salinan yang ada, terbaru dulu
+List<File> listDatabaseCopies(Directory copies) => !copies.existsSync()
+    ? []
+    : (copies
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.mdb'))
+          .toList()
+        ..sort((a, b) => b.path.compareTo(a.path)));
 
 /// Menyalin data.mdb sebelum database dibuka. Ditulis ke file sementara,
 /// dicocokkan hash-nya, baru diberi nama. File lama tidak pernah ditimpa;
