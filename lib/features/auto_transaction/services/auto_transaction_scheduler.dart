@@ -307,7 +307,7 @@ class AutoTransactionScheduler {
     final skipErrors = <String>[];
 
     for (final item in activeItems) {
-      final template = item.transaction.target;
+      final template = item.template;
       if (template == null) {
         skipErrors.add('Item ${item.ulid}: template transaksi tidak ditemukan');
         continue;

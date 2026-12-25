@@ -22,6 +22,9 @@ class Asset {
   @Property(type: PropertyType.date)
   DateTime updatedAt;
 
+  @Property(type: PropertyType.date)
+  DateTime? deletedAt;
+
   Asset({
     this.id = 0,
     String? ulid,
@@ -31,6 +34,7 @@ class Asset {
     this.icon,
     DateTime? createdAt,
     DateTime? updatedAt,
+    this.deletedAt,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

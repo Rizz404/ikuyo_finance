@@ -30,6 +30,9 @@ class Budget {
   @Property(type: PropertyType.date)
   DateTime updatedAt;
 
+  @Property(type: PropertyType.date)
+  DateTime? deletedAt;
+
   Budget({
     this.id = 0,
     String? ulid,
@@ -39,6 +42,7 @@ class Budget {
     this.endDate,
     DateTime? createdAt,
     DateTime? updatedAt,
+    this.deletedAt,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

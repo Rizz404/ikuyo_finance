@@ -28,6 +28,15 @@ class AutoTransactionItem {
   @Property(type: PropertyType.date)
   DateTime updatedAt;
 
+  @Property(type: PropertyType.date)
+  DateTime? deletedAt;
+
+  /// Template yang masih ada; null kalau transaksinya sudah dihapus
+  Transaction? get template {
+    final target = transaction.target;
+    return target?.deletedAt == null ? target : null;
+  }
+
   AutoTransactionItem({
     this.id = 0,
     String? ulid,
@@ -35,6 +44,7 @@ class AutoTransactionItem {
     this.sortOrder = 0,
     DateTime? createdAt,
     DateTime? updatedAt,
+    this.deletedAt,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

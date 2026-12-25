@@ -25,6 +25,14 @@ class BudgetRepositoryImpl implements BudgetRepository {
   Box<Budget> get _box => _storage.box<Budget>();
   Box<Category> get _categoryBox => _storage.box<Category>();
 
+  Budget? _findBudget(String ulid) => _box
+      .query(Budget_.ulid.equals(ulid).and(Budget_.deletedAt.isNull()))
+      .findFirstAndClose();
+
+  Category? _findCategory(String ulid) => _categoryBox
+      .query(Category_.ulid.equals(ulid).and(Category_.deletedAt.isNull()))
+      .findFirstAndClose();
+
   // * Periode kustom wajib punya tanggal mulai & akhir berurutan (AAOB-8)
   void _ensureValidRange(BudgetPeriod period, DateTime? start, DateTime? end) {
     if (period != BudgetPeriod.custom) return;
@@ -50,9 +58,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
         logService('Buat anggaran', 'kategori: ${params.categoryUlid}');
 
         // * Get category
-        final category = _categoryBox
-            .query(Category_.ulid.equals(params.categoryUlid))
-            .findFirstAndClose();
+        final category = _findCategory(params.categoryUlid);
 
         if (category == null) {
           throw Exception('Kategori tidak ditemukan');
@@ -100,7 +106,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
         );
 
         // * Build conditions list
-        final List<Condition<Budget>> conditions = [];
+        final List<Condition<Budget>> conditions = [Budget_.deletedAt.isNull()];
 
         // * Filter by period
         if (params.period != null) {
@@ -159,23 +165,22 @@ class BudgetRepositoryImpl implements BudgetRepository {
         // * Filter kategori lewat id relasi di dalam query (P03)
         if (params.categoryUlid != null) {
           final categoryId = _categoryBox
-              .query(Category_.ulid.equals(params.categoryUlid!))
+              .query(
+                Category_.ulid
+                    .equals(params.categoryUlid!)
+                    .and(Category_.deletedAt.isNull()),
+              )
               .findIdsAndClose()
               .firstOrNull;
           conditions.add(Budget_.category.equals(categoryId ?? -1));
         }
 
         // * Build query with conditions
-        QueryBuilder<Budget> queryBuilder;
-        if (conditions.isNotEmpty) {
-          Condition<Budget> combinedCondition = conditions.first;
-          for (int i = 1; i < conditions.length; i++) {
-            combinedCondition = combinedCondition.and(conditions[i]);
-          }
-          queryBuilder = _box.query(combinedCondition);
-        } else {
-          queryBuilder = _box.query();
+        Condition<Budget> combinedCondition = conditions.first;
+        for (int i = 1; i < conditions.length; i++) {
+          combinedCondition = combinedCondition.and(conditions[i]);
         }
+        final queryBuilder = _box.query(combinedCondition);
 
         // * Cari nama kategori lewat link relasi (case-insensitive)
         if (params.searchQuery != null && params.searchQuery!.isNotEmpty) {
@@ -244,9 +249,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
       () async {
         logService('Ambil anggaran berdasarkan id', ulid);
 
-        final budget = _box
-            .query(Budget_.ulid.equals(ulid))
-            .findFirstAndClose();
+        final budget = _findBudget(ulid);
 
         if (budget == null) {
           throw Exception('Anggaran tidak ditemukan');
@@ -272,9 +275,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
       () async {
         logService('Perbarui anggaran', params.ulid);
 
-        final budget = _box
-            .query(Budget_.ulid.equals(params.ulid))
-            .findFirstAndClose();
+        final budget = _findBudget(params.ulid);
 
         if (budget == null) {
           throw Exception('Anggaran tidak ditemukan');
@@ -304,9 +305,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
 
         // * Update category jika ada
         if (params.categoryUlid != null) {
-          final category = _categoryBox
-              .query(Category_.ulid.equals(params.categoryUlid!))
-              .findFirstAndClose();
+          final category = _findCategory(params.categoryUlid!);
 
           if (category == null) {
             throw Exception('Kategori tidak ditemukan');
@@ -340,15 +339,14 @@ class BudgetRepositoryImpl implements BudgetRepository {
       () async {
         logService('Hapus anggaran', ulid);
 
-        final budget = _box
-            .query(Budget_.ulid.equals(ulid))
-            .findFirstAndClose();
+        final budget = _findBudget(ulid);
 
         if (budget == null) {
           throw Exception('Anggaran tidak ditemukan');
         }
 
-        _box.remove(budget.id);
+        budget.deletedAt = budget.updatedAt = DateTime.now();
+        _box.put(budget);
         logInfo('Anggaran berhasil dihapus');
 
         return const ActionSuccess(message: 'Anggaran berhasil dihapus');
@@ -371,9 +369,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
   }) {
     return TaskEither.tryCatch(
       () async {
-        final budget = _box
-            .query(Budget_.ulid.equals(ulid))
-            .findFirstAndClose();
+        final budget = _findBudget(ulid);
         if (budget == null) {
           throw Exception('Anggaran tidak ditemukan');
         }
@@ -427,7 +423,10 @@ class BudgetRepositoryImpl implements BudgetRepository {
     final children = <int, List<int>>{};
     final known = <int>{};
     if (needsTree) {
-      for (final c in _categoryBox.getAll()) {
+      final live = _categoryBox
+          .query(Category_.deletedAt.isNull())
+          .findAndClose();
+      for (final c in live) {
         known.add(c.id);
         final parentId = c.parent.targetId;
         if (parentId != 0) (children[parentId] ??= []).add(c.id);
@@ -469,16 +468,15 @@ class BudgetRepositoryImpl implements BudgetRepository {
 
   /// Transaksi arah expense dengan tanggal efektif di [start, end)
   List<Transaction> _expensesIn(BudgetPeriodRange range) {
+    // * Tanggal efektif = transactionDate ?? createdAt (F6)
+    final inRange = effectiveDateCondition(
+      from: range.start,
+      to: range.end,
+      toInclusive: false,
+    )!;
     final transactions = _storage
         .box<Transaction>()
-        .query(
-          // * Tanggal efektif = transactionDate ?? createdAt (F6)
-          effectiveDateCondition(
-            from: range.start,
-            to: range.end,
-            toInclusive: false,
-          ),
-        )
+        .query(Transaction_.deletedAt.isNull().and(inRange))
         .findAndClose();
     return [
       for (final t in transactions)

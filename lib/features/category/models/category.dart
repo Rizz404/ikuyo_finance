@@ -25,6 +25,9 @@ class Category {
   @Property(type: PropertyType.date)
   DateTime updatedAt;
 
+  @Property(type: PropertyType.date)
+  DateTime? deletedAt;
+
   Category({
     this.id = 0,
     String? ulid,
@@ -34,6 +37,7 @@ class Category {
     this.color,
     DateTime? createdAt,
     DateTime? updatedAt,
+    this.deletedAt,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

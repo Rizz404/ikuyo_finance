@@ -25,7 +25,7 @@ class AutoGroupTile extends StatelessWidget {
     this.onLongPress,
   });
 
-  bool get _isSingleItem => group.items.length == 1;
+  bool get _isSingleItem => group.liveItems.length == 1;
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +152,9 @@ class AutoGroupTile extends StatelessWidget {
                     else
                       AppText(
                         LocaleKeys.autoTransactionTileItems.tr(
-                          namedArgs: {'count': group.items.length.toString()},
+                          namedArgs: {
+                            'count': group.liveItems.length.toString(),
+                          },
                         ),
                         style: AppTextStyle.labelSmall,
                         color: context.colorScheme.outline,
@@ -255,7 +257,7 @@ class AutoGroupTile extends StatelessWidget {
   }
 
   Widget _buildSingleItemInfo(BuildContext context) {
-    final tx = group.items.first.transaction.target;
+    final tx = group.liveItems.first.template;
     if (tx == null) return const SizedBox.shrink();
 
     final txName = tx.description ?? '—';

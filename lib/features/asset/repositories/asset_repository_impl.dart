@@ -26,6 +26,10 @@ class AssetRepositoryImpl implements AssetRepository {
 
   Box<Asset> get _box => _storage.box<Asset>();
 
+  Asset? _findAsset(String ulid) => _box
+      .query(Asset_.ulid.equals(ulid).and(Asset_.deletedAt.isNull()))
+      .findFirstAndClose();
+
   @override
   TaskEither<Failure, Success<Asset>> createAsset(CreateAssetParams params) {
     return TaskEither.tryCatch(
@@ -67,7 +71,7 @@ class AssetRepositoryImpl implements AssetRepository {
         );
 
         // * Build conditions list
-        final List<Condition<Asset>> conditions = [];
+        final List<Condition<Asset>> conditions = [Asset_.deletedAt.isNull()];
 
         // * Filter by type
         if (params.type != null) {
@@ -93,16 +97,11 @@ class AssetRepositoryImpl implements AssetRepository {
         }
 
         // * Build query with conditions
-        QueryBuilder<Asset> queryBuilder;
-        if (conditions.isNotEmpty) {
-          Condition<Asset> combinedCondition = conditions.first;
-          for (int i = 1; i < conditions.length; i++) {
-            combinedCondition = combinedCondition.and(conditions[i]);
-          }
-          queryBuilder = _box.query(combinedCondition);
-        } else {
-          queryBuilder = _box.query();
+        Condition<Asset> combinedCondition = conditions.first;
+        for (int i = 1; i < conditions.length; i++) {
+          combinedCondition = combinedCondition.and(conditions[i]);
         }
+        final queryBuilder = _box.query(combinedCondition);
 
         // * Apply sorting based on sortBy parameter
         final orderFlags = params.sortOrder == AssetSortOrder.descending
@@ -161,7 +160,7 @@ class AssetRepositoryImpl implements AssetRepository {
       () async {
         logService('Ambil aset berdasarkan id', ulid);
 
-        final asset = _box.query(Asset_.ulid.equals(ulid)).findFirstAndClose();
+        final asset = _findAsset(ulid);
 
         if (asset == null) {
           throw Exception('Aset tidak ditemukan');
@@ -187,9 +186,7 @@ class AssetRepositoryImpl implements AssetRepository {
       () async {
         logService('Perbarui aset', params.ulid);
 
-        final asset = _box
-            .query(Asset_.ulid.equals(params.ulid))
-            .findFirstAndClose();
+        final asset = _findAsset(params.ulid);
 
         if (asset == null) {
           throw Exception('Aset tidak ditemukan');
@@ -233,7 +230,7 @@ class AssetRepositoryImpl implements AssetRepository {
       () async {
         logService('Hapus aset', ulid);
 
-        final asset = _box.query(Asset_.ulid.equals(ulid)).findFirstAndClose();
+        final asset = _findAsset(ulid);
 
         if (asset == null) {
           throw Exception('Aset tidak ditemukan');
@@ -242,7 +239,11 @@ class AssetRepositoryImpl implements AssetRepository {
         // ! Blokir hapus jika masih dipakai transaksi (tanpa cascade)
         final usageQuery = _storage
             .box<Transaction>()
-            .query(Transaction_.asset.equals(asset.id))
+            .query(
+              Transaction_.asset
+                  .equals(asset.id)
+                  .and(Transaction_.deletedAt.isNull()),
+            )
             .build();
         final transactionCount = usageQuery.count();
         usageQuery.close();
@@ -257,7 +258,9 @@ class AssetRepositoryImpl implements AssetRepository {
         // * Delete icon file from app storage
         await _fileStorage.deleteFile(asset.icon);
 
-        _box.remove(asset.id);
+        asset.icon = null;
+        asset.deletedAt = asset.updatedAt = DateTime.now();
+        _box.put(asset);
         logInfo('Aset berhasil dihapus');
 
         return const ActionSuccess(message: 'Aset berhasil dihapus');

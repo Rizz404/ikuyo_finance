@@ -35,6 +35,9 @@ class Transaction {
   @Property(type: PropertyType.date)
   DateTime updatedAt;
 
+  @Property(type: PropertyType.date)
+  DateTime? deletedAt;
+
   Transaction({
     this.id = 0,
     String? ulid,
@@ -45,6 +48,7 @@ class Transaction {
     this.imagePath,
     DateTime? createdAt,
     DateTime? updatedAt,
+    this.deletedAt,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

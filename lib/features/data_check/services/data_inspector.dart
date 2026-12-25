@@ -33,6 +33,11 @@ class _Inspection {
 
   _Inspection(this._store, this._digits);
 
+  List<T> _live<T>(DateTime? Function(T) deletedAt) => [
+    for (final row in _store.box<T>().getAll())
+      if (deletedAt(row) == null) row,
+  ];
+
   void _add(
     DataIssueKind kind,
     DataEntity entity,
@@ -52,12 +57,12 @@ class _Inspection {
   );
 
   InspectionReport run() {
-    final assets = _store.box<Asset>().getAll();
-    final categories = _store.box<Category>().getAll();
-    final transactions = _store.box<Transaction>().getAll();
-    final budgets = _store.box<Budget>().getAll();
-    final groups = _store.box<AutoTransactionGroup>().getAll();
-    final items = _store.box<AutoTransactionItem>().getAll();
+    final assets = _live<Asset>((e) => e.deletedAt);
+    final categories = _live<Category>((e) => e.deletedAt);
+    final transactions = _live<Transaction>((e) => e.deletedAt);
+    final budgets = _live<Budget>((e) => e.deletedAt);
+    final groups = _live<AutoTransactionGroup>((e) => e.deletedAt);
+    final items = _live<AutoTransactionItem>((e) => e.deletedAt);
 
     for (final a in assets) {
       _name(DataEntity.asset, a.ulid, a.name, a);
@@ -68,7 +73,7 @@ class _Inspection {
     budgets.forEach(_budget);
     groups.forEach(_group);
     for (final i in items) {
-      if (i.transaction.target == null) {
+      if (i.template == null) {
         _add(
           DataIssueKind.templateMissing,
           DataEntity.autoItem,

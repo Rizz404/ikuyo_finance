@@ -1,6 +1,7 @@
 import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/currency/models/currency_marker.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
@@ -314,9 +315,18 @@ class CurrencyMigrationService {
   /// Get count of records that will be migrated
   Future<Map<String, int>> getRecordCounts() async {
     return {
-      'assets': _storage.box<Asset>().count(),
-      'transactions': _storage.box<Transaction>().count(),
-      'budgets': _storage.box<Budget>().count(),
+      'assets': _storage
+          .box<Asset>()
+          .query(Asset_.deletedAt.isNull())
+          .countAndClose(),
+      'transactions': _storage
+          .box<Transaction>()
+          .query(Transaction_.deletedAt.isNull())
+          .countAndClose(),
+      'budgets': _storage
+          .box<Budget>()
+          .query(Budget_.deletedAt.isNull())
+          .countAndClose(),
     };
   }
 }

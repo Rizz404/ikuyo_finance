@@ -71,7 +71,7 @@ class _AutoTransactionItemListScreenState
       title: 'Hapus Auto Item',
       items: items,
       getId: (i) => i.ulid,
-      searchStringOf: (i) => i.transaction.target?.description ?? i.ulid,
+      searchStringOf: (i) => i.template?.description ?? i.ulid,
       initialSelectedId: initialSelected.ulid,
       searchHint: 'Cari item...',
       itemBuilder: (item, isSelected, onToggle) => AutoItemTile(

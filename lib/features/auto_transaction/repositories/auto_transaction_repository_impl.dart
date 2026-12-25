@@ -1,6 +1,7 @@
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/constants/server_limits.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
@@ -26,6 +27,34 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   Box<AutoTransactionItem> get _itemBox => _storage.box<AutoTransactionItem>();
   Box<AutoTransactionLog> get _logBox => _storage.box<AutoTransactionLog>();
   Box<Transaction> get _transactionBox => _storage.box<Transaction>();
+
+  // * Data terhapus diperlakukan sama seperti tidak ada
+  AutoTransactionGroup? _findGroup(String ulid) => _groupBox
+      .query(
+        AutoTransactionGroup_.ulid
+            .equals(ulid)
+            .and(AutoTransactionGroup_.deletedAt.isNull()),
+      )
+      .findFirstAndClose();
+
+  AutoTransactionItem? _findItem(String ulid) => _itemBox
+      .query(
+        AutoTransactionItem_.ulid
+            .equals(ulid)
+            .and(AutoTransactionItem_.deletedAt.isNull()),
+      )
+      .findFirstAndClose();
+
+  Transaction? _findTransaction(String ulid) => _transactionBox
+      .query(
+        Transaction_.ulid.equals(ulid).and(Transaction_.deletedAt.isNull()),
+      )
+      .findFirstAndClose();
+
+  Condition<AutoTransactionItem> _liveItemsOf(int groupId) =>
+      AutoTransactionItem_.group
+          .equals(groupId)
+          .and(AutoTransactionItem_.deletedAt.isNull());
 
   // * Batas server; hanya teks yang berubah yang diperiksa, supaya grup lama
   // * yang sudah terlalu panjang tetap bisa diubah bagian lainnya
@@ -62,7 +91,8 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
                       params.scheduleMinute,
                     ),
                   )
-                  .and(AutoTransactionGroup_.isActive.equals(true)),
+                  .and(AutoTransactionGroup_.isActive.equals(true))
+                  .and(AutoTransactionGroup_.deletedAt.isNull()),
             )
             .build()
             .count();
@@ -109,10 +139,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       () async {
         logService('Update auto transaction group', 'ulid: ${params.ulid}');
 
-        final group = _groupBox
-            .query(AutoTransactionGroup_.ulid.equals(params.ulid))
-            .build()
-            .findFirst();
+        final group = _findGroup(params.ulid);
 
         if (group == null) {
           throw Exception('Grup tidak ditemukan');
@@ -129,7 +156,8 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
                     .equals(newHour)
                     .and(AutoTransactionGroup_.scheduleMinute.equals(newMinute))
                     .and(AutoTransactionGroup_.isActive.equals(true))
-                    .and(AutoTransactionGroup_.ulid.notEquals(params.ulid)),
+                    .and(AutoTransactionGroup_.ulid.notEquals(params.ulid))
+                    .and(AutoTransactionGroup_.deletedAt.isNull()),
               )
               .build()
               .count();
@@ -208,30 +236,31 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       () async {
         logService('Hapus auto transaction group', 'ulid: $ulid');
 
-        final group = _groupBox
-            .query(AutoTransactionGroup_.ulid.equals(ulid))
-            .build()
-            .findFirst();
+        final group = _findGroup(ulid);
 
         if (group == null) {
           throw Exception('Grup tidak ditemukan');
         }
 
-        // * Hapus semua items milik grup ini
-        final items = _itemBox
-            .query(AutoTransactionItem_.group.equals(group.id))
-            .build()
-            .find();
-        _itemBox.removeMany(items.map((e) => e.id).toList());
+        _storage.store.runInTransaction(TxMode.write, () {
+          final now = DateTime.now();
 
-        // * Hapus semua logs milik grup ini
-        final logs = _logBox
-            .query(AutoTransactionLog_.group.equals(group.id))
-            .build()
-            .find();
-        _logBox.removeMany(logs.map((e) => e.id).toList());
+          // * Tandai semua item milik grup ini
+          final items = _itemBox.query(_liveItemsOf(group.id)).findAndClose();
+          for (final item in items) {
+            item.deletedAt = item.updatedAt = now;
+          }
+          _itemBox.putMany(items);
 
-        _groupBox.remove(group.id);
+          // * Log lokal saja, jadi benar-benar dihapus
+          final logs = _logBox
+              .query(AutoTransactionLog_.group.equals(group.id))
+              .findAndClose();
+          _logBox.removeMany(logs.map((e) => e.id).toList());
+
+          group.deletedAt = group.updatedAt = now;
+          _groupBox.put(group);
+        });
 
         logInfo('Auto transaction group berhasil dihapus: $ulid');
         return const ActionSuccess(message: 'Grup berhasil dihapus');
@@ -247,7 +276,9 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   TaskEither<Failure, Success<List<AutoTransactionGroup>>> getGroups() {
     return TaskEither.tryCatch(
       () async {
-        final groups = _groupBox.getAll();
+        final groups = _groupBox
+            .query(AutoTransactionGroup_.deletedAt.isNull())
+            .findAndClose();
         groups.sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return Success(
           message: '${groups.length} grup ditemukan',
@@ -267,10 +298,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   }) {
     return TaskEither.tryCatch(
       () async {
-        final group = _groupBox
-            .query(AutoTransactionGroup_.ulid.equals(ulid))
-            .build()
-            .findFirst();
+        final group = _findGroup(ulid);
 
         if (group == null) {
           throw Exception('Grup tidak ditemukan');
@@ -298,10 +326,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
           'group: ${params.groupUlid}, tx: ${params.transactionUlid}',
         );
 
-        final group = _groupBox
-            .query(AutoTransactionGroup_.ulid.equals(params.groupUlid))
-            .build()
-            .findFirst();
+        final group = _findGroup(params.groupUlid);
 
         if (group == null) {
           throw Exception('Grup tidak ditemukan');
@@ -310,9 +335,9 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         // * Validasi batas 20 item aktif per grup
         final activeItemCount = _itemBox
             .query(
-              AutoTransactionItem_.group
-                  .equals(group.id)
-                  .and(AutoTransactionItem_.isActive.equals(true)),
+              _liveItemsOf(
+                group.id,
+              ).and(AutoTransactionItem_.isActive.equals(true)),
             )
             .build()
             .count();
@@ -321,10 +346,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
           throw Exception('Maksimal 20 item aktif per grup');
         }
 
-        final transaction = _transactionBox
-            .query(Transaction_.ulid.equals(params.transactionUlid))
-            .build()
-            .findFirst();
+        final transaction = _findTransaction(params.transactionUlid);
 
         if (transaction == null) {
           throw Exception('Transaksi template tidak ditemukan');
@@ -354,10 +376,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       () async {
         logService('Update auto transaction item', 'ulid: ${params.ulid}');
 
-        final item = _itemBox
-            .query(AutoTransactionItem_.ulid.equals(params.ulid))
-            .build()
-            .findFirst();
+        final item = _findItem(params.ulid);
 
         if (item == null) {
           throw Exception('Item tidak ditemukan');
@@ -366,10 +385,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         if (params.sortOrder != null) item.sortOrder = params.sortOrder!;
         if (params.isActive != null) item.isActive = params.isActive!;
         if (params.transactionUlid != null) {
-          final transaction = _transactionBox
-              .query(Transaction_.ulid.equals(params.transactionUlid!))
-              .build()
-              .findFirst();
+          final transaction = _findTransaction(params.transactionUlid!);
           if (transaction == null) {
             throw Exception('Transaksi template tidak ditemukan');
           }
@@ -395,16 +411,14 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       () async {
         logService('Hapus auto transaction item', 'ulid: $ulid');
 
-        final item = _itemBox
-            .query(AutoTransactionItem_.ulid.equals(ulid))
-            .build()
-            .findFirst();
+        final item = _findItem(ulid);
 
         if (item == null) {
           throw Exception('Item tidak ditemukan');
         }
 
-        _itemBox.remove(item.id);
+        item.deletedAt = item.updatedAt = DateTime.now();
+        _itemBox.put(item);
         logInfo('Auto transaction item berhasil dihapus: $ulid');
         return const ActionSuccess(message: 'Item berhasil dihapus');
       },
@@ -421,17 +435,14 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   }) {
     return TaskEither.tryCatch(
       () async {
-        final group = _groupBox
-            .query(AutoTransactionGroup_.ulid.equals(groupUlid))
-            .build()
-            .findFirst();
+        final group = _findGroup(groupUlid);
 
         if (group == null) {
           throw Exception('Grup tidak ditemukan');
         }
 
         final items = _itemBox
-            .query(AutoTransactionItem_.group.equals(group.id))
+            .query(_liveItemsOf(group.id))
             .order(AutoTransactionItem_.sortOrder)
             .build()
             .find();
@@ -454,19 +465,13 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       () async {
         logService('Reorder items', 'group: $groupUlid');
 
-        final group = _groupBox
-            .query(AutoTransactionGroup_.ulid.equals(groupUlid))
-            .build()
-            .findFirst();
+        final group = _findGroup(groupUlid);
 
         if (group == null) {
           throw Exception('Grup tidak ditemukan');
         }
 
-        final items = _itemBox
-            .query(AutoTransactionItem_.group.equals(group.id))
-            .build()
-            .find();
+        final items = _itemBox.query(_liveItemsOf(group.id)).findAndClose();
 
         final itemMap = {for (final item in items) item.ulid: item};
         final now = DateTime.now();
@@ -501,10 +506,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       () async {
         logService('Pause gruppe', 'ulid: $ulid, resumeAt: $resumeAt');
 
-        final group = _groupBox
-            .query(AutoTransactionGroup_.ulid.equals(ulid))
-            .build()
-            .findFirst();
+        final group = _findGroup(ulid);
 
         if (group == null) {
           throw Exception('Grup tidak ditemukan');
@@ -532,10 +534,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       () async {
         logService('Resume grup', 'ulid: $ulid');
 
-        final group = _groupBox
-            .query(AutoTransactionGroup_.ulid.equals(ulid))
-            .build()
-            .findFirst();
+        final group = _findGroup(ulid);
 
         if (group == null) {
           throw Exception('Grup tidak ditemukan');
@@ -564,10 +563,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   }) {
     return TaskEither.tryCatch(
       () async {
-        final group = _groupBox
-            .query(AutoTransactionGroup_.ulid.equals(ulid))
-            .build()
-            .findFirst();
+        final group = _findGroup(ulid);
 
         if (group == null) {
           throw Exception('Grup tidak ditemukan');
@@ -607,7 +603,8 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
                   .equals(true)
                   .and(
                     AutoTransactionGroup_.nextExecutedAt.lessOrEqualDate(now),
-                  ),
+                  )
+                  .and(AutoTransactionGroup_.deletedAt.isNull()),
             )
             .build()
             .find();
@@ -637,10 +634,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
     return TaskEither.tryCatch(
       () async {
         return _storage.store.runInTransaction(TxMode.write, () {
-          final group = _groupBox
-              .query(AutoTransactionGroup_.ulid.equals(ulid))
-              .build()
-              .findFirst();
+          final group = _findGroup(ulid);
 
           if (group == null) {
             throw Exception('Grup tidak ditemukan');
@@ -686,10 +680,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         // * Compare-and-set dalam write transaction ObjectBox (diserialisasi
         // * antar isolate) agar satu tick hanya dibukukan sekali
         return _storage.store.runInTransaction(TxMode.write, () {
-          final group = _groupBox
-              .query(AutoTransactionGroup_.ulid.equals(ulid))
-              .build()
-              .findFirst();
+          final group = _findGroup(ulid);
           if (group == null || !group.isActive) return false;
           final stored = group.nextExecutedAt?.millisecondsSinceEpoch;
           if (stored != expected?.millisecondsSinceEpoch) return false;
@@ -717,10 +708,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
     return TaskEither.tryCatch(
       () async {
         return _storage.store.runInTransaction(TxMode.write, () {
-          final group = _groupBox
-              .query(AutoTransactionGroup_.ulid.equals(ulid))
-              .build()
-              .findFirst();
+          final group = _findGroup(ulid);
           if (group == null || !group.isActive) return null;
           if (group.isPaused && !allowPaused) return null;
           final stored = group.nextExecutedAt?.millisecondsSinceEpoch;
@@ -768,10 +756,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   }) {
     return TaskEither.tryCatch(
       () async {
-        final group = _groupBox
-            .query(AutoTransactionGroup_.ulid.equals(groupUlid))
-            .build()
-            .findFirst();
+        final group = _findGroup(groupUlid);
 
         if (group == null) {
           throw Exception('Grup tidak ditemukan');

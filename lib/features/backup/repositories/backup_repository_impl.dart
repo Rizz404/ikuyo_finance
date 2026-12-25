@@ -4,6 +4,7 @@ import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/currency/service/currency_migration_service.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
@@ -45,12 +46,25 @@ class BackupRepositoryImpl implements BackupRepository {
 
         // * Export order: categories → assets → transactions → budgets
         // *               → autoGroups → autoItems → autoLogs
-        final categories = _categoryBox.getAll();
-        final assets = _assetBox.getAll();
-        final transactions = _transactionBox.getAll();
-        final budgets = _budgetBox.getAll();
-        final autoGroups = _autoGroupBox.getAll();
-        final autoItems = _autoItemBox.getAll();
+        // * Data terhapus tidak diekspor, agar tidak hidup lagi saat diimpor
+        final categories = _categoryBox
+            .query(Category_.deletedAt.isNull())
+            .findAndClose();
+        final assets = _assetBox
+            .query(Asset_.deletedAt.isNull())
+            .findAndClose();
+        final transactions = _transactionBox
+            .query(Transaction_.deletedAt.isNull())
+            .findAndClose();
+        final budgets = _budgetBox
+            .query(Budget_.deletedAt.isNull())
+            .findAndClose();
+        final autoGroups = _autoGroupBox
+            .query(AutoTransactionGroup_.deletedAt.isNull())
+            .findAndClose();
+        final autoItems = _autoItemBox
+            .query(AutoTransactionItem_.deletedAt.isNull())
+            .findAndClose();
         final autoLogs = _autoLogBox.getAll();
         // * Penanda mata uang DB (bukan preferensi tampilan); tanpa penanda
         // *   tidak ditebak, backup ditandai tanpa mata uang
@@ -73,9 +87,7 @@ class BackupRepositoryImpl implements BackupRepository {
               .toList(),
           autoGroups: autoGroups.map(AutoGroupBackup.fromEntity).toList(),
           autoItems: autoItems
-              .where(
-                (i) => i.group.target != null && i.transaction.target != null,
-              )
+              .where((i) => i.group.target != null && i.template != null)
               .map(AutoItemBackup.fromEntity)
               .toList(),
           autoLogs: autoLogs
@@ -439,12 +451,22 @@ class BackupRepositoryImpl implements BackupRepository {
     return TaskEither.tryCatch(
       () async {
         final summary = {
-          'categories': _categoryBox.count(),
-          'assets': _assetBox.count(),
-          'transactions': _transactionBox.count(),
-          'budgets': _budgetBox.count(),
-          'autoGroups': _autoGroupBox.count(),
-          'autoItems': _autoItemBox.count(),
+          'categories': _categoryBox
+              .query(Category_.deletedAt.isNull())
+              .countAndClose(),
+          'assets': _assetBox.query(Asset_.deletedAt.isNull()).countAndClose(),
+          'transactions': _transactionBox
+              .query(Transaction_.deletedAt.isNull())
+              .countAndClose(),
+          'budgets': _budgetBox
+              .query(Budget_.deletedAt.isNull())
+              .countAndClose(),
+          'autoGroups': _autoGroupBox
+              .query(AutoTransactionGroup_.deletedAt.isNull())
+              .countAndClose(),
+          'autoItems': _autoItemBox
+              .query(AutoTransactionItem_.deletedAt.isNull())
+              .countAndClose(),
           'autoLogs': _autoLogBox.count(),
         };
 

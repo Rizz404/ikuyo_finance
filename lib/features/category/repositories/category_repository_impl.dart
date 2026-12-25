@@ -27,6 +27,16 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
   Box<Category> get _box => _storage.box<Category>();
 
+  Category? _findCategory(String ulid) => _box
+      .query(Category_.ulid.equals(ulid).and(Category_.deletedAt.isNull()))
+      .findFirstAndClose();
+
+  int _countChildren(int categoryId) => _box
+      .query(
+        Category_.parent.equals(categoryId).and(Category_.deletedAt.isNull()),
+      )
+      .countAndClose();
+
   @override
   TaskEither<Failure, Success<Category>> createCategory(
     CreateCategoryParams params,
@@ -50,9 +60,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
         // * Set parent jika ada
         if (params.parentUlid != null) {
-          final parent = _box
-              .query(Category_.ulid.equals(params.parentUlid!))
-              .findFirstAndClose();
+          final parent = _findCategory(params.parentUlid!);
 
           if (parent == null) {
             throw Exception('Kategori induk tidak ditemukan');
@@ -103,7 +111,9 @@ class CategoryRepositoryImpl implements CategoryRepository {
         );
 
         // * Build conditions list
-        final List<Condition<Category>> conditions = [];
+        final List<Condition<Category>> conditions = [
+          Category_.deletedAt.isNull(),
+        ];
 
         // * Filter by type
         if (params.type != null) {
@@ -120,7 +130,11 @@ class CategoryRepositoryImpl implements CategoryRepository {
         // * Filter parent & root di dalam query lewat id relasi (P03)
         if (params.parentUlid != null) {
           final parentId = _box
-              .query(Category_.ulid.equals(params.parentUlid!))
+              .query(
+                Category_.ulid
+                    .equals(params.parentUlid!)
+                    .and(Category_.deletedAt.isNull()),
+              )
               .findIdsAndClose()
               .firstOrNull;
           // * Parent tidak ada: id -1 tidak cocok dengan relasi mana pun
@@ -133,16 +147,11 @@ class CategoryRepositoryImpl implements CategoryRepository {
         }
 
         // * Build query with conditions
-        QueryBuilder<Category> queryBuilder;
-        if (conditions.isNotEmpty) {
-          Condition<Category> combinedCondition = conditions.first;
-          for (int i = 1; i < conditions.length; i++) {
-            combinedCondition = combinedCondition.and(conditions[i]);
-          }
-          queryBuilder = _box.query(combinedCondition);
-        } else {
-          queryBuilder = _box.query();
+        Condition<Category> combinedCondition = conditions.first;
+        for (int i = 1; i < conditions.length; i++) {
+          combinedCondition = combinedCondition.and(conditions[i]);
         }
+        final queryBuilder = _box.query(combinedCondition);
 
         // * Apply sorting based on sortBy parameter
         final orderFlags = params.sortOrder == CategorySortOrder.descending
@@ -199,9 +208,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
       () async {
         logService('Ambil kategori berdasarkan id', ulid);
 
-        final category = _box
-            .query(Category_.ulid.equals(ulid))
-            .findFirstAndClose();
+        final category = _findCategory(ulid);
 
         if (category == null) {
           throw Exception('Kategori tidak ditemukan');
@@ -229,9 +236,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
       () async {
         logService('Perbarui kategori', params.ulid);
 
-        final category = _box
-            .query(Category_.ulid.equals(params.ulid))
-            .findFirstAndClose();
+        final category = _findCategory(params.ulid);
 
         if (category == null) {
           throw Exception('Kategori tidak ditemukan');
@@ -255,9 +260,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
               params.parentUlid == null &&
               !params.clearParent &&
               category.parent.target != null;
-          final hasChildren = _box
-              .query(Category_.parent.equals(category.id))
-              .countAndClose();
+          final hasChildren = _countChildren(category.id);
           if (keepsParent || hasChildren > 0) {
             throw Exception(
               'Tipe kategori harus sama dengan induk/sub-kategori',
@@ -288,9 +291,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
             );
           }
 
-          final parent = _box
-              .query(Category_.ulid.equals(params.parentUlid!))
-              .findFirstAndClose();
+          final parent = _findCategory(params.parentUlid!);
 
           if (parent == null) {
             throw Exception('Kategori induk tidak ditemukan');
@@ -304,9 +305,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
           }
 
           // * Validate: category being edited must not have children
-          final childCount = _box
-              .query(Category_.parent.equals(category.id))
-              .countAndClose();
+          final childCount = _countChildren(category.id);
           if (childCount > 0) {
             throw Exception(
               'Kategori yang memiliki sub-kategori tidak bisa menjadi sub-kategori',
@@ -348,18 +347,14 @@ class CategoryRepositoryImpl implements CategoryRepository {
       () async {
         logService('Hapus kategori', ulid);
 
-        final category = _box
-            .query(Category_.ulid.equals(ulid))
-            .findFirstAndClose();
+        final category = _findCategory(ulid);
 
         if (category == null) {
           throw Exception('Kategori tidak ditemukan');
         }
 
         // * Check jika ada child categories
-        final childCount = _box
-            .query(Category_.parent.equals(category.id))
-            .countAndClose();
+        final childCount = _countChildren(category.id);
 
         if (childCount > 0) {
           throw Exception(
@@ -384,7 +379,9 @@ class CategoryRepositoryImpl implements CategoryRepository {
         // * Delete icon file from app storage
         await _fileStorage.deleteFile(category.icon);
 
-        _box.remove(category.id);
+        category.icon = null;
+        category.deletedAt = category.updatedAt = DateTime.now();
+        _box.put(category);
         logInfo('Kategori berhasil dihapus');
 
         return const ActionSuccess(message: 'Kategori berhasil dihapus');
@@ -414,7 +411,11 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
         // * Get all categories with the same type
         final allCategories = _box
-            .query(Category_.type.equals(type.index))
+            .query(
+              Category_.type
+                  .equals(type.index)
+                  .and(Category_.deletedAt.isNull()),
+            )
             .findAndClose();
 
         // * Filter valid parents:
@@ -454,7 +455,8 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
         // * Cek keberadaan anak via relasi parent (tanpa memuat semua, NEW-5)
         final hasChildren =
-            (_box.query()..link(Category_.parent, Category_.ulid.equals(ulid)))
+            (_box.query(Category_.deletedAt.isNull())
+                  ..link(Category_.parent, Category_.ulid.equals(ulid)))
                 .countAndClose() >
             0;
 
@@ -471,7 +473,11 @@ class CategoryRepositoryImpl implements CategoryRepository {
   int _countTransactionsUsing(int categoryId) {
     final query = _storage
         .box<Transaction>()
-        .query(Transaction_.category.equals(categoryId))
+        .query(
+          Transaction_.category
+              .equals(categoryId)
+              .and(Transaction_.deletedAt.isNull()),
+        )
         .build();
     final count = query.count();
     query.close();
@@ -481,7 +487,9 @@ class CategoryRepositoryImpl implements CategoryRepository {
   int _countBudgetsUsing(int categoryId) {
     final query = _storage
         .box<Budget>()
-        .query(Budget_.category.equals(categoryId))
+        .query(
+          Budget_.category.equals(categoryId).and(Budget_.deletedAt.isNull()),
+        )
         .build();
     final count = query.count();
     query.close();

@@ -1,5 +1,6 @@
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
@@ -42,6 +43,21 @@ class TransactionRepositoryImpl implements TransactionRepository {
   Box<Asset> get _assetBox => _storage.box<Asset>();
   Box<Category> get _categoryBox => _storage.box<Category>();
 
+  // * Data terhapus diperlakukan sama seperti tidak ada
+  Asset? _findAsset(String ulid) => _assetBox
+      .query(Asset_.ulid.equals(ulid).and(Asset_.deletedAt.isNull()))
+      .findFirstAndClose();
+
+  Category? _findCategory(String ulid) => _categoryBox
+      .query(Category_.ulid.equals(ulid).and(Category_.deletedAt.isNull()))
+      .findFirstAndClose();
+
+  Transaction? _findTransaction(String ulid) => _box
+      .query(
+        Transaction_.ulid.equals(ulid).and(Transaction_.deletedAt.isNull()),
+      )
+      .findFirstAndClose();
+
   @override
   TaskEither<Failure, Success<Transaction>> createTransaction(
     CreateTransactionParams params,
@@ -53,10 +69,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
         // * Transaksi & saldo ditulis atomik dalam satu transaksi ObjectBox
         return _storage.store.runInTransaction(TxMode.write, () {
           // * Get asset (required)
-          final asset = _assetBox
-              .query(Asset_.ulid.equals(params.assetUlid))
-              .build()
-              .findFirst();
+          final asset = _findAsset(params.assetUlid);
 
           if (asset == null) {
             throw Exception('Aset tidak ditemukan');
@@ -77,10 +90,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
           // * Set category jika ada
           if (params.categoryUlid != null) {
-            final category = _categoryBox
-                .query(Category_.ulid.equals(params.categoryUlid!))
-                .build()
-                .findFirst();
+            final category = _findCategory(params.categoryUlid!);
 
             if (category == null) {
               throw Exception('Kategori tidak ditemukan');
@@ -176,11 +186,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
         try {
           // * Get asset (required)
           final asset =
-              modifiedAssets[params.assetUlid] ??
-              _assetBox
-                  .query(Asset_.ulid.equals(params.assetUlid))
-                  .build()
-                  .findFirst();
+              modifiedAssets[params.assetUlid] ?? _findAsset(params.assetUlid);
 
           if (asset == null) {
             failedTransactions.add(
@@ -208,10 +214,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
           // * Set category jika ada
           if (params.categoryUlid != null) {
-            final category = _categoryBox
-                .query(Category_.ulid.equals(params.categoryUlid!))
-                .build()
-                .findFirst();
+            final category = _findCategory(params.categoryUlid!);
 
             if (category == null) {
               failedTransactions.add(
@@ -296,7 +299,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
         );
 
         // * Build conditions list
-        final List<Condition<Transaction>> conditions = [];
+        final List<Condition<Transaction>> conditions = [
+          Transaction_.deletedAt.isNull(),
+        ];
 
         // * Date range filter: tanggal efektif (transactionDate ?? createdAt)
         final dateCondition = effectiveDateCondition(
@@ -327,16 +332,11 @@ class TransactionRepositoryImpl implements TransactionRepository {
         }
 
         // * Build query with conditions
-        QueryBuilder<Transaction> queryBuilder;
-        if (conditions.isNotEmpty) {
-          Condition<Transaction> combinedCondition = conditions.first;
-          for (int i = 1; i < conditions.length; i++) {
-            combinedCondition = combinedCondition.and(conditions[i]);
-          }
-          queryBuilder = _box.query(combinedCondition);
-        } else {
-          queryBuilder = _box.query();
+        Condition<Transaction> combinedCondition = conditions.first;
+        for (int i = 1; i < conditions.length; i++) {
+          combinedCondition = combinedCondition.and(conditions[i]);
         }
+        final queryBuilder = _box.query(combinedCondition);
 
         // * Apply sorting based on sortBy parameter
         final orderFlags = params.sortOrder == SortOrder.descending
@@ -426,10 +426,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
       () async {
         logService('Ambil transaksi berdasarkan id', ulid);
 
-        final transaction = _box
-            .query(Transaction_.ulid.equals(ulid))
-            .build()
-            .findFirst();
+        final transaction = _findTransaction(ulid);
 
         if (transaction == null) {
           throw Exception('Transaksi tidak ditemukan');
@@ -461,10 +458,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
         logService('Perbarui transaksi', params.ulid);
 
         return _storage.store.runInTransaction(TxMode.write, () {
-          final transaction = _box
-              .query(Transaction_.ulid.equals(params.ulid))
-              .build()
-              .findFirst();
+          final transaction = _findTransaction(params.ulid);
 
           if (transaction == null) {
             throw Exception('Transaksi tidak ditemukan');
@@ -490,10 +484,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
           // * Update asset jika ada
           Asset? newAsset;
           if (params.assetUlid != null) {
-            newAsset = _assetBox
-                .query(Asset_.ulid.equals(params.assetUlid!))
-                .build()
-                .findFirst();
+            newAsset = _findAsset(params.assetUlid!);
 
             if (newAsset == null) {
               throw Exception('Aset tidak ditemukan');
@@ -504,10 +495,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
           // * Update category jika ada
           if (params.categoryUlid != null) {
-            final category = _categoryBox
-                .query(Category_.ulid.equals(params.categoryUlid!))
-                .build()
-                .findFirst();
+            final category = _findCategory(params.categoryUlid!);
 
             if (category == null) {
               throw Exception('Kategori tidak ditemukan');
@@ -596,10 +584,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
         logService('Hapus transaksi', ulid);
 
         return _storage.store.runInTransaction(TxMode.write, () {
-          final transaction = _box
-              .query(Transaction_.ulid.equals(ulid))
-              .build()
-              .findFirst();
+          final transaction = _findTransaction(ulid);
 
           if (transaction == null) {
             throw Exception('Transaksi tidak ditemukan');
@@ -617,7 +602,8 @@ class TransactionRepositoryImpl implements TransactionRepository {
             _assetBox.put(asset);
           }
 
-          _box.remove(transaction.id);
+          transaction.deletedAt = transaction.updatedAt = DateTime.now();
+          _box.put(transaction);
           logInfo('Transaksi berhasil dihapus, saldo aset dikembalikan');
 
           return const ActionSuccess(message: 'Transaksi berhasil dihapus');
@@ -646,8 +632,13 @@ class TransactionRepositoryImpl implements TransactionRepository {
         );
 
         // * Query transactions within date range (tanggal efektif, NEW-3)
+        final live = Transaction_.deletedAt.isNull();
+        final inRange = effectiveDateCondition(
+          from: params.startDate,
+          to: params.endDate,
+        );
         final queryBuilder = _box.query(
-          effectiveDateCondition(from: params.startDate, to: params.endDate),
+          inRange == null ? live : live.and(inRange),
         );
 
         final builtQuery = queryBuilder.build();

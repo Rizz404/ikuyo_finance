@@ -188,7 +188,7 @@ class _AutoTransactionItemUpsertScreenState
           builder: (context, autoState) {
             return BlocBuilder<TransactionBloc, TransactionState>(
               builder: (context, txState) {
-                final initialTx = widget.item?.transaction.target;
+                final initialTx = widget.item?.template;
                 return ScreenWrapper(
                   child: FormBuilder(
                     key: _formKey,

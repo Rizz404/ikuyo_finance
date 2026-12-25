@@ -4,6 +4,7 @@ import 'package:excel_community/excel_community.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
@@ -24,11 +25,17 @@ class ExportRepositoryImpl implements ExportRepository {
   Box<Category> get _categoryBox => _storage.box<Category>();
   Box<Transaction> get _transactionBox => _storage.box<Transaction>();
 
+  List<Asset> _liveAssets() =>
+      _assetBox.query(Asset_.deletedAt.isNull()).findAndClose();
+
+  List<Category> _liveCategories() =>
+      _categoryBox.query(Category_.deletedAt.isNull()).findAndClose();
+
   @override
   TaskEither<Failure, Success<List<Asset>>> getAssetsForFilter() {
     return TaskEither.tryCatch(
       () async {
-        final assets = _assetBox.getAll();
+        final assets = _liveAssets();
         return Success(message: 'Assets loaded', data: assets);
       },
       (error, stackTrace) {
@@ -42,7 +49,7 @@ class ExportRepositoryImpl implements ExportRepository {
   TaskEither<Failure, Success<List<Category>>> getCategoriesForFilter() {
     return TaskEither.tryCatch(
       () async {
-        final categories = _categoryBox.getAll();
+        final categories = _liveCategories();
         return Success(message: 'Categories loaded', data: categories);
       },
       (error, stackTrace) {
@@ -64,9 +71,11 @@ class ExportRepositoryImpl implements ExportRepository {
         logService('Export Excel', 'Memulai proses ekspor');
 
         // * Query data
-        final allAssets = _assetBox.getAll();
-        final allCategories = _categoryBox.getAll();
-        final allTransactions = _transactionBox.getAll();
+        final allAssets = _liveAssets();
+        final allCategories = _liveCategories();
+        final allTransactions = _transactionBox
+            .query(Transaction_.deletedAt.isNull())
+            .findAndClose();
 
         // * Terapkan filter exclusion
         final assets = allAssets

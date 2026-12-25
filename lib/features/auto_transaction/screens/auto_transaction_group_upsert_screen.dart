@@ -382,7 +382,8 @@ class _AutoTransactionGroupUpsertScreenState
                         maxLines: 2,
                         validator: CreateAutoGroupValidator.description,
                       ),
-                      if (widget.isEdit && (group?.items.length ?? 0) == 1) ...[
+                      if (widget.isEdit &&
+                          (group?.liveItems.length ?? 0) == 1) ...[
                         const SizedBox(height: 8),
                         _buildSyncToggle(group!),
                       ],
@@ -555,8 +556,8 @@ class _AutoTransactionGroupUpsertScreenState
   }
 
   Widget _buildSyncToggle(AutoTransactionGroup group) {
-    final singleItem = group.items.first;
-    final txName = singleItem.transaction.target?.description ?? '';
+    final singleItem = group.liveItems.first;
+    final txName = singleItem.template?.description ?? '';
 
     return Container(
       decoration: BoxDecoration(

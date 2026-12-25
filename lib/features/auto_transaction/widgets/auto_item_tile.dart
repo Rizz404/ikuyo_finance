@@ -21,7 +21,7 @@ class AutoItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tx = item.transaction.target;
+    final tx = item.template;
     final description = tx?.description ?? 'Unnamed Transaction';
     final category = tx?.category.target?.name;
     final amount = tx?.amount ?? 0;

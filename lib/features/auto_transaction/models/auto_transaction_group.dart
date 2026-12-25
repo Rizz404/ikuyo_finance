@@ -73,9 +73,17 @@ class AutoTransactionGroup {
   @Backlink('group')
   final items = ToMany<AutoTransactionItem>();
 
+  List<AutoTransactionItem> get liveItems => [
+    for (final item in items)
+      if (item.deletedAt == null) item,
+  ];
+
   // * Backlink — semua log eksekusi grup ini
   @Backlink('group')
   final logs = ToMany<AutoTransactionLog>();
+
+  @Property(type: PropertyType.date)
+  DateTime? deletedAt;
 
   AutoTransactionGroup({
     this.id = 0,
@@ -100,6 +108,7 @@ class AutoTransactionGroup {
     this.lastExecutedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
+    this.deletedAt,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
