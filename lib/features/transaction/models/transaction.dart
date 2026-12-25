@@ -42,6 +42,9 @@ class Transaction {
   String? recurringItemUlid;
   String? scheduledFor;
 
+  /// Pemasukan tanpa kategori yang sudah dipastikan pengguna
+  bool? incomeConfirmed;
+
   @Property(type: PropertyType.date)
   DateTime createdAt;
 
@@ -67,6 +70,7 @@ class Transaction {
     this.isAdjustment,
     this.recurringItemUlid,
     this.scheduledFor,
+    this.incomeConfirmed,
   }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

@@ -32,7 +32,7 @@ const _mayChange = {
     'isAdjustment',
   },
   'budgets': {'ulid', 'amountLimitMinor', 'currency'},
-  'autoGroups': {'ulid', 'effectiveFrom'},
+  'autoGroups': {'ulid', 'effectiveFrom', 'missedPending'},
   'autoItems': {
     'ulid',
     'assetId',

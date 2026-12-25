@@ -163,6 +163,7 @@ void validateBackupV3(BackupV3 backup) {
     row.time('transactionDate', required: true);
     row.time('occurredOn', required: true, format: _calendarDay);
     row.value<bool>('isAdjustment');
+    row.value<bool?>('incomeConfirmed');
     final item = row.id('recurringItemUlid');
     row.time('scheduledFor', required: item != null, format: _localMinute);
     if (item == null && row.values['scheduledFor'] != null) {
@@ -189,6 +190,7 @@ void validateBackupV3(BackupV3 backup) {
     row.text('description');
     final active = row.value<bool>('isActive') && !row.deleted;
     row.value<bool>('isPaused');
+    row.value<bool?>('missedPending');
     final invalid = hasInvalidSchedule(
       frequency: row.inRange('frequency', AutoScheduleFrequency.values.length),
       hour: row.value<int>('scheduleHour'),

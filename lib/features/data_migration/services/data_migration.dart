@@ -1,4 +1,4 @@
-/// Mesin migrasi data tahap 4. Belum dipasang ke aplikasi (bagian 6).
+/// Mesin migrasi data tahap 4.
 library;
 
 import 'dart:io';
@@ -24,6 +24,7 @@ import 'package:ikuyo_finance/features/data_migration/services/database_copy.dar
 import 'package:ikuyo_finance/features/data_migration/services/legacy_converter.dart';
 import 'package:ikuyo_finance/features/data_migration/services/migration_guard.dart';
 import 'package:ikuyo_finance/features/data_migration/services/migration_verifier.dart';
+import 'package:ikuyo_finance/features/data_migration/services/missed_schedules.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
@@ -192,6 +193,7 @@ class DataMigration {
           throw const MigrationException(MigrationFailure.busy);
         }
         convertAndVerify(opened, currency, onStep: onStep);
+        markMissedSchedules(opened, DateTime.now());
       });
       _step(MigrationStep.committed);
       writeDataVersionFile(database);
@@ -203,6 +205,9 @@ class DataMigration {
         openingBalances: {
           for (final a in opened.box<Asset>().getAll())
             if (a.deletedAt == null) a.ulid: a.openingBalanceMinor!,
+        },
+        assetNames: {
+          for (final a in opened.box<Asset>().getAll()) a.ulid: a.name,
         },
         rounding: check.rounding,
         issues: inspectData(opened).issues,

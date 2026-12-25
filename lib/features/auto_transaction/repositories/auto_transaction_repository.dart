@@ -49,6 +49,9 @@ abstract class AutoTransactionRepository {
   });
   TaskEither<Failure, ActionSuccess> resumeGroup({required String ulid});
 
+  /// Jadwal terlewat grup ini sudah dipilih
+  TaskEither<Failure, ActionSuccess> clearMissed({required String ulid});
+
   // * Toggle aktif/nonaktif grup
   TaskEither<Failure, ActionSuccess> toggleGroup({
     required String ulid,

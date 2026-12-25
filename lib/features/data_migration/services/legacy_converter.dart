@@ -225,6 +225,7 @@ MigrationCheck checkLegacyData(Store store, CurrencyCode currency) =>
         blockers: blockers,
         rounding: rounding,
         openingShift: shift,
+        assetNames: {for (final a in assets) a.ulid: a.name},
       );
     });
 

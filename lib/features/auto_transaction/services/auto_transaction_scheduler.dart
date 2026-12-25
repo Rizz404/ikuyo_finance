@@ -10,6 +10,29 @@ import 'package:ikuyo_finance/features/auto_transaction/services/auto_transactio
 import 'package:ikuyo_finance/features/transaction/models/create_transaction_params.dart';
 import 'package:ikuyo_finance/features/transaction/repositories/transaction_repository.dart';
 
+// * Batas eksklusif endDate: seluruh hari endDate masih dieksekusi
+DateTime? _endExclusive(AutoTransactionGroup group) {
+  final end = group.endDate;
+  if (end == null) return null;
+  return DateTime(end.year, end.month, end.day + 1);
+}
+
+bool _isPastEnd(DateTime scheduled, DateTime? endExclusive) =>
+    endExclusive != null && !scheduled.isBefore(endExclusive);
+
+/// Jadwal yang belum dijalankan dan lebih tua dari 7 hari
+List<DateTime> missedTicks(AutoTransactionGroup group, [DateTime? now]) {
+  final windowStart = (now ?? DateTime.now()).subtract(const Duration(days: 7));
+  final end = _endExclusive(group);
+  final ticks = <DateTime>[];
+  var at = group.nextExecutedAt;
+  while (at != null && at.isBefore(windowStart) && !_isPastEnd(at, end)) {
+    ticks.add(at);
+    at = AutoScheduleCalculator.calculateNext(group, at);
+  }
+  return ticks;
+}
+
 class AutoTransactionScheduler {
   final AutoTransactionRepository _repo;
   final TransactionRepository _transactionRepo;
@@ -65,17 +88,54 @@ class AutoTransactionScheduler {
   DateTime calculateNext(AutoTransactionGroup group, DateTime from) =>
       AutoScheduleCalculator.calculateNext(group, from);
 
-  // ─── Private ──────────────────────────────────────────────────────────────
+  /// Pilihan pengguna untuk jadwal terlewat: [record] membukukannya, kalau
+  /// tidak hanya dicatat sebagai dilewati. Jadwal yang lebih baru berjalan
+  /// sesudahnya. False kalau ada yang gagal; grupnya tetap menunggu.
+  Future<bool> resolveMissed(String ulid, {required bool record}) async {
+    final group = (await _repo.getGroupByUlid(ulid: ulid).run()).match(
+      (_) => null,
+      (success) => success.data,
+    );
+    if (group == null || group.missedPending != true) return false;
 
-  // * Batas eksklusif endDate: seluruh hari endDate masih dieksekusi
-  DateTime? _endExclusive(AutoTransactionGroup group) {
-    final end = group.endDate;
-    if (end == null) return null;
-    return DateTime(end.year, end.month, end.day + 1);
+    final items = (await _repo.getItemsByGroup(groupUlid: ulid).run()).match(
+      (_) => null,
+      (success) => success.data ?? <AutoTransactionItem>[],
+    );
+    if (record && items == null) return false;
+
+    final now = DateTime.now();
+    var expected = group.nextExecutedAt;
+    for (final at in missedTicks(group, now)) {
+      final next = AutoScheduleCalculator.calculateNext(group, at);
+      final committed = await _commitTick(
+        group,
+        expected,
+        next,
+        () => [
+          record
+              ? _bookOneTick(group, items, at, now)
+              : AutoTransactionLog(
+                  scheduledAt: at,
+                  executedAt: now,
+                  status: AutoTransactionLogStatus.skipped.index,
+                  errorMessage: 'Dilewati oleh pengguna',
+                ),
+        ],
+        allowPaused: true,
+      );
+      if (committed == null) return false;
+      expected = next;
+    }
+    final cleared = await _repo.clearMissed(ulid: ulid).run();
+    if (cleared.isLeft()) return false;
+    // * Run yang sedang berjalan bisa sudah melewati grup ini
+    await _inFlight;
+    await runPendingExecutions();
+    return true;
   }
 
-  bool _isPastEnd(DateTime scheduled, DateTime? endExclusive) =>
-      endExclusive != null && !scheduled.isBefore(endExclusive);
+  // ─── Private ──────────────────────────────────────────────────────────────
 
   // * Klaim tick + pembukuan + log dalam satu write transaction. Return null
   // * jika klaim kalah atau commit gagal (semua perubahan di-rollback).
@@ -106,6 +166,9 @@ class AutoTransactionScheduler {
   }
 
   Future<void> _processGroup(AutoTransactionGroup group) async {
+    // * Menunggu pilihan pengguna untuk jadwal yang terlewat
+    if (group.missedPending ?? false) return;
+
     final now = DateTime.now();
     final windowStart = now.subtract(const Duration(days: 7));
     final endExclusive = _endExclusive(group);

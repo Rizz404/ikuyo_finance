@@ -98,10 +98,14 @@ class MigrationCheck {
   /// terkecil
   final Map<String, double> openingShift;
 
+  /// Per ID aset
+  final Map<String, String> assetNames;
+
   const MigrationCheck({
     required this.blockers,
     required this.rounding,
     required this.openingShift,
+    this.assetNames = const {},
   });
 }
 
@@ -110,6 +114,7 @@ class MigrationReport {
 
   /// Per ID aset
   final Map<String, int> openingBalances;
+  final Map<String, String> assetNames;
   final List<RoundingItem> rounding;
 
   /// Data yang perlu diperbaiki. Database-nya sudah ditutup: jangan akses
@@ -122,6 +127,7 @@ class MigrationReport {
   const MigrationReport({
     required this.currency,
     required this.openingBalances,
+    this.assetNames = const {},
     required this.rounding,
     required this.issues,
     required this.copy,

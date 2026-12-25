@@ -59,6 +59,10 @@ class AutoTransactionGroup {
   /// Jadwal sebelum waktu lokal ini (`YYYY-MM-DDTHH:MM`) tidak dijalankan
   String? effectiveFrom;
 
+  /// Ada jadwal lebih dari 7 hari yang terlewat saat menunggu migrasi;
+  /// grup tidak diproses sebelum pengguna memilih
+  bool? missedPending;
+
   // * Kunci scheduler — eksekusi saat nextExecutedAt ≤ now
   @Property(type: PropertyType.date)
   DateTime? nextExecutedAt;
@@ -113,6 +117,7 @@ class AutoTransactionGroup {
     DateTime? updatedAt,
     this.deletedAt,
     this.effectiveFrom,
+    this.missedPending,
   }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

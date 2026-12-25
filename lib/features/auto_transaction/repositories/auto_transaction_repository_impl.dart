@@ -163,6 +163,8 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
           throw Exception('Grup tidak ditemukan');
         }
 
+        _ensureNotWaiting(group);
+
         // * Validasi konflik jadwal jika jam/menit berubah
         final newHour = params.scheduleHour ?? group.scheduleHour;
         final newMinute = params.scheduleMinute ?? group.scheduleMinute;
@@ -583,6 +585,35 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   }
 
   @override
+  TaskEither<Failure, ActionSuccess> clearMissed({required String ulid}) {
+    return TaskEither.tryCatch(
+      () async {
+        final group = _findGroup(ulid);
+
+        if (group == null) {
+          throw Exception('Grup tidak ditemukan');
+        }
+
+        group.missedPending = false;
+        group.updatedAt = DateTime.now();
+        _groupBox.put(group);
+        return const ActionSuccess(message: 'Pilihan disimpan');
+      },
+      (error, stackTrace) {
+        logError('Gagal menyimpan pilihan jadwal', error, stackTrace);
+        return Failure(message: error.toString());
+      },
+    );
+  }
+
+  // * Mengubah jadwal akan menghapus jadwal terlewat tanpa pilihan
+  void _ensureNotWaiting(AutoTransactionGroup group) {
+    if (group.missedPending ?? false) {
+      throw Exception('Pilih dulu jadwal yang terlewat');
+    }
+  }
+
+  @override
   TaskEither<Failure, ActionSuccess> toggleGroup({
     required String ulid,
     required bool isActive,
@@ -594,6 +625,8 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         if (group == null) {
           throw Exception('Grup tidak ditemukan');
         }
+
+        _ensureNotWaiting(group);
 
         // * Aktifkan ulang: mulai dari jadwal berikutnya, jangan backfill
         // * periode saat grup nonaktif (AUTO-5)
