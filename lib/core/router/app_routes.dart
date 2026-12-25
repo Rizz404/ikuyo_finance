@@ -45,6 +45,11 @@ final class AppRoutes {
   static const String assetAddName = 'asset-add';
   static const String assetAddPath = 'add';
 
+  // * Tambah aset dari formulir di luar tab Aset; mendorong rute milik tab dari
+  // * sana membuat navigator tab ganda
+  static const String assetNewName = 'asset-new';
+  static const String assetNewPath = '/asset-new';
+
   static const String assetEditName = 'asset-edit';
   static const String assetEditPath = 'edit';
 

@@ -227,6 +227,15 @@ GoRouter createAppRouter(
           ),
         ],
       ),
+      // * Add asset from a form - outside shell (fullscreen)
+      GoRoute(
+        name: AppRoutes.assetNewName,
+        path: AppRoutes.assetNewPath,
+        pageBuilder: (context, state) => AppPageTransitions.slideBottom(
+          key: state.pageKey,
+          child: const AssetUpsertScreen(),
+        ),
+      ),
       // * Category routes - outside shell (fullscreen)
       GoRoute(
         name: AppRoutes.categoryName,

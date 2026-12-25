@@ -383,7 +383,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  onPressed: () => context.pushToAddAsset(),
+                  onPressed: () => context.pushToNewAsset(),
                   icon: const Icon(Icons.add),
                   tooltip: LocaleKeys.transactionUpsertAddAsset.tr(),
                   style: IconButton.styleFrom(

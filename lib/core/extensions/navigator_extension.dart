@@ -39,6 +39,7 @@ extension AppNavigator on BuildContext {
   // * Asset Child Routes (push - add to stack)
   void pushToAddAsset() =>
       push('${AppRoutes.assetPath}/${AppRoutes.assetAddPath}');
+  void pushToNewAsset() => push(AppRoutes.assetNewPath);
   void pushToEditAsset(Asset asset) =>
       push('${AppRoutes.assetPath}/${AppRoutes.assetEditPath}', extra: asset);
   void pushToSearchAsset() =>
