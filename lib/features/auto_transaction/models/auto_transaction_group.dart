@@ -56,6 +56,9 @@ class AutoTransactionGroup {
   @Property(type: PropertyType.date)
   DateTime? endDate;
 
+  /// Jadwal sebelum waktu lokal ini (`YYYY-MM-DDTHH:MM`) tidak dijalankan
+  String? effectiveFrom;
+
   // * Kunci scheduler — eksekusi saat nextExecutedAt ≤ now
   @Property(type: PropertyType.date)
   DateTime? nextExecutedAt;
@@ -109,6 +112,7 @@ class AutoTransactionGroup {
     DateTime? createdAt,
     DateTime? updatedAt,
     this.deletedAt,
+    this.effectiveFrom,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

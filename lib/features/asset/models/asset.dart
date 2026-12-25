@@ -16,6 +16,10 @@ class Asset {
   double balance;
   String? icon;
 
+  // * Kolom tahap 4; kosong sampai migrasi data. `balance` lama dibekukan
+  int? openingBalanceMinor;
+  String? currency;
+
   @Property(type: PropertyType.date)
   DateTime createdAt;
 
@@ -35,6 +39,8 @@ class Asset {
     DateTime? createdAt,
     DateTime? updatedAt,
     this.deletedAt,
+    this.openingBalanceMinor,
+    this.currency,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

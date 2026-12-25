@@ -15,6 +15,7 @@ import 'package:objectbox/objectbox.dart' as obx;
 import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 
 import 'core/currency/models/currency_marker.dart';
+import 'core/storage/data_version.dart';
 import 'features/asset/models/asset.dart';
 import 'features/auto_transaction/models/auto_transaction_group.dart';
 import 'features/auto_transaction/models/auto_transaction_item.dart';
@@ -29,7 +30,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(2, 2954684144288155721),
     name: 'Budget',
-    lastPropertyId: const obx_int.IdUid(10, 932632725318299943),
+    lastPropertyId: const obx_int.IdUid(12, 6952791072745962683),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -94,6 +95,18 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(10, 932632725318299943),
         name: 'deletedAt',
         type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(11, 1138218180140816475),
+        name: 'amountLimitMinor',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(12, 6952791072745962683),
+        name: 'currency',
+        type: 9,
         flags: 0,
       ),
     ],
@@ -177,7 +190,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(4, 3788095621736996196),
     name: 'Transaction',
-    lastPropertyId: const obx_int.IdUid(12, 8094918430034108414),
+    lastPropertyId: const obx_int.IdUid(17, 1547919958048136003),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -259,6 +272,36 @@ final _entities = <obx_int.ModelEntity>[
         type: 10,
         flags: 0,
       ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(13, 421590289118716020),
+        name: 'amountMinor',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(14, 57212646974686448),
+        name: 'occurredOn',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(15, 5197263282652937012),
+        name: 'isAdjustment',
+        type: 1,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(16, 2507132157440463035),
+        name: 'recurringItemUlid',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(17, 1547919958048136003),
+        name: 'scheduledFor',
+        type: 9,
+        flags: 0,
+      ),
     ],
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
@@ -266,7 +309,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(5, 2126497104281392313),
     name: 'Asset',
-    lastPropertyId: const obx_int.IdUid(9, 8906008330101230936),
+    lastPropertyId: const obx_int.IdUid(11, 3098943683604072091),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -324,6 +367,18 @@ final _entities = <obx_int.ModelEntity>[
         type: 10,
         flags: 0,
       ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 8539589304193825868),
+        name: 'openingBalanceMinor',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(11, 3098943683604072091),
+        name: 'currency',
+        type: 9,
+        flags: 0,
+      ),
     ],
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
@@ -331,7 +386,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(6, 1819148253403484607),
     name: 'AutoTransactionGroup',
-    lastPropertyId: const obx_int.IdUid(23, 5496890937446988689),
+    lastPropertyId: const obx_int.IdUid(24, 2199930239149166259),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -473,6 +528,12 @@ final _entities = <obx_int.ModelEntity>[
         type: 10,
         flags: 0,
       ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(24, 2199930239149166259),
+        name: 'effectiveFrom',
+        type: 9,
+        flags: 0,
+      ),
     ],
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[
@@ -491,7 +552,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(7, 2198093558901010144),
     name: 'AutoTransactionItem',
-    lastPropertyId: const obx_int.IdUid(9, 761855276671298809),
+    lastPropertyId: const obx_int.IdUid(14, 4228207326033858981),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -553,6 +614,42 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(9, 761855276671298809),
         name: 'deletedAt',
         type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 1468701754022827790),
+        name: 'assetId',
+        type: 11,
+        flags: 520,
+        indexId: const obx_int.IdUid(16, 440718498533271785),
+        relationField: 'asset',
+        relationTarget: 'Asset',
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(11, 7693674378095290949),
+        name: 'categoryId',
+        type: 11,
+        flags: 520,
+        indexId: const obx_int.IdUid(17, 4215747783734593609),
+        relationField: 'category',
+        relationTarget: 'Category',
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(12, 4645325761056799352),
+        name: 'type',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(13, 7977818791962979457),
+        name: 'amountMinor',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(14, 4228207326033858981),
+        name: 'description',
+        type: 9,
         flags: 0,
       ),
     ],
@@ -667,6 +764,34 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(10, 6433311944743974431),
+    name: 'DataVersion',
+    lastPropertyId: const obx_int.IdUid(3, 3479533470833975501),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 4635132241082539401),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 4273895368798323255),
+        name: 'version',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 3479533470833975501),
+        name: 'updatedAt',
+        type: 10,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -707,8 +832,8 @@ Future<obx.Store> openStore({
 obx_int.ModelDefinition getObjectBoxModel() {
   final model = obx_int.ModelInfo(
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(9, 3633629515372709278),
-    lastIndexId: const obx_int.IdUid(15, 3441781257507516496),
+    lastEntityId: const obx_int.IdUid(10, 6433311944743974431),
+    lastIndexId: const obx_int.IdUid(17, 4215747783734593609),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [6220704968165888936],
@@ -743,7 +868,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
       },
       objectToFB: (Budget object, fb.Builder fbb) {
         final ulidOffset = fbb.writeString(object.ulid);
-        fbb.startTable(11);
+        final currencyOffset = object.currency == null
+            ? null
+            : fbb.writeString(object.currency!);
+        fbb.startTable(13);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, ulidOffset);
         fbb.addInt64(2, object.category.targetId);
@@ -754,6 +882,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(7, object.createdAt.millisecondsSinceEpoch);
         fbb.addInt64(8, object.updatedAt.millisecondsSinceEpoch);
         fbb.addInt64(9, object.deletedAt?.millisecondsSinceEpoch);
+        fbb.addInt64(10, object.amountLimitMinor);
+        fbb.addOffset(11, currencyOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -811,6 +941,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final deletedAtParam = deletedAtValue == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(deletedAtValue);
+        final amountLimitMinorParam = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          24,
+        );
+        final currencyParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 26);
         final object = Budget(
           id: idParam,
           ulid: ulidParam,
@@ -821,6 +959,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           createdAt: createdAtParam,
           updatedAt: updatedAtParam,
           deletedAt: deletedAtParam,
+          amountLimitMinor: amountLimitMinorParam,
+          currency: currencyParam,
         );
         object.category.targetId = const fb.Int64Reader().vTableGet(
           buffer,
@@ -941,7 +1081,16 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final imagePathOffset = object.imagePath == null
             ? null
             : fbb.writeString(object.imagePath!);
-        fbb.startTable(13);
+        final occurredOnOffset = object.occurredOn == null
+            ? null
+            : fbb.writeString(object.occurredOn!);
+        final recurringItemUlidOffset = object.recurringItemUlid == null
+            ? null
+            : fbb.writeString(object.recurringItemUlid!);
+        final scheduledForOffset = object.scheduledFor == null
+            ? null
+            : fbb.writeString(object.scheduledFor!);
+        fbb.startTable(18);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, ulidOffset);
         fbb.addInt64(2, object.asset.targetId);
@@ -954,6 +1103,11 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(9, object.updatedAt.millisecondsSinceEpoch);
         fbb.addInt64(10, object.type);
         fbb.addInt64(11, object.deletedAt?.millisecondsSinceEpoch);
+        fbb.addInt64(12, object.amountMinor);
+        fbb.addOffset(13, occurredOnOffset);
+        fbb.addBool(14, object.isAdjustment);
+        fbb.addOffset(15, recurringItemUlidOffset);
+        fbb.addOffset(16, scheduledForOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -1008,6 +1162,25 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final deletedAtParam = deletedAtValue == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(deletedAtValue);
+        final amountMinorParam = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          28,
+        );
+        final occurredOnParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 30);
+        final isAdjustmentParam = const fb.BoolReader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          32,
+        );
+        final recurringItemUlidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 34);
+        final scheduledForParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 36);
         final object = Transaction(
           id: idParam,
           ulid: ulidParam,
@@ -1019,6 +1192,11 @@ obx_int.ModelDefinition getObjectBoxModel() {
           createdAt: createdAtParam,
           updatedAt: updatedAtParam,
           deletedAt: deletedAtParam,
+          amountMinor: amountMinorParam,
+          occurredOn: occurredOnParam,
+          isAdjustment: isAdjustmentParam,
+          recurringItemUlid: recurringItemUlidParam,
+          scheduledFor: scheduledForParam,
         );
         object.asset.targetId = const fb.Int64Reader().vTableGet(
           buffer,
@@ -1051,7 +1229,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final iconOffset = object.icon == null
             ? null
             : fbb.writeString(object.icon!);
-        fbb.startTable(10);
+        final currencyOffset = object.currency == null
+            ? null
+            : fbb.writeString(object.currency!);
+        fbb.startTable(12);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, ulidOffset);
         fbb.addOffset(2, nameOffset);
@@ -1061,6 +1242,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(6, object.createdAt.millisecondsSinceEpoch);
         fbb.addInt64(7, object.updatedAt.millisecondsSinceEpoch);
         fbb.addInt64(8, object.deletedAt?.millisecondsSinceEpoch);
+        fbb.addInt64(9, object.openingBalanceMinor);
+        fbb.addOffset(10, currencyOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -1108,6 +1291,11 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final deletedAtParam = deletedAtValue == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(deletedAtValue);
+        final openingBalanceMinorParam = const fb.Int64Reader()
+            .vTableGetNullable(buffer, rootOffset, 22);
+        final currencyParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 24);
         final object = Asset(
           id: idParam,
           ulid: ulidParam,
@@ -1118,6 +1306,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           createdAt: createdAtParam,
           updatedAt: updatedAtParam,
           deletedAt: deletedAtParam,
+          openingBalanceMinor: openingBalanceMinorParam,
+          currency: currencyParam,
         );
 
         return object;
@@ -1148,7 +1338,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final descriptionOffset = object.description == null
             ? null
             : fbb.writeString(object.description!);
-        fbb.startTable(24);
+        final effectiveFromOffset = object.effectiveFrom == null
+            ? null
+            : fbb.writeString(object.effectiveFrom!);
+        fbb.startTable(25);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, ulidOffset);
         fbb.addOffset(2, nameOffset);
@@ -1172,6 +1365,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(20, object.intervalDays);
         fbb.addInt64(21, object.activeDaysMask);
         fbb.addInt64(22, object.deletedAt?.millisecondsSinceEpoch);
+        fbb.addOffset(23, effectiveFromOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -1307,6 +1501,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final deletedAtParam = deletedAtValue == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(deletedAtValue);
+        final effectiveFromParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 50);
         final object = AutoTransactionGroup(
           id: idParam,
           ulid: ulidParam,
@@ -1331,6 +1528,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           createdAt: createdAtParam,
           updatedAt: updatedAtParam,
           deletedAt: deletedAtParam,
+          effectiveFrom: effectiveFromParam,
         );
         obx_int.InternalToManyAccess.setRelInfo<AutoTransactionGroup>(
           object.items,
@@ -1358,6 +1556,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
       toOneRelations: (AutoTransactionItem object) => [
         object.transaction,
         object.group,
+        object.asset,
+        object.category,
       ],
       toManyRelations: (AutoTransactionItem object) => {},
       getId: (AutoTransactionItem object) => object.id,
@@ -1366,7 +1566,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
       },
       objectToFB: (AutoTransactionItem object, fb.Builder fbb) {
         final ulidOffset = fbb.writeString(object.ulid);
-        fbb.startTable(10);
+        final descriptionOffset = object.description == null
+            ? null
+            : fbb.writeString(object.description!);
+        fbb.startTable(15);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, ulidOffset);
         fbb.addBool(2, object.isActive);
@@ -1376,6 +1579,11 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(6, object.createdAt.millisecondsSinceEpoch);
         fbb.addInt64(7, object.updatedAt.millisecondsSinceEpoch);
         fbb.addInt64(8, object.deletedAt?.millisecondsSinceEpoch);
+        fbb.addInt64(9, object.asset.targetId);
+        fbb.addInt64(10, object.category.targetId);
+        fbb.addInt64(11, object.type);
+        fbb.addInt64(12, object.amountMinor);
+        fbb.addOffset(13, descriptionOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -1417,6 +1625,19 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final deletedAtParam = deletedAtValue == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(deletedAtValue);
+        final typeParam = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          26,
+        );
+        final amountMinorParam = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          28,
+        );
+        final descriptionParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 30);
         final object = AutoTransactionItem(
           id: idParam,
           ulid: ulidParam,
@@ -1425,6 +1646,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
           createdAt: createdAtParam,
           updatedAt: updatedAtParam,
           deletedAt: deletedAtParam,
+          type: typeParam,
+          amountMinor: amountMinorParam,
+          description: descriptionParam,
         );
         object.transaction.targetId = const fb.Int64Reader().vTableGet(
           buffer,
@@ -1440,6 +1664,20 @@ obx_int.ModelDefinition getObjectBoxModel() {
           0,
         );
         object.group.attach(store);
+        object.asset.targetId = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          22,
+          0,
+        );
+        object.asset.attach(store);
+        object.category.targetId = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          24,
+          0,
+        );
+        object.category.attach(store);
         return object;
       },
     ),
@@ -1579,6 +1817,49 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    DataVersion: obx_int.EntityDefinition<DataVersion>(
+      model: _entities[8],
+      toOneRelations: (DataVersion object) => [],
+      toManyRelations: (DataVersion object) => {},
+      getId: (DataVersion object) => object.id,
+      setId: (DataVersion object, int id) {
+        object.id = id;
+      },
+      objectToFB: (DataVersion object, fb.Builder fbb) {
+        fbb.startTable(4);
+        fbb.addInt64(0, object.id);
+        fbb.addInt64(1, object.version);
+        fbb.addInt64(2, object.updatedAt.millisecondsSinceEpoch);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final versionParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          6,
+          0,
+        );
+        final updatedAtParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 8, 0),
+        );
+        final object = DataVersion(
+          id: idParam,
+          version: versionParam,
+          updatedAt: updatedAtParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -1634,6 +1915,16 @@ class Budget_ {
   /// See [Budget.deletedAt].
   static final deletedAt = obx.QueryDateProperty<Budget>(
     _entities[0].properties[9],
+  );
+
+  /// See [Budget.amountLimitMinor].
+  static final amountLimitMinor = obx.QueryIntegerProperty<Budget>(
+    _entities[0].properties[10],
+  );
+
+  /// See [Budget.currency].
+  static final currency = obx.QueryStringProperty<Budget>(
+    _entities[0].properties[11],
   );
 }
 
@@ -1751,6 +2042,31 @@ class Transaction_ {
   static final deletedAt = obx.QueryDateProperty<Transaction>(
     _entities[2].properties[11],
   );
+
+  /// See [Transaction.amountMinor].
+  static final amountMinor = obx.QueryIntegerProperty<Transaction>(
+    _entities[2].properties[12],
+  );
+
+  /// See [Transaction.occurredOn].
+  static final occurredOn = obx.QueryStringProperty<Transaction>(
+    _entities[2].properties[13],
+  );
+
+  /// See [Transaction.isAdjustment].
+  static final isAdjustment = obx.QueryBooleanProperty<Transaction>(
+    _entities[2].properties[14],
+  );
+
+  /// See [Transaction.recurringItemUlid].
+  static final recurringItemUlid = obx.QueryStringProperty<Transaction>(
+    _entities[2].properties[15],
+  );
+
+  /// See [Transaction.scheduledFor].
+  static final scheduledFor = obx.QueryStringProperty<Transaction>(
+    _entities[2].properties[16],
+  );
 }
 
 /// [Asset] entity fields to define ObjectBox queries.
@@ -1796,6 +2112,16 @@ class Asset_ {
   /// See [Asset.deletedAt].
   static final deletedAt = obx.QueryDateProperty<Asset>(
     _entities[3].properties[8],
+  );
+
+  /// See [Asset.openingBalanceMinor].
+  static final openingBalanceMinor = obx.QueryIntegerProperty<Asset>(
+    _entities[3].properties[9],
+  );
+
+  /// See [Asset.currency].
+  static final currency = obx.QueryStringProperty<Asset>(
+    _entities[3].properties[10],
   );
 }
 
@@ -1916,6 +2242,11 @@ class AutoTransactionGroup_ {
     _entities[4].properties[22],
   );
 
+  /// See [AutoTransactionGroup.effectiveFrom].
+  static final effectiveFrom = obx.QueryStringProperty<AutoTransactionGroup>(
+    _entities[4].properties[23],
+  );
+
   /// see [AutoTransactionGroup.items]
   static final items =
       obx.QueryBacklinkToMany<AutoTransactionItem, AutoTransactionGroup>(
@@ -1976,6 +2307,31 @@ class AutoTransactionItem_ {
   /// See [AutoTransactionItem.deletedAt].
   static final deletedAt = obx.QueryDateProperty<AutoTransactionItem>(
     _entities[5].properties[8],
+  );
+
+  /// See [AutoTransactionItem.asset].
+  static final asset = obx.QueryRelationToOne<AutoTransactionItem, Asset>(
+    _entities[5].properties[9],
+  );
+
+  /// See [AutoTransactionItem.category].
+  static final category = obx.QueryRelationToOne<AutoTransactionItem, Category>(
+    _entities[5].properties[10],
+  );
+
+  /// See [AutoTransactionItem.type].
+  static final type = obx.QueryIntegerProperty<AutoTransactionItem>(
+    _entities[5].properties[11],
+  );
+
+  /// See [AutoTransactionItem.amountMinor].
+  static final amountMinor = obx.QueryIntegerProperty<AutoTransactionItem>(
+    _entities[5].properties[12],
+  );
+
+  /// See [AutoTransactionItem.description].
+  static final description = obx.QueryStringProperty<AutoTransactionItem>(
+    _entities[5].properties[13],
   );
 }
 
@@ -2053,5 +2409,23 @@ class CurrencyMarker_ {
   /// See [CurrencyMarker.updatedAt].
   static final updatedAt = obx.QueryDateProperty<CurrencyMarker>(
     _entities[7].properties[2],
+  );
+}
+
+/// [DataVersion] entity fields to define ObjectBox queries.
+class DataVersion_ {
+  /// See [DataVersion.id].
+  static final id = obx.QueryIntegerProperty<DataVersion>(
+    _entities[8].properties[0],
+  );
+
+  /// See [DataVersion.version].
+  static final version = obx.QueryIntegerProperty<DataVersion>(
+    _entities[8].properties[1],
+  );
+
+  /// See [DataVersion.updatedAt].
+  static final updatedAt = obx.QueryDateProperty<DataVersion>(
+    _entities[8].properties[2],
   );
 }

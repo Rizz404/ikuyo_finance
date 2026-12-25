@@ -1,6 +1,8 @@
 import 'package:objectbox/objectbox.dart';
 import 'package:ulid/ulid.dart';
+import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
+import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 
 @Entity()
@@ -21,6 +23,13 @@ class AutoTransactionItem {
   final transaction = ToOne<Transaction>();
 
   final group = ToOne<AutoTransactionGroup>();
+
+  // * Kolom tahap 4: isi template milik item sendiri, menggantikan [transaction]
+  final asset = ToOne<Asset>();
+  final category = ToOne<Category>();
+  int? type; // * Index CategoryType
+  int? amountMinor;
+  String? description;
 
   @Property(type: PropertyType.date)
   DateTime createdAt;
@@ -45,6 +54,9 @@ class AutoTransactionItem {
     DateTime? createdAt,
     DateTime? updatedAt,
     this.deletedAt,
+    this.type,
+    this.amountMinor,
+    this.description,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

@@ -29,6 +29,19 @@ class Transaction {
   String? description;
   String? imagePath;
 
+  // * Kolom tahap 4; kosong sampai migrasi data. `amount` lama dibekukan
+  int? amountMinor;
+
+  /// Tanggal kalender saat dicatat, `YYYY-MM-DD`
+  String? occurredOn;
+
+  /// Koreksi saldo: memengaruhi saldo, tidak masuk statistik
+  bool? isAdjustment;
+
+  /// ID item otomatis asal, bersama [scheduledFor] (`YYYY-MM-DDTHH:MM`)
+  String? recurringItemUlid;
+  String? scheduledFor;
+
   @Property(type: PropertyType.date)
   DateTime createdAt;
 
@@ -49,6 +62,11 @@ class Transaction {
     DateTime? createdAt,
     DateTime? updatedAt,
     this.deletedAt,
+    this.amountMinor,
+    this.occurredOn,
+    this.isAdjustment,
+    this.recurringItemUlid,
+    this.scheduledFor,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

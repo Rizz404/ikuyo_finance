@@ -18,6 +18,10 @@ class Budget {
   double amountLimit;
   int period; // * Stored as int, mapped to BudgetPeriod enum
 
+  // * Kolom tahap 4; kosong sampai migrasi data. `amountLimit` lama dibekukan
+  int? amountLimitMinor;
+  String? currency;
+
   @Property(type: PropertyType.date)
   DateTime? startDate;
 
@@ -43,6 +47,8 @@ class Budget {
     DateTime? createdAt,
     DateTime? updatedAt,
     this.deletedAt,
+    this.amountLimitMinor,
+    this.currency,
   }) : ulid = ulid ?? Ulid().toString(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
