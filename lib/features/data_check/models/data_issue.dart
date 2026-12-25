@@ -23,7 +23,15 @@ enum DataIssueKind {
   idCollision,
 }
 
-enum DataEntity { asset, category, transaction, budget, autoGroup, autoItem }
+enum DataEntity {
+  asset,
+  category,
+  transaction,
+  budget,
+  autoGroup,
+  autoItem,
+  autoLog,
+}
 
 class DataIssue {
   final DataIssueKind kind;

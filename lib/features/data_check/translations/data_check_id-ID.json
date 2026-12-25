@@ -10,7 +10,8 @@
       "transaction": "Transaksi",
       "budget": "Anggaran",
       "autoGroup": "Grup otomatis",
-      "autoItem": "Item otomatis"
+      "autoItem": "Item otomatis",
+      "autoLog": "Log otomatis"
     },
     "issue": {
       "amountNotConvertible": "Nominal tidak bisa dibaca",

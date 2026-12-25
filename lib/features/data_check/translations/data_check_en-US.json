@@ -10,7 +10,8 @@
       "transaction": "Transaction",
       "budget": "Budget",
       "autoGroup": "Auto group",
-      "autoItem": "Auto item"
+      "autoItem": "Auto item",
+      "autoLog": "Auto log"
     },
     "issue": {
       "amountNotConvertible": "Amount cannot be read",

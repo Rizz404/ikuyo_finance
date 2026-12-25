@@ -463,6 +463,7 @@
       "asset": "Asset",
       "autoGroup": "Auto group",
       "autoItem": "Auto item",
+      "autoLog": "Auto log",
       "budget": "Budget",
       "category": "Category",
       "transaction": "Transaction"

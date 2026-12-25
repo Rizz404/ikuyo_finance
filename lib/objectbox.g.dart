@@ -767,7 +767,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(10, 6433311944743974431),
     name: 'DataVersion',
-    lastPropertyId: const obx_int.IdUid(3, 3479533470833975501),
+    lastPropertyId: const obx_int.IdUid(4, 787777804807298171),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -786,6 +786,12 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(3, 3479533470833975501),
         name: 'updatedAt',
         type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 787777804807298171),
+        name: 'legacyCurrency',
+        type: 9,
         flags: 0,
       ),
     ],
@@ -1826,10 +1832,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
         object.id = id;
       },
       objectToFB: (DataVersion object, fb.Builder fbb) {
-        fbb.startTable(4);
+        final legacyCurrencyOffset = object.legacyCurrency == null
+            ? null
+            : fbb.writeString(object.legacyCurrency!);
+        fbb.startTable(5);
         fbb.addInt64(0, object.id);
         fbb.addInt64(1, object.version);
         fbb.addInt64(2, object.updatedAt.millisecondsSinceEpoch);
+        fbb.addOffset(3, legacyCurrencyOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -1848,12 +1858,16 @@ obx_int.ModelDefinition getObjectBoxModel() {
           6,
           0,
         );
+        final legacyCurrencyParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 10);
         final updatedAtParam = DateTime.fromMillisecondsSinceEpoch(
           const fb.Int64Reader().vTableGet(buffer, rootOffset, 8, 0),
         );
         final object = DataVersion(
           id: idParam,
           version: versionParam,
+          legacyCurrency: legacyCurrencyParam,
           updatedAt: updatedAtParam,
         );
 
@@ -2427,5 +2441,10 @@ class DataVersion_ {
   /// See [DataVersion.updatedAt].
   static final updatedAt = obx.QueryDateProperty<DataVersion>(
     _entities[8].properties[2],
+  );
+
+  /// See [DataVersion.legacyCurrency].
+  static final legacyCurrency = obx.QueryStringProperty<DataVersion>(
+    _entities[8].properties[3],
   );
 }

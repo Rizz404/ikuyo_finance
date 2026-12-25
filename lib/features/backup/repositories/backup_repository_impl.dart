@@ -262,6 +262,13 @@ class BackupRepositoryImpl implements BackupRepository {
     }
   }
 
+  /// Validasi lalu ganti seluruh isi dengan backup 1.x/2.x. Dipakai impor ke
+  /// data format baru; panggil di dalam write transaction
+  void replaceAllFromLegacy(BackupData backupData) {
+    _validateBackup(backupData);
+    _replaceAllData(backupData);
+  }
+
   /// Hapus semua data lalu tulis snapshot (dipanggil di dalam transaksi)
   void _replaceAllData(BackupData backupData) {
     // * Clear order (deepest dependents first):

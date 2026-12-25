@@ -463,6 +463,7 @@
       "asset": "Aset",
       "autoGroup": "Grup otomatis",
       "autoItem": "Item otomatis",
+      "autoLog": "Log otomatis",
       "budget": "Anggaran",
       "category": "Kategori",
       "transaction": "Transaksi"

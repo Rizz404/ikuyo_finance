@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:ikuyo_finance/core/constants/server_limits.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
@@ -249,10 +247,7 @@ class _Inspection {
     }
     if (mustBePositive && amount <= 0) add(DataIssueKind.amountNotPositive);
     if (!isWithinServerLimit(minor)) add(DataIssueKind.amountOverLimit);
-    // * Toleransi relatif: sisa hitungan double (505.41999999999996) bukan
-    // * desimal tambahan yang perlu disetujui pengguna
-    final scaled = amount * pow(10, _digits);
-    if ((scaled - minor).abs() > max(1e-6, scaled.abs() * 1e-12)) {
+    if (hasExcessDecimals(amount, _digits)) {
       add(DataIssueKind.amountExcessDecimals);
     }
   }

@@ -14,9 +14,17 @@ int amountToMinor(double amount, int decimalDigits) {
   if (!scaled.isFinite || scaled.abs() > _maxExactInteger) {
     throw ArgumentError.value(amount, 'amount', 'tidak bisa dikonversi');
   }
-  return int.parse(
-    amount.toStringAsFixed(decimalDigits).replaceFirst('.', ''),
-  );
+  return int.parse(amount.toStringAsFixed(decimalDigits).replaceFirst('.', ''));
 }
 
 bool isWithinServerLimit(int minor) => minor.abs() <= maxAmountMinor;
+
+/// Apakah [amount] punya desimal lebih banyak daripada mata uangnya.
+/// Toleransinya beberapa ulp saja: sisa hitungan double bukan desimal
+/// tambahan, tetapi setengah rupiah pada nominal triliunan tetap terhitung
+bool hasExcessDecimals(double amount, int decimalDigits) {
+  final scaled = amount * pow(10, decimalDigits);
+  if (!scaled.isFinite) return false;
+  return (scaled - scaled.roundToDouble()).abs() >
+      max(1e-6, scaled.abs() * 4.5e-16);
+}
