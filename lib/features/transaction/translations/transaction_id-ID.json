@@ -127,7 +127,7 @@
       "income": "Pemasukan",
       "expense": "Pengeluaran",
       "noCategory": "Tanpa Kategori",
-      "unknownAsset": "Asset Tidak Diketahui"
+      "unknownAsset": "Tanpa aset"
     },
     "empty": {
       "title": "Belum ada transaksi",

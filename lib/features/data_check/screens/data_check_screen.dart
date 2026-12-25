@@ -14,7 +14,9 @@ import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/data_check/models/data_issue.dart';
 import 'package:ikuyo_finance/features/data_check/services/data_inspector.dart';
+import 'package:ikuyo_finance/features/data_check/widgets/income_fix_dialog.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
+import 'package:ikuyo_finance/shared/utils/refresh_data.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
 import 'package:ikuyo_finance/shared/widgets/screen_wrapper.dart';
 
@@ -43,7 +45,29 @@ class _DataCheckScreenState extends State<DataCheckScreen> {
     _ => issue.value,
   };
 
-  void _open(DataIssue issue) {
+  void _reinspect() {
+    if (mounted) setState(() => _issues = _inspect());
+  }
+
+  Future<void> _open(DataIssue issue) async {
+    // * Dua kasus punya tindakannya sendiri, bukan layar ubah
+    if (issue.kind == DataIssueKind.uncategorizedIncome) {
+      final changed = await showIncomeFixDialog(
+        context,
+        widget.storage.store,
+        issue.source as Transaction,
+      );
+      if (changed && mounted) {
+        refreshData(context);
+        _reinspect();
+      }
+      return;
+    }
+    if (issue.kind == DataIssueKind.missingAsset) {
+      await context.pushNamed(AppRoutes.orphanTransactionsName);
+      _reinspect();
+      return;
+    }
     // * Layar ubah transaksi & aset milik tab utama; push dari luar tab membuat
     // * navigator ganda, jadi pindah ke tabnya
     switch (issue.source) {
@@ -68,9 +92,8 @@ class _DataCheckScreenState extends State<DataCheckScreen> {
     };
     if (target == null) return;
     // * Periksa ulang setelah kembali dari layar ubah
-    context.pushNamed(target.$1, extra: target.$2).then((_) {
-      if (mounted) setState(() => _issues = _inspect());
-    });
+    await context.pushNamed(target.$1, extra: target.$2);
+    _reinspect();
   }
 
   @override

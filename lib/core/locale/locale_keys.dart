@@ -1184,4 +1184,19 @@ abstract class LocaleKeys {
   static const dataMigrationMissedDone = 'dataMigration.missedDone';
   static const dataMigrationMissedFailed = 'dataMigration.missedFailed';
   static const dataMigrationLaunchFailed = 'dataMigration.launchFailed';
+  static const dataCheckFixIncomeTitle = 'dataCheck.fixIncomeTitle';
+  static const dataCheckFixIsIncome = 'dataCheck.fixIsIncome';
+  static const dataCheckFixIsExpense = 'dataCheck.fixIsExpense';
+  static const dataCheckFixLater = 'dataCheck.fixLater';
+  static const dataCheckFixExpenseTitle = 'dataCheck.fixExpenseTitle';
+  static const dataCheckFixKeepBalance = 'dataCheck.fixKeepBalance';
+  static const dataCheckFixReduceBalance = 'dataCheck.fixReduceBalance';
+  static const dataCheckOrphanTitle = 'dataCheck.orphanTitle';
+  static const dataCheckOrphanNote = 'dataCheck.orphanNote';
+  static const dataCheckOrphanSelectAll = 'dataCheck.orphanSelectAll';
+  static const dataCheckOrphanAsset = 'dataCheck.orphanAsset';
+  static const dataCheckOrphanMove = 'dataCheck.orphanMove';
+  static const dataCheckOrphanDelete = 'dataCheck.orphanDelete';
+  static const dataCheckOrphanDeleteConfirm = 'dataCheck.orphanDeleteConfirm';
+  static const dataCheckOrphanEmpty = 'dataCheck.orphanEmpty';
 }

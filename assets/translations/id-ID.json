@@ -468,6 +468,13 @@
       "category": "Kategori",
       "transaction": "Transaksi"
     },
+    "fixExpenseTitle": "Saldonya mau bagaimana?",
+    "fixIncomeTitle": "Ini memang pemasukan?",
+    "fixIsExpense": "Sebenarnya pengeluaran",
+    "fixIsIncome": "Memang pemasukan",
+    "fixKeepBalance": "{asset} tetap {balance}",
+    "fixLater": "Nanti",
+    "fixReduceBalance": "{asset} menjadi {balance}",
     "intro": "Data berikut akan ditolak saat sinkronisasi nanti. Tidak ada yang diubah atau dihapus otomatis.",
     "issue": {
       "amountNotConvertible": "Nominal tidak bisa dibaca",
@@ -493,6 +500,14 @@
       "templateMissing": "Transaksi templatenya sudah tidak ada",
       "uncategorizedIncome": "Pemasukan tanpa kategori, periksa apakah sebenarnya pengeluaran"
     },
+    "orphanAsset": "Pindahkan ke aset",
+    "orphanDelete": "Hapus",
+    "orphanDeleteConfirm": "Hapus {count} transaksi?",
+    "orphanEmpty": "Semua transaksi sudah punya aset",
+    "orphanMove": "Pindahkan",
+    "orphanNote": "Transaksi ini dihitung di statistik dan anggaran tetapi tidak di saldo mana pun, dan tidak akan disinkronkan sebelum punya aset. Memindahkannya tidak mengubah saldo aset.",
+    "orphanSelectAll": "Pilih semua",
+    "orphanTitle": "Tanpa aset",
     "title": "Periksa Data",
     "unnamed": "Tanpa nama"
   },
@@ -892,7 +907,7 @@
       "expense": "Pengeluaran",
       "income": "Pemasukan",
       "noCategory": "Tanpa Kategori",
-      "unknownAsset": "Asset Tidak Diketahui"
+      "unknownAsset": "Tanpa aset"
     },
     "date": {
       "today": "Hari Ini",

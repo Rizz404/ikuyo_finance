@@ -36,6 +36,21 @@
       "scheduleInvalid": "Schedule is out of range, group is turned off",
       "idInvalid": "Invalid ID",
       "idCollision": "Same ID as another record"
-    }
+    },
+    "fixIncomeTitle": "Was this really income?",
+    "fixIsIncome": "It is income",
+    "fixIsExpense": "It is an expense",
+    "fixLater": "Later",
+    "fixExpenseTitle": "What should the balance be?",
+    "fixKeepBalance": "{asset} stays {balance}",
+    "fixReduceBalance": "{asset} becomes {balance}",
+    "orphanTitle": "No asset",
+    "orphanNote": "These count in statistics and budgets but in no balance, and will not be synced until they have an asset. Moving them keeps the asset balance.",
+    "orphanSelectAll": "Select all",
+    "orphanAsset": "Move to asset",
+    "orphanMove": "Move",
+    "orphanDelete": "Delete",
+    "orphanDeleteConfirm": "Delete {count} transactions?",
+    "orphanEmpty": "Every transaction has an asset"
   }
 }

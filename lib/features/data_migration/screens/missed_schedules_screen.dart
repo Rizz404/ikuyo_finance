@@ -3,13 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
-import 'package:ikuyo_finance/features/asset/bloc/asset_bloc.dart';
 import 'package:ikuyo_finance/features/auto_transaction/bloc/auto_transaction_bloc.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_scheduler.dart';
-import 'package:ikuyo_finance/features/budget/bloc/budget_bloc.dart';
-import 'package:ikuyo_finance/features/statistic/bloc/statistic_bloc.dart';
-import 'package:ikuyo_finance/features/transaction/bloc/transaction_bloc.dart';
+import 'package:ikuyo_finance/shared/utils/refresh_data.dart';
 import 'package:ikuyo_finance/shared/widgets/screen_wrapper.dart';
 
 /// Grup yang menunggu pilihan atas jadwal yang terlewat
@@ -48,10 +45,7 @@ class _MissedSchedulesScreenState extends State<MissedSchedulesScreen> {
         SnackBar(content: Text(LocaleKeys.dataMigrationMissedFailed.tr())),
       );
     }
-    context.read<TransactionBloc>().add(const TransactionFetched());
-    context.read<AssetBloc>().add(const AssetRefreshed());
-    context.read<BudgetBloc>().add(const BudgetRefreshed());
-    context.read<StatisticBloc>().add(const StatisticRefreshed());
+    refreshData(context);
     context.read<AutoTransactionBloc>().add(const AutoGroupFetched());
   }
 

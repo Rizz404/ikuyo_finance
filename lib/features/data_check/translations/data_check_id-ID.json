@@ -36,6 +36,21 @@
       "scheduleInvalid": "Jadwal di luar rentang, grup dinonaktifkan",
       "idInvalid": "ID tidak sah",
       "idCollision": "ID sama dengan data lain"
-    }
+    },
+    "fixIncomeTitle": "Ini memang pemasukan?",
+    "fixIsIncome": "Memang pemasukan",
+    "fixIsExpense": "Sebenarnya pengeluaran",
+    "fixLater": "Nanti",
+    "fixExpenseTitle": "Saldonya mau bagaimana?",
+    "fixKeepBalance": "{asset} tetap {balance}",
+    "fixReduceBalance": "{asset} menjadi {balance}",
+    "orphanTitle": "Tanpa aset",
+    "orphanNote": "Transaksi ini dihitung di statistik dan anggaran tetapi tidak di saldo mana pun, dan tidak akan disinkronkan sebelum punya aset. Memindahkannya tidak mengubah saldo aset.",
+    "orphanSelectAll": "Pilih semua",
+    "orphanAsset": "Pindahkan ke aset",
+    "orphanMove": "Pindahkan",
+    "orphanDelete": "Hapus",
+    "orphanDeleteConfirm": "Hapus {count} transaksi?",
+    "orphanEmpty": "Semua transaksi sudah punya aset"
   }
 }

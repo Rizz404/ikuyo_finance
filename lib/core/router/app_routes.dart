@@ -130,6 +130,8 @@ final class AppRoutes {
   // * Data Migration Routes
   static const String missedSchedulesName = 'missed-schedules';
   static const String missedSchedulesPath = '/missed-schedules';
+  static const String orphanTransactionsName = 'orphan-transactions';
+  static const String orphanTransactionsPath = '/orphan-transactions';
   static const String databaseCopiesName = 'database-copies';
   static const String databaseCopiesPath = '/database-copies';
 

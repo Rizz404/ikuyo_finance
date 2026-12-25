@@ -146,7 +146,9 @@ class _Inspection {
     final category = t.category.target;
     if (category == null) {
       if (t.category.targetId != 0) add(DataIssueKind.missingCategory);
-      if (!t.isExpense) add(DataIssueKind.uncategorizedIncome, t.amountMinor);
+      if (!t.isExpense && t.incomeConfirmed != true) {
+        add(DataIssueKind.uncategorizedIncome, t.amountMinor);
+      }
     } else if (t.type != null && t.type != category.type) {
       add(DataIssueKind.kindMismatch, category.name);
     }

@@ -468,6 +468,13 @@
       "category": "Category",
       "transaction": "Transaction"
     },
+    "fixExpenseTitle": "What should the balance be?",
+    "fixIncomeTitle": "Was this really income?",
+    "fixIsExpense": "It is an expense",
+    "fixIsIncome": "It is income",
+    "fixKeepBalance": "{asset} stays {balance}",
+    "fixLater": "Later",
+    "fixReduceBalance": "{asset} becomes {balance}",
     "intro": "These records would be rejected when syncing later. Nothing is changed or deleted automatically.",
     "issue": {
       "amountNotConvertible": "Amount cannot be read",
@@ -493,6 +500,14 @@
       "templateMissing": "Its template transaction no longer exists",
       "uncategorizedIncome": "Uncategorized income, check whether it is really an expense"
     },
+    "orphanAsset": "Move to asset",
+    "orphanDelete": "Delete",
+    "orphanDeleteConfirm": "Delete {count} transactions?",
+    "orphanEmpty": "Every transaction has an asset",
+    "orphanMove": "Move",
+    "orphanNote": "These count in statistics and budgets but in no balance, and will not be synced until they have an asset. Moving them keeps the asset balance.",
+    "orphanSelectAll": "Select all",
+    "orphanTitle": "No asset",
     "title": "Data Check",
     "unnamed": "Unnamed"
   },
@@ -892,7 +907,7 @@
       "expense": "Expense",
       "income": "Income",
       "noCategory": "No Category",
-      "unknownAsset": "Unknown Asset"
+      "unknownAsset": "No asset"
     },
     "date": {
       "today": "Today",
