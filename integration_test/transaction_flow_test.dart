@@ -84,7 +84,7 @@ void main() {
               .run())
           .fold((_) => <Transaction>[], (s) => s.data ?? []);
       expect(created.any((t) => t.asset.target?.ulid == asset.ulid), isTrue);
-      expect(created.first.amount, 75000);
+      expect(created.first.amountMinor, 75000);
 
       // * The created transaction should now be visible in the list.
       expect(find.text('Cash Wallet'), findsWidgets);

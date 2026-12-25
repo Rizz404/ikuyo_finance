@@ -95,7 +95,7 @@ void main() {
               .run())
           .fold((_) => <Budget>[], (s) => s.data ?? []);
       expect(created.any((b) => b.category.target?.ulid == category.ulid), isTrue);
-      expect(created.first.amountLimit, 500000);
+      expect(created.first.amountLimitMinor, 500000);
     },
   );
 }
