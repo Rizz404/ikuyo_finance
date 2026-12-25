@@ -274,7 +274,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
       () async {
         logService(
           'Ambil transaksi',
-          'cursor: ${params.cursor}, limit: ${params.limit}, cari: ${params.searchQuery}, urutkan: ${params.sortBy}',
+          'cursor: ${params.cursor}, limit: ${params.limit}, urutkan: ${params.sortBy}',
         );
 
         // * Build conditions list

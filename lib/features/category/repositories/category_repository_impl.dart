@@ -43,7 +43,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
   ) {
     return TaskEither.tryCatch(
       () async {
-        logService('Buat kategori', params.name);
+        logService('Buat kategori');
 
         // * Save icon to app storage
         final savedIconPath = await _fileStorage.saveFile(
@@ -107,7 +107,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
       () async {
         logService(
           'Ambil kategori',
-          'cursor: ${params.cursor}, limit: ${params.limit}, cari: ${params.searchQuery}, urutkan: ${params.sortBy}',
+          'cursor: ${params.cursor}, limit: ${params.limit}, urutkan: ${params.sortBy}',
         );
 
         // * Build conditions list

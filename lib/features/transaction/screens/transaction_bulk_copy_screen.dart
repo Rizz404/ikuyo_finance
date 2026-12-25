@@ -236,11 +236,8 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
         invalidCount++;
 
         final errors = formData.formKey.currentState?.errors;
-        final values = formData.formKey.currentState?.value;
-        logError(
-          'Bulk copy validation failed for [${formData.sourceTransaction.description}]',
-          Exception('Validation Errors: $errors | Current Values: $values'),
-        );
+        // * Hanya nama field; isian memuat nominal dan deskripsi
+        logError('Bulk copy validation failed: ${errors?.keys.join(', ')}');
 
         final title =
             formData.sourceTransaction.description ??

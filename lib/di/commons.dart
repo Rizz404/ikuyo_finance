@@ -49,8 +49,11 @@ void _setupLogger() {
   // * Setup TalkerBlocObserver untuk auto-logging semua bloc events/states
   Bloc.observer = TalkerBlocObserver(
     talker: talker,
-    // * Event/transition memuat data keuangan; hanya di debug/profile (P04)
+    // * Event/transition memuat data keuangan: hanya di debug/profile (P04),
+    // * dan hanya nama tipenya
     settings: const TalkerBlocLoggerSettings(
+      printEventFullData: false,
+      printStateFullData: false,
       printEvents: !kReleaseMode,
       printTransitions: !kReleaseMode,
       printClosings: false,
