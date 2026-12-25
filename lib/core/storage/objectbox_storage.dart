@@ -17,6 +17,12 @@ class ObjectBoxStorage {
 
   Store get store => _store;
 
+  /// Lokasi data.mdb di aplikasi
+  static Future<String> defaultDirectory() async => path.join(
+    (await getApplicationDocumentsDirectory()).path,
+    'ikuyo_finance_db',
+  );
+
   ObjectBoxStorage();
 
   /// Wraps an already-open [Store] (e.g. a temp test store) without touching disk.
@@ -34,12 +40,7 @@ class ObjectBoxStorage {
   /// Harus dipanggil sebelum menggunakan ObjectBox. Aman dipanggil oleh
   /// beberapa handle di isolate yang sama (store dibagi, bukan dibuka ulang).
   Future<void> init({String? directory}) async {
-    final storePath =
-        directory ??
-        path.join(
-          (await getApplicationDocumentsDirectory()).path,
-          'ikuyo_finance_db',
-        );
+    final storePath = directory ?? await defaultDirectory();
 
     final pending = _opening[storePath] ??= _open(storePath);
     _refCounts[storePath] = (_refCounts[storePath] ?? 0) + 1;

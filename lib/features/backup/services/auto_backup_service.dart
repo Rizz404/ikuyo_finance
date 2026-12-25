@@ -9,6 +9,7 @@ import 'package:ikuyo_finance/features/backup/repositories/backup_repository_imp
 import 'package:ikuyo_finance/features/backup/services/auto_backup_key_store.dart';
 import 'package:ikuyo_finance/features/backup/services/auto_backup_notification_service.dart';
 import 'package:ikuyo_finance/features/backup/services/backup_crypto.dart';
+import 'package:ikuyo_finance/features/data_migration/services/data_version_file.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,6 +29,13 @@ enum AutoBackupOutcome {
   keyUnreadable,
   tooLarge,
   failed,
+
+  /// Data belum dimigrasi: database tidak dibuka, tidak menulis
+  notMigrated,
+}
+
+class _NotMigrated implements Exception {
+  const _NotMigrated();
 }
 
 /// Auto backup hanya memakai WorkManager (periodik, tidak eksak; bisa
@@ -131,7 +139,8 @@ class AutoBackupService {
   static Future<bool> runBackup() async {
     final outcome = await runEncryptedBackup();
     return outcome == AutoBackupOutcome.written ||
-        outcome == AutoBackupOutcome.keyMissing;
+        outcome == AutoBackupOutcome.keyMissing ||
+        outcome == AutoBackupOutcome.notMigrated;
   }
 
   /// Inti auto backup; semua dependensi platform dapat diganti di test.
@@ -142,6 +151,7 @@ class AutoBackupService {
     Future<Directory> Function()? resolveTargetDir,
     Future<void> Function(AutoBackupOutcome outcome)? notifyFailure,
     DateTime? now,
+    String? storageDirectory,
   }) async {
     final notify = notifyFailure ?? _notifyFailure;
 
@@ -163,7 +173,8 @@ class AutoBackupService {
     }
 
     try {
-      final data = await (exportData ?? _exportFromStore)();
+      final data =
+          await (exportData ?? () => _exportFromStore(storageDirectory))();
       if (data == null) {
         await _safeNotify(notify, AutoBackupOutcome.failed);
         return AutoBackupOutcome.failed;
@@ -176,6 +187,10 @@ class AutoBackupService {
       }
       talker.info('AutoBackup background selesai: $path');
       return AutoBackupOutcome.written;
+    } on _NotMigrated {
+      talker.info('AutoBackup: menunggu migrasi data; tidak ditulis');
+      await _safeNotify(notify, AutoBackupOutcome.notMigrated);
+      return AutoBackupOutcome.notMigrated;
     } catch (e, s) {
       talker.error('AutoBackup background exception', e, s);
       await _safeNotify(notify, AutoBackupOutcome.failed);
@@ -185,11 +200,14 @@ class AutoBackupService {
     }
   }
 
-  static Future<BackupData?> _exportFromStore() async {
+  static Future<BackupData?> _exportFromStore(String? storageDirectory) async {
+    final directory =
+        storageDirectory ?? await ObjectBoxStorage.defaultDirectory();
+    if (!isDataMigrated(Directory(directory))) throw const _NotMigrated();
     ObjectBoxStorage? storage;
     try {
       storage = ObjectBoxStorage();
-      await storage.init();
+      await storage.init(directory: directory);
       final result = await BackupRepositoryImpl(storage).exportData().run();
       return result.fold((failure) {
         talker.error('AutoBackup background gagal: ${failure.message}');
@@ -233,6 +251,9 @@ class AutoBackupService {
             'passphrase backup. Tidak ada file yang ditulis.',
       AutoBackupOutcome.tooLarge =>
         'Data melebihi batas ukuran backup. Tidak ada file yang ditulis.',
+      AutoBackupOutcome.notMigrated =>
+        'Buka aplikasi untuk menyelesaikan pembaruan data. Backup otomatis '
+            'dijeda sampai selesai.',
       _ => 'Backup otomatis gagal. Backup lama tetap disimpan.',
     };
     final service = AutoBackupNotificationService();

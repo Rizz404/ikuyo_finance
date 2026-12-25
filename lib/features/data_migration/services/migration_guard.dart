@@ -1,28 +1,29 @@
 import 'dart:io';
-import 'dart:isolate';
-import 'dart:ui';
 
-const _portName = 'ikuyo_data_migration';
+import 'package:ikuyo_finance/objectbox.g.dart';
+
+const _mutexPath = 'memory:ikuyo_data_migration';
 
 /// Hanya satu pelaku yang boleh menyalin dan memigrasi database.
-/// * Nama isolate menjaga satu proses (di Linux/Android kunci file tidak
-/// * mencegah isolate lain dalam proses yang sama); kunci file menjaga proses
-/// * lain
+/// * Antar isolate: store ObjectBox di memori. Pembukaan kedua ditolak secara
+/// * atomik selama pemiliknya hidup (juga saat sibuk), dan store tertutup
+/// * sendiri kalau isolate pemiliknya mati tanpa melepas.
+/// * Antar proses: kunci file (di Linux/Android kunci file tidak mencegah
+/// * isolate lain dalam proses yang sama). Di Windows kunci milik isolate yang
+/// * sudah mati baru lepas saat GC, jadi sementara masih terbaca sibuk
 class MigrationGuard {
-  final ReceivePort _port;
+  final Store _mutex;
   final RandomAccessFile _lock;
 
-  MigrationGuard._(this._port, this._lock);
+  MigrationGuard._(this._mutex, this._lock);
 
   static Future<MigrationGuard?> tryAcquire(Directory database) async {
-    final port = ReceivePort();
-    // shortcut: nama ini bertahan selama proses hidup, juga kalau isolate
-    // * pemiliknya mati tanpa sempat melepas (hot restart, atau engine Android
-    // * dihancurkan saat migrasi); migrasi dianggap sedang berjalan sampai
-    // * proses dimatikan. Ditangani di bagian 6 dan diuji di Android
-    if (!IsolateNameServer.registerPortWithName(port.sendPort, _portName)) {
-      port.close();
-      return null;
+    final Store mutex;
+    try {
+      mutex = await openStore(directory: _mutexPath);
+    } catch (_) {
+      if (Store.isOpen(_mutexPath)) return null;
+      rethrow;
     }
     RandomAccessFile? lock;
     try {
@@ -30,11 +31,10 @@ class MigrationGuard {
         '${database.path}/migration.lock',
       ).open(mode: FileMode.write);
       await lock.lock(FileLock.exclusive);
-      return MigrationGuard._(port, lock);
+      return MigrationGuard._(mutex, lock);
     } on FileSystemException {
       await lock?.close();
-      IsolateNameServer.removePortNameMapping(_portName);
-      port.close();
+      mutex.close();
       return null;
     }
   }
@@ -44,8 +44,7 @@ class MigrationGuard {
       await _lock.unlock();
       await _lock.close();
     } finally {
-      IsolateNameServer.removePortNameMapping(_portName);
-      _port.close();
+      _mutex.close();
     }
   }
 }

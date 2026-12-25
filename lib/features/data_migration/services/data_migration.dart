@@ -185,10 +185,14 @@ class DataMigration {
       _step(MigrationStep.chosen);
 
       final opened = store;
-      opened.runInTransaction(
-        TxMode.write,
-        () => convertAndVerify(opened, currency, onStep: onStep),
-      );
+      opened.runInTransaction(TxMode.write, () {
+        // * Pengaman terakhir di bawah penjaga: hanya ada satu penulis pada
+        // * satu waktu, jadi konversi kedua pasti melihat hasil yang pertama
+        if (readDataVersion(opened) >= currentDataVersion) {
+          throw const MigrationException(MigrationFailure.busy);
+        }
+        convertAndVerify(opened, currency, onStep: onStep);
+      });
       _step(MigrationStep.committed);
       writeDataVersionFile(database);
       _step(MigrationStep.done);

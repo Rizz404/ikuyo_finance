@@ -17,6 +17,7 @@ import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_background_task.dart';
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_notification_service.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
+import 'package:ikuyo_finance/features/data_migration/services/data_version_file.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 // ignore: depend_on_referenced_packages
 import 'package:workmanager_android/workmanager_android.dart';
@@ -67,6 +68,7 @@ void main() {
     dir = Directory.systemTemp.createTempSync('ikuyo_auto_bg_');
     ui = ObjectBoxStorage();
     await ui.init(directory: dir.path);
+    writeDataVersionFile(dir);
   });
   tearDown(() {
     ui.close();
@@ -108,6 +110,28 @@ void main() {
     expect(ui.box<Transaction>().count(), 2);
     expect(ui.box<Asset>().getAll().single.balance, 990);
     expect(shown, 1);
+  });
+
+  test('before the data migration the task does not open the database',
+      () async {
+    seedPendingGroup();
+    File('${dir.path}/data_version').deleteSync();
+
+    final (ok, shown) = await _runIsolated(dir.path);
+
+    expect(ok, isTrue, reason: 'no WorkManager retry');
+    expect(shown, 0);
+    expect(ui.box<Transaction>().count(), 1);
+  });
+
+  test('before the data migration a fresh directory stays untouched',
+      () async {
+    final empty = Directory('${dir.path}/empty')..createSync();
+
+    final (ok, _) = await _runIsolated(empty.path);
+
+    expect(ok, isTrue);
+    expect(empty.listSync(), isEmpty);
   });
 
   test('registering the periodic task uses WorkManager on Android', () async {
