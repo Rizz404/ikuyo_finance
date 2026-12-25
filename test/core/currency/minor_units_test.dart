@@ -21,24 +21,31 @@ void main() {
       expect(amountToMinor(739.63, 2), 73963);
     });
 
-    test('membulatkan titik tengah menjauhi nol', () {
+    test('membulatkan titik tengah yang tepat menjauhi nol', () {
       expect(amountToMinor(0.5, 0), 1);
       expect(amountToMinor(2.5, 0), 3);
       expect(amountToMinor(1500.5, 0), 1501);
       expect(amountToMinor(0.125, 2), 13);
     });
 
-    test('mengikuti hasil kali double untuk nilai di sekitar titik tengah', () {
+    test('membulatkan menurut nilai biner, bukan teks desimalnya', () {
+      // * 6.475 dan 1.005 tersimpan sedikit di bawah titik tengah
+      expect(amountToMinor(6.475, 2), 647);
       expect(amountToMinor(1.005, 2), 100);
-      // * Layar saat ini menampilkan 6.47; lihat "Selisih 1 sen" di
-      // * docs/rencana-tahap-4.md
-      expect(amountToMinor(6.475, 2), 648);
+    });
+
+    test('selisih yang diketahui dengan angka di layar', () {
+      // * Layar menampilkan 7.59 karena 7.585 * 100 menjadi tepat 758.5,
+      // * sedangkan nilai binernya 7.58499999999999996
+      expect(amountToMinor(7.585, 2), 758);
     });
 
     test('nilai negatif simetris dengan nilai positif', () {
       expect(amountToMinor(-1387000, 0), -1387000);
       expect(amountToMinor(-0.5, 0), -1);
       expect(amountToMinor(-0.125, 2), -13);
+      expect(amountToMinor(-6.475, 2), -647);
+      expect(amountToMinor(-1.005, 2), -100);
       expect(amountToMinor(-505.41999999999996, 2), -50542);
     });
 

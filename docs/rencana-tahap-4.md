@@ -24,7 +24,7 @@ Acuan: repo `ikuyo-finance-cloud`, yaitu `docs/tahapan.md`, `docs/keputusan.md`,
 | Data uji | Sembilan set kecil masuk `test/fixtures` (sekitar 1,3 MB); `large-idr` tetap di luar |
 | Data nyata | Belum tersedia |
 
-Migrasi **tidak dijalankan** hanya dalam empat keadaan: mata uang belum dipilih, pembulatan desimal ditolak, ID bentrok, atau pencocokan gagal. Data tetap seperti semula.
+Migrasi **tidak dijalankan** hanya dalam lima keadaan: mata uang belum dipilih, pembulatan desimal ditolak, ID bentrok, ada nominal yang tidak bisa dikonversi, atau pencocokan gagal. Data tetap seperti semula, dan pengguna diberi tahu penyebabnya. Untuk nominal yang tidak bisa dikonversi, sebutkan data mana (jenis, nama atau deskripsi, ID, dan nilainya).
 
 ## Perubahan model
 
@@ -36,8 +36,9 @@ Migrasi **tidak dijalankan** hanya dalam empat keadaan: mata uang belum dipilih,
 
 ## Aturan konversi
 
-- `minor = round(nilai × 10^desimal)`. IDR, JPY, dan KRW memakai 0 desimal, lainnya 2. Titik tengah dibulatkan menjauhi nol.
-- NaN, tak hingga, dan hasil di atas 2^53 tidak bisa dikonversi. Hasil di atas 10^15 dikonversi tetapi ditandai karena ditolak server.
+- Pembulatan mengikuti `toStringAsFixed(desimal)`. IDR, JPY, dan KRW memakai 0 desimal, lainnya 2. Yang dibulatkan adalah nilai biner yang sebenarnya (`6.475` menjadi `6,47`), dan titik tengah yang tepat menjauhi nol.
+- Satu nilai di data uji masih berbeda dari layar: `7.585` tampil `7,59` tetapi menjadi `7,58`. Layar mengalikan dulu (`7.585 × 100` menjadi tepat `758,5`), sedangkan nilai binernya `7,58499999999999996`. Saldo aset tidak berubah.
+- NaN, tak hingga, dan hasil di atas 2^53 tidak bisa dikonversi, sehingga migrasi tidak dijalankan. Hasil di atas 10^15 dikonversi tetapi ditandai karena ditolak server.
 - Nominal dengan desimal berlebih (termasuk Rp1.500,50): tampilkan daftar, angka yang sekarang tampil, angka baru, dan selisih yang pindah ke saldo awal, lalu minta persetujuan. Saldo aset tidak berubah.
 - ID bawaan: hash dari `ikuyo-seed-v1:<jenis>:<nama>`, ditulis sebagai daftar tetap di kode. **Tidak boleh berubah setelah dirilis.**
 - ID transaksi otomatis: rumus di `api-sync.md`.
@@ -142,7 +143,7 @@ Urutannya 0 sampai 9. Tiap bagian satu commit atau lebih, dengan `flutter analyz
 ### 2. Pemeriksa data dan penutupan celah input
 
 - **Isi:** pemeriksa yang hanya membaca, daftar data bermasalah, validasi baru (jenis kategori dan induk, jenis transaksi, panjang nama dan deskripsi grup, blokir ubah jenis kategori yang dipakai anggaran). Data uji kecil masuk `test/fixtures`; `*.mdb` sudah ditandai binary.
-- **Test:** hasil pemeriksa sama dengan `anomalies` di `expected.json` pada salinan sementara; satu kasus per baris tabel; pastikan `data.mdb` buatan Windows terbuka di CI Linux.
+- **Test:** hasil pemeriksa sama dengan `anomalies` di `expected.json` pada salinan sementara; satu kasus per baris tabel.
 - **Selesai kalau:** semua set cocok dan database tidak berubah setelah diperiksa.
 
 ### 3. Penanda hapus
@@ -159,6 +160,7 @@ Urutannya 0 sampai 9. Tiap bagian satu commit atau lebih, dengan `flutter analyz
 
 ### 5. Mesin migrasi dan backup 3.0.0
 
+- **Syarat sebelum mulai:** `data.mdb` buatan Windows terbukti terbuka di CI Linux. Dikerjakan setelah pemilik mengizinkan push.
 - **Isi:** salinan database, pilihan mata uang, konversi, pencocokan, dan penjaga satu proses, **belum dipasang** ke aplikasi. Konversi data lama dipakai bersama oleh migrasi dan impor backup 1.x/2.x. Backup 3.0.0 memakai nama kolom nominal baru (aplikasi lama gagal membacanya, bukan salah menafsirkan) dan memuat data tanpa relasi.
 - **Test:**
   - Semua set data uji: saldo sama dengan `expected.json` dalam satuan terkecil; jumlah data sama; isi dibandingkan per kolom; perubahan di luar daftar resmi gagal; laporan sama dengan `anomalies` (`0.3` IDR menjadi 0, jadi nominal tidak positif di `edge-idr` menjadi 3).
@@ -166,13 +168,14 @@ Urutannya 0 sampai 9. Tiap bagian satu commit atau lebih, dengan `flutter analyz
   - Backup 3.0.0 bolak-balik; `backup.json` lama terimpor dengan saldo sama dan data yang tidak ada di file disebutkan.
   - Dihentikan saat menyalin, setelah menyalin, di tiap langkah, sebelum dan sesudah commit, termasuk proses yang dimatikan paksa dengan `large-idr`. Hasilnya seluruhnya lama atau seluruhnya baru; dijalankan ulang sama dengan tanpa gangguan; dijalankan ketiga kali tidak mengubah apa pun; salinan lama tidak tertimpa.
   - Dua pelaku bersamaan: hanya satu yang menyalin, tugas latar tidak membuka database.
-  - ID bentrok membatalkan migrasi.
+  - ID bentrok dan nominal yang tidak bisa dikonversi membatalkan migrasi, menyebut datanya, dan tidak mengubah apa pun.
 - **Selesai kalau:** semua lulus tanpa pengecualian.
 
 ### 6. Peralihan
 
 - **Isi:** pasang migrasi saat aplikasi dibuka, sebelum hal lain; pindahkan `TransactionTypeBackfill` dan penanda mata uang ke dalam migrasi; tugas latar memakai penjaga versi; repository memakai nominal integer dan saldo terhitung; daftar aset diurutkan dan difilter menurut saldo terhitung; backup 3.0.0; seeder memakai ID tetap; ID baru huruf besar; tindakan untuk transaksi tanpa kategori dan tanpa aset; konfirmasi mata uang, pembulatan, laporan, dan pengelolaan salinan.
-- **Test:** saldo tiap aset sama sebelum dan sesudah; alur layar migrasi; tugas latar saat migrasi belum selesai; instalasi baru.
+- **Jadwal yang terlewat:** selama menunggu migrasi, transaksi otomatis tidak berjalan. Jadwal yang lebih tua dari 7 hari tidak boleh dilewati diam-diam. Setelah migrasi, tampilkan daftarnya dan biarkan pengguna memilih mencatat atau melewatinya. Scheduler tidak memproses grup itu sebelum ada pilihan, dan pilihan yang belum dibuat tetap ada setelah aplikasi ditutup. Jadwal 7 hari terakhir berjalan seperti biasa.
+- **Test:** saldo tiap aset sama sebelum dan sesudah; alur layar migrasi; tugas latar saat migrasi belum selesai; instalasi baru. Untuk jadwal terlewat: yang lebih tua dari 7 hari muncul dan tidak dibukukan otomatis; "catat" membukukannya sekali; "lewati" mencatat log tanpa transaksi; aplikasi ditutup sebelum memilih lalu dibuka lagi tetap menampilkannya.
 - **Selesai kalau:** aplikasi berjalan penuh di atas data hasil migrasi semua set.
 
 ### 7. Template transaksi otomatis terpisah
@@ -208,6 +211,5 @@ Urutannya 0 sampai 9. Tiap bagian satu commit atau lebih, dengan `flutter analyz
 
 ## Yang belum diputuskan atau belum dicek
 
-- **Selisih 1 sen:** `round(nilai × 100)` bisa berbeda 1 sen dari angka yang sekarang tampil untuk nominal dengan lebih dari 2 desimal (29 dari 76 nilai di `normal-usd`). Saldo aset tidak berubah. Alternatifnya `toStringAsFixed`, yang hanya berbeda 1 dari 76 nilai itu dengan angka yang tampil. Diputuskan sebelum bagian 5.
 - Perilaku khusus Android belum dicek.
-- `data.mdb` buatan Windows belum dicoba di CI Linux.
+- `data.mdb` buatan Windows belum dicoba di CI Linux (syarat sebelum bagian 5).
