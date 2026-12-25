@@ -120,8 +120,6 @@ void main() {
           final now = rows[ulid];
           expect(now, isNotNull, reason: '$key $ulid hilang');
           for (final column in row.keys) {
-            // * Backup lama menulis arah efektif, bukan isi kolom `type`
-            if (key == 'transactions' && column == 'type') continue;
             expect(now![column], row[column], reason: '$key $ulid.$column');
           }
         }

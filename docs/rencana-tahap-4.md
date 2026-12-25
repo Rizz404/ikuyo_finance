@@ -20,6 +20,8 @@ Acuan: repo `ikuyo-finance-cloud`, yaitu `docs/tahapan.md`, `docs/keputusan.md`,
 | ID bentrok | Dua ID yang sama setelah dijadikan huruf besar membatalkan migrasi dan dilaporkan |
 | Transaksi tanpa kategori | Pengguna memilih; kalau dikoreksi jadi pengeluaran, ditawarkan dua hasil saldo |
 | Transaksi tanpa aset | Tetap dihitung di statistik dan anggaran |
+| Jenis transaksi beda dengan kategori | Input baru ditolak; scheduler tetap membukukan template lama, lalu ditandai |
+| Nama grup kosong saat item bertambah | Perilaku dibiarkan, hanya ditandai; diputuskan lagi di bagian 7 |
 | Salinan database | Disimpan sampai pengguna menghapusnya |
 | Data uji | Sembilan set kecil masuk `test/fixtures` (sekitar 1,3 MB); `large-idr` tetap di luar |
 | Data nyata | Belum tersedia |
@@ -126,7 +128,7 @@ Di v1.0.0 dan v1.1.0, menghapus kategori mengosongkan kategori transaksinya, seh
 
 ## Bagian kerja
 
-Urutannya 0 sampai 9. Tiap bagian satu commit atau lebih, dengan `flutter analyze` bersih dan semua test lulus. Test lama boleh disesuaikan, tidak boleh dilonggarkan.
+Urutannya 0 sampai 9; **0 sampai 4 selesai**. Tiap bagian satu commit atau lebih, dengan `flutter analyze` bersih dan semua test lulus. Test lama boleh disesuaikan, tidak boleh dilonggarkan.
 
 ### 0. Persiapan
 
@@ -161,6 +163,7 @@ Urutannya 0 sampai 9. Tiap bagian satu commit atau lebih, dengan `flutter analyz
 ### 5. Mesin migrasi dan backup 3.0.0
 
 - **Syarat sebelum mulai:** `data.mdb` buatan Windows terbukti terbuka di CI Linux. Dikerjakan setelah pemilik mengizinkan push.
+- **Baris terhapus:** ikut dikonversi (nominal, mata uang, ID), tetapi tidak dihitung dalam saldo, saldo awal, dan pencocokan.
 - **Isi:** salinan database, pilihan mata uang, konversi, pencocokan, dan penjaga satu proses, **belum dipasang** ke aplikasi. Konversi data lama dipakai bersama oleh migrasi dan impor backup 1.x/2.x. Backup 3.0.0 memakai nama kolom nominal baru (aplikasi lama gagal membacanya, bukan salah menafsirkan) dan memuat data tanpa relasi.
 - **Test:**
   - Semua set data uji: saldo sama dengan `expected.json` dalam satuan terkecil; jumlah data sama; isi dibandingkan per kolom; perubahan di luar daftar resmi gagal; laporan sama dengan `anomalies` (`0.3` IDR menjadi 0, jadi nominal tidak positif di `edge-idr` menjadi 3).

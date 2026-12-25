@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
@@ -81,9 +83,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('kategori dan anggaran dibuka lalu daftar diperiksa ulang', (
-    tester,
-  ) async {
+  testWidgets('anggaran, grup, dan item dibuka tanpa error', (tester) async {
+    final salary = Category(name: 'Salary', type: CategoryType.income.index);
+    app.storage.box<Category>().put(salary);
+    app.storage.box<Budget>().put(
+      Budget(amountLimit: 100)..category.target = salary,
+    );
+    final group = AutoTransactionGroup(name: '', startDate: DateTime.now());
+    app.storage.box<AutoTransactionGroup>().put(group);
+    app.storage.box<AutoTransactionItem>().put(
+      AutoTransactionItem()..group.target = group,
+    );
+
+    await open(tester);
+    for (final (row, title) in [
+      ('Budget: ', 'Edit Budget'),
+      ('Auto group: ', 'Edit Auto Group'),
+      ('Auto item: ', 'Edit Item'),
+    ]) {
+      await tester.tap(find.textContaining(row));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget, reason: title);
+      expect(tester.takeException(), isNull, reason: title);
+      app.router.pop();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('kategori dibuka lalu daftar diperiksa ulang', (tester) async {
     final food = Category(name: 'n' * 101, type: CategoryType.expense.index);
     app.storage.box<Category>().put(food);
 
