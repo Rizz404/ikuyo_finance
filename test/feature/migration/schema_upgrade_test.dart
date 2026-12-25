@@ -25,18 +25,22 @@ Map<String, Map<String, dynamic>> _byName(List<dynamic> list) => {
   for (final e in list.cast<Map<String, dynamic>>()) e['name'] as String: e,
 };
 
-String? _day(DateTime? value) => value?.toIso8601String().substring(0, 23);
+// * backup.json menulis waktu tanpa zona, di mesin pembuat data uji (UTC+7)
+const _fixtureOffset = '+07:00';
 
-// * Kolom yang dibandingkan; waktu dipotong ke milidetik (presisi ObjectBox)
-Map<String, Object?> _normalize(Map<String, dynamic> row) => {
+// * Waktu dibandingkan sebagai titik waktu, presisi milidetik (ObjectBox),
+// * supaya hasilnya sama di zona waktu mana pun
+Map<String, Object?> _normalize(Map<String, dynamic> row, String offset) => {
   for (final MapEntry(:key, :value) in row.entries)
     key: value is String && RegExp(r'^\d{4}-\d\d-\d\dT').hasMatch(value)
-        ? _day(DateTime.parse(value))
+        ? DateTime.parse('$value$offset').millisecondsSinceEpoch
         : value,
 };
 
-Map<String, Map<String, Object?>> _rows(Iterable<Map<String, dynamic>> rows) =>
-    {for (final row in rows) row['ulid'] as String: _normalize(row)};
+Map<String, Map<String, Object?>> _rows(
+  Iterable<Map<String, dynamic>> rows, [
+  String offset = '',
+]) => {for (final row in rows) row['ulid'] as String: _normalize(row, offset)};
 
 void main() {
   test('objectbox-model.json hanya bertambah dibanding v1.1.1', () {
@@ -115,7 +119,10 @@ void main() {
       final backup = fixture.backup;
       void compare(String key, Iterable<Map<String, dynamic>> actual) {
         final rows = _rows(actual);
-        final saved = _rows((backup[key] as List).cast<Map<String, dynamic>>());
+        final saved = _rows(
+          (backup[key] as List).cast<Map<String, dynamic>>(),
+          _fixtureOffset,
+        );
         for (final MapEntry(key: ulid, value: row) in saved.entries) {
           final now = rows[ulid];
           expect(now, isNotNull, reason: '$key $ulid hilang');
