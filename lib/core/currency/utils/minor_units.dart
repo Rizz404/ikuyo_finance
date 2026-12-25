@@ -12,7 +12,8 @@ const _maxExactInteger = 9007199254740992;
 int amountToMinor(double amount, int decimalDigits) {
   final scaled = amount * pow(10, decimalDigits);
   if (!scaled.isFinite || scaled.abs() > _maxExactInteger) {
-    throw ArgumentError.value(amount, 'amount', 'tidak bisa dikonversi');
+    // ! Tanpa nilainya: pesan galat masuk log
+    throw ArgumentError('nominal tidak bisa dikonversi');
   }
   return int.parse(amount.toStringAsFixed(decimalDigits).replaceFirst('.', ''));
 }

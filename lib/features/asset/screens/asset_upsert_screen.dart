@@ -95,7 +95,10 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
               ulid: widget.asset!.ulid,
               name: name,
               type: type,
-              balance: balance,
+              // * Saldo yang tidak diubah tidak ditulis: bisa sudah basi
+              balance: balance == context.amountOf(widget.asset!.balanceMinor)
+                  ? null
+                  : balance,
               icon: iconPath ?? widget.asset!.icon,
             ),
           ),

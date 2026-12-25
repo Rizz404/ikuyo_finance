@@ -227,6 +227,9 @@ class AppDataSyncListener extends StatelessWidget {
               current.status == BackupStatus.success &&
               current.isImport,
           listener: (context, state) {
+            // * Nominal dibaca menurut mata uang ini, jadi harus ikut juga kalau
+            // * pengguna sudah meninggalkan layar backup
+            context.read<CurrencyCubit>().reloadFromStore();
             // * Refetch all data blocs after successful backup import
             context.read<CategoryBloc>().add(const CategoryFetched());
             context.read<AssetBloc>().add(const AssetFetched());
