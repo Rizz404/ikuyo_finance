@@ -10,6 +10,7 @@ import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_fields.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
@@ -306,6 +307,18 @@ void convertLegacyData(
     // * Semua jadwal sebelum jadwal berikutnya sudah ditangani versi lama
     final from = g.nextExecutedAt ?? g.createdAt;
     g.effectiveFrom = '${_date(from)}T${_two(from.hour)}:${_two(from.minute)}';
+    if (hasInvalidSchedule(
+      frequency: g.frequency,
+      hour: g.scheduleHour,
+      minute: g.scheduleMinute,
+      dayOfWeek: g.dayOfWeek,
+      dayOfMonth: g.dayOfMonth,
+      monthOfYear: g.monthOfYear,
+      intervalDays: g.intervalDays,
+      activeDaysMask: g.activeDaysMask,
+    )) {
+      g.isActive = false;
+    }
   }
   store.box<AutoTransactionGroup>().putMany(groups);
   onTable?.call();

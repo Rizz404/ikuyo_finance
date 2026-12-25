@@ -7,12 +7,11 @@ import 'package:ikuyo_finance/core/currency/service/currency_migration_service.d
 import 'package:ikuyo_finance/core/storage/data_version.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
-import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_frequency.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
-import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log_status.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_v3.dart';
+import 'package:ikuyo_finance/features/backup/services/backup_v3_validator.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/data_migration/services/data_migration.dart';
@@ -176,6 +175,7 @@ BackupV3 exportBackupV3(Store store) => store.runInTransaction(TxMode.read, () {
 /// Mengganti seluruh isi dengan [backup] dalam satu transaksi: file yang rusak
 /// (ID ganda, relasi tidak dikenal, nilai salah) tidak mengubah apa pun
 void importBackupV3(Store store, BackupV3 backup) {
+  validateBackupV3(backup);
   store.runInTransaction(TxMode.write, () {
     store.box<AutoTransactionLog>().removeAll();
     store.box<AutoTransactionItem>().removeAll();
@@ -211,23 +211,17 @@ void importBackupV3(Store store, BackupV3 backup) {
       return target;
     }
 
-    int index(Map<String, dynamic> row, String key, int length) {
-      final value = row[key] as int;
-      if (value < 0 || value >= length) {
-        throw FormatException('nilai $key tidak valid: ${row['ulid']}');
-      }
-      return value;
-    }
-
+    // * Kosong berarti nilai yang tidak bisa di-JSON (NaN atau tak hingga),
+    // * dan validator hanya mengizinkannya di baris terhapus
     double legacy(Map<String, dynamic> row, String key) =>
-        (row[key] as num?)?.toDouble() ?? 0;
+        (row[key] as num?)?.toDouble() ?? double.nan;
 
     final categories = write<Category>(
       'categories',
       (r) => Category(
         ulid: r['ulid'] as String,
         name: r['name'] as String,
-        type: index(r, 'type', CategoryType.values.length),
+        type: r['type'] as int,
         icon: r['icon'] as String?,
         color: r['color'] as String?,
         createdAt: _date(r['createdAt']),
@@ -246,7 +240,7 @@ void importBackupV3(Store store, BackupV3 backup) {
       (r) => Asset(
         ulid: r['ulid'] as String,
         name: r['name'] as String,
-        type: index(r, 'type', AssetType.values.length),
+        type: r['type'] as int,
         balance: legacy(r, 'legacyBalance'),
         openingBalanceMinor: r['openingBalanceMinor'] as int?,
         currency: r['currency'] as String?,
@@ -261,7 +255,7 @@ void importBackupV3(Store store, BackupV3 backup) {
       final transaction = Transaction(
         ulid: r['ulid'] as String,
         amount: legacy(r, 'legacyAmount'),
-        type: index(r, 'type', CategoryType.values.length),
+        type: r['type'] as int,
         amountMinor: r['amountMinor'] as int?,
         transactionDate: _date(r['transactionDate']),
         occurredOn: r['occurredOn'] as String?,
@@ -285,7 +279,7 @@ void importBackupV3(Store store, BackupV3 backup) {
         amountLimit: legacy(r, 'legacyAmountLimit'),
         amountLimitMinor: r['amountLimitMinor'] as int?,
         currency: r['currency'] as String?,
-        period: index(r, 'period', BudgetPeriod.values.length),
+        period: r['period'] as int,
         startDate: _date(r['startDate']),
         endDate: _date(r['endDate']),
         createdAt: _date(r['createdAt']),
@@ -306,7 +300,7 @@ void importBackupV3(Store store, BackupV3 backup) {
         isPaused: r['isPaused'] as bool,
         pauseStartAt: _date(r['pauseStartAt']),
         pauseEndAt: _date(r['pauseEndAt']),
-        frequency: index(r, 'frequency', AutoScheduleFrequency.values.length),
+        frequency: r['frequency'] as int,
         scheduleHour: r['scheduleHour'] as int,
         scheduleMinute: r['scheduleMinute'] as int,
         dayOfWeek: r['dayOfWeek'] as int?,
@@ -349,7 +343,7 @@ void importBackupV3(Store store, BackupV3 backup) {
         ulid: r['ulid'] as String,
         scheduledAt: _date(r['scheduledAt'])!,
         executedAt: _date(r['executedAt'])!,
-        status: index(r, 'status', AutoTransactionLogStatus.values.length),
+        status: r['status'] as int,
         successCount: r['successCount'] as int,
         failureCount: r['failureCount'] as int,
         errorMessage: r['errorMessage'] as String?,

@@ -52,18 +52,24 @@ class BackupV3 {
     if (json['version'] != version) {
       throw FormatException('versi backup tidak didukung: ${json['version']}');
     }
-    final data = json['data'] as Map<String, dynamic>;
-    final legacy = json['legacyCurrency'] as String?;
+    final data = json['data'];
+    CurrencyCode currency(Object? name) =>
+        CurrencyCode.values.asNameMap()[name] ??
+        (throw FormatException('mata uang tidak dikenal: $name'));
+    List<Map<String, dynamic>> rows(String table) {
+      final list = data is Map ? data[table] : null;
+      if (list is! List || list.any((e) => e is! Map<String, dynamic>)) {
+        throw FormatException('tabel backup tidak valid: $table');
+      }
+      return list.cast<Map<String, dynamic>>();
+    }
+
+    final legacy = json['legacyCurrency'];
     return BackupV3(
       createdAt: DateTime.parse(json['createdAt'] as String),
-      currency: CurrencyCode.values.byName(json['mainCurrency'] as String),
-      legacyCurrency: legacy == null
-          ? null
-          : CurrencyCode.values.byName(legacy),
-      data: {
-        for (final table in tables)
-          table: (data[table] as List).cast<Map<String, dynamic>>(),
-      },
+      currency: currency(json['mainCurrency']),
+      legacyCurrency: legacy == null ? null : currency(legacy),
+      data: {for (final table in tables) table: rows(table)},
     );
   }
 }

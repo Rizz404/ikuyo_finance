@@ -34,13 +34,30 @@ typedef _Transaction = ({
 typedef _Budget = ({String ulid, double limit, int category, bool live});
 typedef _Item = ({String ulid, int group, int transaction, bool active});
 
+// * Frekuensi: 0 harian, 1 setiap N hari, 2 mingguan, 3 bulanan, 4 tahunan
+bool _scheduleInRange(AutoTransactionGroup g) {
+  if (g.frequency < 0 || g.frequency > 4) return false;
+  final used = <(int?, int, int)>[
+    (g.scheduleHour, 0, 23),
+    (g.scheduleMinute, 0, 59),
+    if (g.frequency == 0) (g.activeDaysMask, 0, 127),
+    if (g.frequency == 1) (g.intervalDays, 1, _noLimit),
+    if (g.frequency == 2) (g.dayOfWeek, 1, 7),
+    if (g.frequency >= 3) (g.dayOfMonth, 1, 31),
+    if (g.frequency == 4) (g.monthOfYear, 1, 12),
+  ];
+  return used.every((e) => e.$1 == null || e.$1! >= e.$2 && e.$1! <= e.$3);
+}
+
+const _noLimit = 1 << 62;
+
 /// Nilai format lama, dibaca sebelum konversi
 class LegacySnapshot {
   final Map<int, _Asset> _assets;
   final Map<int, _Category> _categories;
   final Map<int, _Transaction> _transactions;
   final Map<int, _Budget> _budgets;
-  final Map<int, ({String ulid, DateTime from})> _groups;
+  final Map<int, ({String ulid, DateTime from, bool active})> _groups;
   final Map<int, _Item> _items;
   final Map<int, ({String ulid, int group})> _logs;
 
@@ -78,7 +95,11 @@ class LegacySnapshot {
       },
       _groups = {
         for (final e in store.box<AutoTransactionGroup>().getAll())
-          e.id: (ulid: e.ulid, from: e.nextExecutedAt ?? e.createdAt),
+          e.id: (
+            ulid: e.ulid,
+            from: e.nextExecutedAt ?? e.createdAt,
+            active: e.isActive && _scheduleInRange(e),
+          ),
       },
       _items = {
         for (final e in store.box<AutoTransactionItem>().getAll())
@@ -274,6 +295,7 @@ class LegacySnapshot {
             old.from.toIso8601String().substring(0, 16),
         'effectiveFrom grup ${old.ulid}',
       );
+      check(groups[id]!.isActive == old.active, 'status grup ${old.ulid}');
     }
 
     final items = {

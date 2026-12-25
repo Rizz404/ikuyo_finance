@@ -3,6 +3,7 @@ import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_fields.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
@@ -203,6 +204,18 @@ class _Inspection {
     if (description != null &&
         description.runes.length > maxDescriptionLength) {
       add(DataIssueKind.descriptionTooLong, description.runes.length);
+    }
+    if (hasInvalidSchedule(
+      frequency: g.frequency,
+      hour: g.scheduleHour,
+      minute: g.scheduleMinute,
+      dayOfWeek: g.dayOfWeek,
+      dayOfMonth: g.dayOfMonth,
+      monthOfYear: g.monthOfYear,
+      intervalDays: g.intervalDays,
+      activeDaysMask: g.activeDaysMask,
+    )) {
+      add(DataIssueKind.scheduleInvalid);
     }
     if (g.intervalDays > 365) {
       add(DataIssueKind.intervalTooLong, g.intervalDays);

@@ -34,6 +34,7 @@
       "colorInvalid": "Invalid colour",
       "intervalTooLong": "Interval is over 365 days",
       "templateMissing": "Its template transaction no longer exists",
+      "scheduleInvalid": "Schedule is out of range, group is turned off",
       "idInvalid": "Invalid ID",
       "idCollision": "Same ID as another record"
     }

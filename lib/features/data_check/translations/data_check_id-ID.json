@@ -34,6 +34,7 @@
       "colorInvalid": "Warna tidak valid",
       "intervalTooLong": "Interval lebih dari 365 hari",
       "templateMissing": "Transaksi templatenya sudah tidak ada",
+      "scheduleInvalid": "Jadwal di luar rentang, grup dinonaktifkan",
       "idInvalid": "ID tidak sah",
       "idCollision": "ID sama dengan data lain"
     }

@@ -490,6 +490,7 @@
       "missingParent": "Its parent category no longer exists",
       "nameEmpty": "Name is empty",
       "nameTooLong": "Name is over 100 characters",
+      "scheduleInvalid": "Schedule is out of range, group is turned off",
       "templateMissing": "Its template transaction no longer exists",
       "uncategorizedIncome": "Uncategorized income, check whether it is really an expense"
     },

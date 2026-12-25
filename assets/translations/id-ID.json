@@ -490,6 +490,7 @@
       "missingParent": "Kategori induknya sudah tidak ada",
       "nameEmpty": "Nama kosong",
       "nameTooLong": "Nama lebih dari 100 karakter",
+      "scheduleInvalid": "Jadwal di luar rentang, grup dinonaktifkan",
       "templateMissing": "Transaksi templatenya sudah tidak ada",
       "uncategorizedIncome": "Pemasukan tanpa kategori, periksa apakah sebenarnya pengeluaran"
     },

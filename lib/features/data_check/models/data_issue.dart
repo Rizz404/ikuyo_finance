@@ -19,6 +19,7 @@ enum DataIssueKind {
   colorInvalid,
   intervalTooLong,
   templateMissing,
+  scheduleInvalid,
   idInvalid,
   idCollision,
 }
