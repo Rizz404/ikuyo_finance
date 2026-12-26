@@ -10,6 +10,7 @@ import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/asset/models/create_asset_params.dart';
 import 'package:ikuyo_finance/features/asset/models/get_assets_params.dart';
 import 'package:ikuyo_finance/features/asset/models/update_asset_params.dart';
@@ -288,6 +289,22 @@ class AssetRepositoryImpl implements AssetRepository {
           throw _AssetInUseException(
             LocaleKeys.assetUpsertInUseDeleteBlocked.tr(
               namedArgs: {'count': '$transactionCount'},
+            ),
+          );
+        }
+
+        final itemCount = _storage
+            .box<AutoTransactionItem>()
+            .query(
+              AutoTransactionItem_.asset
+                  .equals(asset.id)
+                  .and(AutoTransactionItem_.deletedAt.isNull()),
+            )
+            .countAndClose();
+        if (itemCount > 0) {
+          throw _AssetInUseException(
+            LocaleKeys.assetUpsertInUseByAutoBlocked.tr(
+              namedArgs: {'count': '$itemCount'},
             ),
           );
         }

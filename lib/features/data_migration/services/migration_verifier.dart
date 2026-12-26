@@ -9,6 +9,7 @@ import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/currency/models/currency_marker.dart';
 import 'package:ikuyo_finance/core/storage/data_version.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_calculator.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
@@ -57,7 +58,8 @@ class LegacySnapshot {
   final Map<int, _Category> _categories;
   final Map<int, _Transaction> _transactions;
   final Map<int, _Budget> _budgets;
-  final Map<int, ({String ulid, DateTime from, bool active})> _groups;
+  final Map<int, ({String ulid, String from, String? next, bool active})>
+  _groups;
   final Map<int, _Item> _items;
   final Map<int, ({String ulid, int group})> _logs;
 
@@ -97,7 +99,8 @@ class LegacySnapshot {
         for (final e in store.box<AutoTransactionGroup>().getAll())
           e.id: (
             ulid: e.ulid,
-            from: e.nextExecutedAt ?? e.createdAt,
+            from: AutoScheduleCalculator.legacyEffectiveFrom(e),
+            next: AutoScheduleCalculator.legacyScheduledFor(e),
             active: e.isActive && _scheduleInRange(e),
           ),
       },
@@ -291,9 +294,12 @@ class LegacySnapshot {
     );
     for (final MapEntry(key: id, value: old) in _groups.entries) {
       check(
-        groups[id]!.effectiveFrom ==
-            old.from.toIso8601String().substring(0, 16),
+        groups[id]!.effectiveFrom == old.from,
         'effectiveFrom grup ${old.ulid}',
+      );
+      check(
+        groups[id]!.nextScheduledFor == old.next,
+        'jadwal grup ${old.ulid}',
       );
       check(groups[id]!.isActive == old.active, 'status grup ${old.ulid}');
     }
@@ -309,8 +315,7 @@ class LegacySnapshot {
     for (final MapEntry(key: id, value: old) in _items.entries) {
       final now = items[id]!;
       check(
-        now.group.targetId == old.group &&
-            now.transaction.targetId == old.transaction,
+        now.group.targetId == old.group && now.transaction.targetId == 0,
         'relasi item ${now.ulid}',
       );
       final template = _transactions[old.transaction]?.live == true

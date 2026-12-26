@@ -41,13 +41,13 @@
       "upsertError": "Failed to save group",
       "upsertSuccess": "Group saved",
       "syncWithItemLabel": "Same as item",
-      "syncWithItemHint": "Auto-fill name & description from the linked transaction",
+      "syncWithItemHint": "Fill the name from the item description",
       "singleItemModeLabel": "Quick single item",
-      "singleItemModeHint": "Directly link a transaction, no need to manage items",
-      "singleItemNameHint": "Leave blank to use transaction name"
+      "singleItemModeHint": "Fill in one item here, no need to manage items",
+      "singleItemNameHint": "Leave blank to use the item description"
     },
     "itemList": {
-      "emptySubtitle": "Press + to add a transaction template",
+      "emptySubtitle": "Press + to add an item",
       "emptyTitle": "No items yet",
       "reorderHint": "Hold and drag to reorder",
       "title": "Group Items"
@@ -59,11 +59,11 @@
       "deleteTitle": "Remove Item",
       "editTitle": "Edit Item",
       "save": "Save",
-      "transactionHint": "Select a transaction as template",
-      "transactionLabel": "Transaction Template",
+      "transactionHint": "Optional: fill the form from a transaction",
+      "transactionLabel": "Copy from a transaction",
       "upsertError": "Failed to save item",
       "upsertSuccess": "Item saved",
-      "createNewTransaction": "Create new transaction"
+      "incomplete": "Incomplete: tap to fill in"
     },
     "log": {
       "emptyTitle": "No execution logs yet",
@@ -109,7 +109,7 @@
       "scheduleHourInvalid": "Hour must be 0–23",
       "scheduleMinuteInvalid": "Minute must be 0–59",
       "startDateRequired": "Start date is required",
-      "transactionRequired": "Please select a transaction"
+      "amountTooLarge": "The amount is too large"
     }
   }
 }

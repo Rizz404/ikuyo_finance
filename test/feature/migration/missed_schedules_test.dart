@@ -53,7 +53,8 @@ void _group(Store store, String name, {required int daysBehind}) {
   store.box<AutoTransactionItem>().put(
     AutoTransactionItem()
       ..group.target = group
-      ..transaction.target = template,
+      ..transaction.target = template
+      ..copyTemplate(template),
   );
 }
 

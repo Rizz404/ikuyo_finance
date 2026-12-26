@@ -77,6 +77,7 @@ void main() {
     final group = AutoTransactionGroup(
       name: 'Daily lunch',
       frequency: AutoScheduleFrequency.daily.index,
+      scheduleHour: 0,
       startDate: DateTime(2020),
       nextExecutedAt: today,
     );
@@ -84,7 +85,8 @@ void main() {
     app.storage.box<AutoTransactionItem>().put(
       AutoTransactionItem()
         ..group.target = group
-        ..transaction.target = template,
+        ..transaction.target = template
+        ..copyTemplate(template),
     );
 
     final scheduler = AutoTransactionScheduler(

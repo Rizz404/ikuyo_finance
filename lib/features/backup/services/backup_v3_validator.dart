@@ -214,6 +214,7 @@ void validateBackupV3(BackupV3 backup) {
       row.time(column);
     }
     row.time('effectiveFrom', required: true, format: _localMinute);
+    row.time('nextScheduledFor', format: _localMinute);
     row.stamps();
   }
 

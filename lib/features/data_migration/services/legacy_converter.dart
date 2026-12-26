@@ -11,6 +11,7 @@ import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/utils/local_time.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_calculator.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_fields.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
@@ -303,8 +304,8 @@ void convertLegacyData(
   for (final g in groups) {
     g.ulid = toEntityId(g.ulid);
     // * Semua jadwal sebelum jadwal berikutnya sudah ditangani versi lama
-    final from = g.nextExecutedAt ?? g.createdAt;
-    g.effectiveFrom = localMinute(from);
+    g.effectiveFrom = AutoScheduleCalculator.legacyEffectiveFrom(g);
+    g.nextScheduledFor = AutoScheduleCalculator.legacyScheduledFor(g);
     if (hasInvalidSchedule(
       frequency: g.frequency,
       hour: g.scheduleHour,
@@ -324,8 +325,9 @@ void convertLegacyData(
   final items = store.box<AutoTransactionItem>().getAll();
   for (final i in items) {
     i.ulid = toEntityId(i.ulid);
-    final template = i.template;
+    final template = i.legacyTemplate;
     i.copyTemplate(template);
+    i.transaction.targetId = 0;
     // * Tanpa template tidak bisa jalan; dilengkapi pengguna nanti
     if (template == null) i.isActive = false;
   }

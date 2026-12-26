@@ -32,9 +32,10 @@ const _mayChange = {
     'isAdjustment',
   },
   'budgets': {'ulid', 'amountLimitMinor', 'currency'},
-  'autoGroups': {'ulid', 'effectiveFrom', 'missedPending'},
+  'autoGroups': {'ulid', 'effectiveFrom', 'missedPending', 'nextScheduledFor'},
   'autoItems': {
     'ulid',
+    'transactionId',
     'assetId',
     'categoryId',
     'type',
@@ -133,6 +134,16 @@ void main() {
         final counts = fixture.expected['counts'] as Map<String, dynamic>;
         for (final MapEntry(:key, :value) in counts.entries) {
           expect(after[key], hasLength(value as int), reason: key);
+        }
+
+        // * Jadwal berikutnya tetap tanggal dan jam yang sama
+        for (final g in after['autoGroups']!.values) {
+          expect(
+            g['nextScheduledFor'],
+            g['nextExecutedAt'] == null
+                ? isNull
+                : (g['effectiveFrom'] as String),
+          );
         }
 
         // * Hanya kolom di daftar resmi yang berubah

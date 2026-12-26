@@ -32,7 +32,7 @@
       "kindDiffersFromParent": "Jenisnya berbeda dari induk",
       "colorInvalid": "Warna tidak valid",
       "intervalTooLong": "Interval lebih dari 365 hari",
-      "templateMissing": "Transaksi templatenya sudah tidak ada",
+      "templateMissing": "Isinya belum lengkap",
       "scheduleInvalid": "Jadwal di luar rentang, grup dinonaktifkan",
       "idInvalid": "ID tidak sah",
       "idCollision": "ID sama dengan data lain"
@@ -52,5 +52,6 @@
     "orphanDelete": "Hapus",
     "orphanDeleteConfirm": "Hapus {count} transaksi?",
     "orphanEmpty": "Semua transaksi sudah punya aset"
-  }
+  },
+  "dataCheckIssue": {}
 }

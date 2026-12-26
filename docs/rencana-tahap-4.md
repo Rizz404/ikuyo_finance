@@ -21,7 +21,7 @@ Acuan: repo `ikuyo-finance-cloud`, yaitu `docs/tahapan.md`, `docs/keputusan.md`,
 | Transaksi tanpa kategori | Pengguna memilih; kalau dikoreksi jadi pengeluaran, ditawarkan dua hasil saldo |
 | Transaksi tanpa aset | Tetap dihitung di statistik dan anggaran |
 | Jenis transaksi beda dengan kategori | Input baru ditolak; scheduler tetap membukukan template lama, lalu ditandai |
-| Nama grup kosong saat item bertambah | Perilaku dibiarkan, hanya ditandai; diputuskan lagi di bagian 7 |
+| Nama grup kosong saat item bertambah | Bagian 7: nama dan deskripsi tidak disentuh lagi; grup lama yang sudah kosong tetap hanya ditandai |
 | Salinan database | Disimpan sampai pengguna menghapusnya |
 | Data uji | Sembilan set kecil masuk `test/fixtures` (sekitar 1,3 MB); `large-idr` tetap di luar |
 | Data nyata | Belum tersedia |
@@ -132,7 +132,7 @@ Di v1.0.0 dan v1.1.0, menghapus kategori mengosongkan kategori transaksinya, seh
 
 ## Bagian kerja
 
-Urutannya 0 sampai 9; **0 sampai 6 selesai**. Tiap bagian satu commit atau lebih, dengan `flutter analyze` bersih dan semua test lulus. Test lama boleh disesuaikan, tidak boleh dilonggarkan.
+Urutannya 0 sampai 9; **0 sampai 7 selesai**. Tiap bagian satu commit atau lebih, dengan `flutter analyze` bersih dan semua test lulus. Test lama boleh disesuaikan, tidak boleh dilonggarkan.
 
 ### 0. Persiapan
 
@@ -196,7 +196,11 @@ Urutannya 0 sampai 9; **0 sampai 6 selesai**. Tiap bagian satu commit atau lebih
 
 - **Isi:** item menyimpan aset, kategori, jenis, nominal, dan deskripsi sendiri; formulir langsung dengan "salin dari transaksi"; scheduler memakai ID tetap dan melewati jadwal yang ID-nya sudah ada, termasuk yang dihapus; `scheduledFor` tanpa zona waktu.
 - **Test:** mengubah transaksi asal tidak mengubah template; jadwal yang diulang tidak menggandakan data.
-- **Selesai kalau:** tidak ada lagi item yang bergantung pada transaksi.
+- **Selesai kalau:** tidak ada lagi item yang bergantung pada transaksi. **Sudah selesai.**
+- **Item:** `transaction` hanya dibaca migrasi dan impor backup lama. Relasinya dilepas setelah isinya disalin sekali lagi: saat migrasi, saat impor, dan sebelum jadwal dijalankan (untuk data yang dimigrasi oleh bagian 6). Aset dan kategori yang dipakai item tidak bisa dihapus, dan jenis kategorinya tidak bisa diubah, sama dengan server.
+- **Jadwal:** grup menyimpan `nextScheduledFor` (kolom baru, teks tanpa zona) di samping `nextExecutedAt`. Setelah zona waktu berubah, tanggal dan jam jadwalnya tetap dan saat absolutnya digeser. Alarm ikut dijadwalkan ulang.
+- **Tidak dicatat ulang:** jadwal dilewati kalau ID tetapnya sudah ada (juga yang terhapus), kalau lognya sudah berhasil (transaksi lama tanpa ID tetap), atau kalau lebih awal dari `effectiveFrom` (dicatat sebagai dilewati).
+- **Jeda:** `effectiveFrom` sesudah jeda berjangka adalah akhir jedanya, bukan saat aplikasi dibuka.
 
 ### 8. Mata uang per aset
 

@@ -96,6 +96,16 @@ abstract class AutoTransactionRepository {
     required List<AutoTransactionLog> Function(AutoTransactionGroup group) book,
   });
 
+  /// Sebelum menjalankan jadwal: item lama dilepas dari transaksi asalnya, dan
+  /// setelah zona waktu berubah saat absolut jadwal berikutnya digeser supaya
+  /// tanggal dan jam lokalnya tetap. Mengembalikan grup yang digeser
+  TaskEither<Failure, Success<List<AutoTransactionGroup>>> prepareRun();
+
+  /// Apakah jadwal ini sudah dibukukan menurut log. Untuk transaksi lama tanpa
+  /// ID tetap: versi sebelum v1.1.1 bisa mati di antara membukukan dan memajukan
+  /// jadwal. Aman di dalam [commitTick]
+  bool wasBookedSync(AutoTransactionGroup group, DateTime scheduledAt);
+
   TaskEither<Failure, ActionSuccess> saveExecutionLog(AutoTransactionLog log);
   TaskEither<Failure, Success<List<AutoTransactionLog>>> getLogsByGroup({
     required String groupUlid,

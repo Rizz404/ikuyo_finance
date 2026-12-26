@@ -1,4 +1,6 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
@@ -21,10 +23,11 @@ class AutoItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tx = item.template;
-    final description = tx?.description ?? 'Unnamed Transaction';
-    final category = tx?.category.target?.name;
-    final amount = context.amountOf(tx?.amountMinor);
+    final description = item.description ?? 'Unnamed Transaction';
+    final category = item.isComplete
+        ? item.category.target?.name
+        : LocaleKeys.autoTransactionItemUpsertIncomplete.tr();
+    final amount = context.amountOf(item.amountMinor);
     final currencySymbol = context.read<CurrencyCubit>().symbol;
 
     return ListTile(

@@ -72,5 +72,9 @@
       "sortNewest": "Terbaru",
       "sortOldest": "Terlama"
     }
+  },
+  "categoryUpsert": {
+    "inUseByAutoBlocked": "Kategori ini dipakai oleh {count} item otomatis. Ubah atau hapus item itu terlebih dahulu.",
+    "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi, anggaran, atau item otomatis tidak dapat diubah."
   }
 }

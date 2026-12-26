@@ -316,7 +316,7 @@
     },
     {
       "id": "6:1819148253403484607",
-      "lastPropertyId": "25:6822481227220331632",
+      "lastPropertyId": "26:3881562469453436351",
       "name": "AutoTransactionGroup",
       "properties": [
         {
@@ -446,6 +446,11 @@
           "id": "25:6822481227220331632",
           "name": "missedPending",
           "type": 1
+        },
+        {
+          "id": "26:3881562469453436351",
+          "name": "nextScheduledFor",
+          "type": 9
         }
       ],
       "relations": []

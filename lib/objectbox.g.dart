@@ -392,7 +392,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(6, 1819148253403484607),
     name: 'AutoTransactionGroup',
-    lastPropertyId: const obx_int.IdUid(25, 6822481227220331632),
+    lastPropertyId: const obx_int.IdUid(26, 3881562469453436351),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -544,6 +544,12 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(25, 6822481227220331632),
         name: 'missedPending',
         type: 1,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(26, 3881562469453436351),
+        name: 'nextScheduledFor',
+        type: 9,
         flags: 0,
       ),
     ],
@@ -1366,7 +1372,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final effectiveFromOffset = object.effectiveFrom == null
             ? null
             : fbb.writeString(object.effectiveFrom!);
-        fbb.startTable(26);
+        final nextScheduledForOffset = object.nextScheduledFor == null
+            ? null
+            : fbb.writeString(object.nextScheduledFor!);
+        fbb.startTable(27);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, ulidOffset);
         fbb.addOffset(2, nameOffset);
@@ -1392,6 +1401,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(22, object.deletedAt?.millisecondsSinceEpoch);
         fbb.addOffset(23, effectiveFromOffset);
         fbb.addBool(24, object.missedPending);
+        fbb.addOffset(25, nextScheduledForOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -1535,6 +1545,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           52,
         );
+        final nextScheduledForParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 54);
         final object = AutoTransactionGroup(
           id: idParam,
           ulid: ulidParam,
@@ -1561,6 +1574,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           deletedAt: deletedAtParam,
           effectiveFrom: effectiveFromParam,
           missedPending: missedPendingParam,
+          nextScheduledFor: nextScheduledForParam,
         );
         obx_int.InternalToManyAccess.setRelInfo<AutoTransactionGroup>(
           object.items,
@@ -2295,6 +2309,11 @@ class AutoTransactionGroup_ {
   /// See [AutoTransactionGroup.missedPending].
   static final missedPending = obx.QueryBooleanProperty<AutoTransactionGroup>(
     _entities[4].properties[24],
+  );
+
+  /// See [AutoTransactionGroup.nextScheduledFor].
+  static final nextScheduledFor = obx.QueryStringProperty<AutoTransactionGroup>(
+    _entities[4].properties[25],
   );
 
   /// see [AutoTransactionGroup.items]

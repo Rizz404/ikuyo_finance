@@ -82,5 +82,8 @@
       "copyAsset": "Salin Aset",
       "deleteAsset": "Hapus Aset"
     }
+  },
+  "assetUpsert": {
+    "inUseByAutoBlocked": "Aset ini dipakai oleh {count} item otomatis. Ubah atau hapus item itu terlebih dahulu."
   }
 }

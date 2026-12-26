@@ -72,5 +72,9 @@
       "sortNewest": "Newest",
       "sortOldest": "Oldest"
     }
+  },
+  "categoryUpsert": {
+    "inUseByAutoBlocked": "This category is used by {count} automatic item(s). Change or delete them first.",
+    "inUseTypeChangeBlocked": "The type of a category that is already used by transactions, budgets or automatic items cannot be changed."
   }
 }

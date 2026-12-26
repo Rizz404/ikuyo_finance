@@ -83,6 +83,9 @@
       "ulidRequired": "ULID is required"
     }
   },
+  "assetUpsert": {
+    "inUseByAutoBlocked": "This asset is used by {count} automatic item(s). Change or delete them first."
+  },
   "auth": {
     "signIn": {
       "title": "Sign In"
@@ -129,31 +132,31 @@
       "resumeButton": "Resume",
       "save": "Save",
       "scheduleTimeLabel": "Schedule Time",
-      "singleItemModeHint": "Directly link a transaction, no need to manage items",
+      "singleItemModeHint": "Fill in one item here, no need to manage items",
       "singleItemModeLabel": "Quick single item",
-      "singleItemNameHint": "Leave blank to use transaction name",
+      "singleItemNameHint": "Leave blank to use the item description",
       "startDateLabel": "Start Date",
-      "syncWithItemHint": "Auto-fill name & description from the linked transaction",
+      "syncWithItemHint": "Fill the name from the item description",
       "syncWithItemLabel": "Same as item",
       "upsertError": "Failed to save group",
       "upsertSuccess": "Group saved"
     },
     "itemList": {
-      "emptySubtitle": "Press + to add a transaction template",
+      "emptySubtitle": "Press + to add an item",
       "emptyTitle": "No items yet",
       "reorderHint": "Hold and drag to reorder",
       "title": "Group Items"
     },
     "itemUpsert": {
       "addTitle": "Add Item",
-      "createNewTransaction": "Create new transaction",
       "delete": "Delete",
       "deleteConfirm": "Are you sure you want to remove this item?",
       "deleteTitle": "Remove Item",
       "editTitle": "Edit Item",
+      "incomplete": "Incomplete: tap to fill in",
       "save": "Save",
-      "transactionHint": "Select a transaction as template",
-      "transactionLabel": "Transaction Template",
+      "transactionHint": "Optional: fill the form from a transaction",
+      "transactionLabel": "Copy from a transaction",
       "upsertError": "Failed to save item",
       "upsertSuccess": "Item saved"
     },
@@ -188,6 +191,7 @@
       "singleItem": "Solo"
     },
     "validator": {
+      "amountTooLarge": "The amount is too large",
       "dayOfMonthInvalid": "Day must be between 1 and 28",
       "dayOfMonthRequired": "Day of month is required",
       "dayOfWeekRequired": "Day of week is required",
@@ -200,8 +204,7 @@
       "nameRequired": "Group name is required",
       "scheduleHourInvalid": "Hour must be 0–23",
       "scheduleMinuteInvalid": "Minute must be 0–59",
-      "startDateRequired": "Start date is required",
-      "transactionRequired": "Please select a transaction"
+      "startDateRequired": "Start date is required"
     }
   },
   "backup": {
@@ -457,6 +460,10 @@
       "ulidRequired": "ULID is required"
     }
   },
+  "categoryUpsert": {
+    "inUseByAutoBlocked": "This category is used by {count} automatic item(s). Change or delete them first.",
+    "inUseTypeChangeBlocked": "The type of a category that is already used by transactions, budgets or automatic items cannot be changed."
+  },
   "dataCheck": {
     "empty": "Nothing needs fixing",
     "entity": {
@@ -497,7 +504,7 @@
       "nameEmpty": "Name is empty",
       "nameTooLong": "Name is over 100 characters",
       "scheduleInvalid": "Schedule is out of range, group is turned off",
-      "templateMissing": "Its template transaction no longer exists",
+      "templateMissing": "Its contents are incomplete",
       "uncategorizedIncome": "Uncategorized income, check whether it is really an expense"
     },
     "orphanAsset": "Move to asset",
@@ -511,6 +518,7 @@
     "title": "Data Check",
     "unnamed": "Unnamed"
   },
+  "dataCheckIssue": {},
   "dataMigration": {
     "amounts": "Sample amounts",
     "balances": "Sample balances",

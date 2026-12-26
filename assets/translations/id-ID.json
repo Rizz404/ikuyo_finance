@@ -83,6 +83,9 @@
       "ulidRequired": "ULID wajib diisi"
     }
   },
+  "assetUpsert": {
+    "inUseByAutoBlocked": "Aset ini dipakai oleh {count} item otomatis. Ubah atau hapus item itu terlebih dahulu."
+  },
   "auth": {
     "signIn": {
       "title": "Masuk"
@@ -129,31 +132,31 @@
       "resumeButton": "Lanjutkan",
       "save": "Simpan",
       "scheduleTimeLabel": "Waktu Jadwal",
-      "singleItemModeHint": "Langsung hubungkan transaksi tanpa kelola daftar item",
+      "singleItemModeHint": "Isi satu item di sini, tanpa mengelola daftar item",
       "singleItemModeLabel": "Satu item langsung",
-      "singleItemNameHint": "Kosongkan untuk pakai nama transaksi",
+      "singleItemNameHint": "Kosongkan untuk memakai deskripsi item",
       "startDateLabel": "Tanggal Mulai",
-      "syncWithItemHint": "Isi nama & deskripsi otomatis dari transaksi yang terhubung",
+      "syncWithItemHint": "Isi nama dari deskripsi item",
       "syncWithItemLabel": "Samakan dengan item",
       "upsertError": "Gagal menyimpan grup",
       "upsertSuccess": "Grup berhasil disimpan"
     },
     "itemList": {
-      "emptySubtitle": "Tekan + untuk menambah template transaksi",
+      "emptySubtitle": "Tekan + untuk menambah item",
       "emptyTitle": "Belum ada item",
       "reorderHint": "Tahan dan seret untuk mengurutkan",
       "title": "Item Grup"
     },
     "itemUpsert": {
       "addTitle": "Tambah Item",
-      "createNewTransaction": "Buat transaksi baru",
       "delete": "Hapus",
       "deleteConfirm": "Yakin ingin menghapus item ini?",
       "deleteTitle": "Hapus Item",
       "editTitle": "Edit Item",
+      "incomplete": "Belum lengkap: ketuk untuk mengisi",
       "save": "Simpan",
-      "transactionHint": "Pilih transaksi sebagai template",
-      "transactionLabel": "Template Transaksi",
+      "transactionHint": "Opsional: isi formulir dari sebuah transaksi",
+      "transactionLabel": "Salin dari transaksi",
       "upsertError": "Gagal menyimpan item",
       "upsertSuccess": "Item berhasil disimpan"
     },
@@ -188,6 +191,7 @@
       "singleItem": "Solo"
     },
     "validator": {
+      "amountTooLarge": "Nominal terlalu besar",
       "dayOfMonthInvalid": "Tanggal harus antara 1 dan 28",
       "dayOfMonthRequired": "Tanggal dalam bulan wajib diisi",
       "dayOfWeekRequired": "Hari dalam minggu wajib dipilih",
@@ -200,8 +204,7 @@
       "nameRequired": "Nama grup wajib diisi",
       "scheduleHourInvalid": "Jam harus 0–23",
       "scheduleMinuteInvalid": "Menit harus 0–59",
-      "startDateRequired": "Tanggal mulai wajib diisi",
-      "transactionRequired": "Pilih transaksi terlebih dahulu"
+      "startDateRequired": "Tanggal mulai wajib diisi"
     }
   },
   "backup": {
@@ -457,6 +460,10 @@
       "ulidRequired": "ULID wajib diisi"
     }
   },
+  "categoryUpsert": {
+    "inUseByAutoBlocked": "Kategori ini dipakai oleh {count} item otomatis. Ubah atau hapus item itu terlebih dahulu.",
+    "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi, anggaran, atau item otomatis tidak dapat diubah."
+  },
   "dataCheck": {
     "empty": "Tidak ada data yang perlu diperbaiki",
     "entity": {
@@ -497,7 +504,7 @@
       "nameEmpty": "Nama kosong",
       "nameTooLong": "Nama lebih dari 100 karakter",
       "scheduleInvalid": "Jadwal di luar rentang, grup dinonaktifkan",
-      "templateMissing": "Transaksi templatenya sudah tidak ada",
+      "templateMissing": "Isinya belum lengkap",
       "uncategorizedIncome": "Pemasukan tanpa kategori, periksa apakah sebenarnya pengeluaran"
     },
     "orphanAsset": "Pindahkan ke aset",
@@ -511,6 +518,7 @@
     "title": "Periksa Data",
     "unnamed": "Tanpa nama"
   },
+  "dataCheckIssue": {},
   "dataMigration": {
     "amounts": "Contoh nominal",
     "balances": "Contoh saldo",

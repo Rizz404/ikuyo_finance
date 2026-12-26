@@ -1,5 +1,6 @@
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/utils/local_time.dart';
@@ -165,6 +166,10 @@ class TransactionRepositoryImpl implements TransactionRepository {
     List<CreateTransactionParams> paramsList,
   ) => _createMany(paramsList, rejectKindMismatch: false);
 
+  @override
+  bool transactionExistsSync(String ulid) =>
+      _box.query(Transaction_.ulid.equals(ulid)).countAndClose() > 0;
+
   BulkCreateResult _createMany(
     List<CreateTransactionParams> paramsList, {
     required bool rejectKindMismatch,
@@ -194,10 +199,20 @@ class TransactionRepositoryImpl implements TransactionRepository {
           // * Tanpa tanggal pilihan: tanggal tercatat = saat dibuat (F6)
           final recordedAt = DateTime.now();
           final date = params.transactionDate ?? recordedAt;
+          final recurring = params.recurring;
           final transaction = Transaction(
+            ulid: recurring == null
+                ? null
+                : recurringTransactionId(
+                    recurring.itemUlid,
+                    recurring.scheduledFor,
+                  ),
+            recurringItemUlid: recurring?.itemUlid,
+            scheduledFor: recurring?.scheduledFor,
             amountMinor: params.amountMinor ?? _toMinor(params.amount),
             transactionDate: date,
-            occurredOn: localDay(date),
+            occurredOn:
+                recurring?.scheduledFor.substring(0, 10) ?? localDay(date),
             isAdjustment: false,
             description: params.description,
             imagePath: params.imagePath,

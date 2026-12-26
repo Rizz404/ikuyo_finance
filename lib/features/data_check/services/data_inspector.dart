@@ -64,18 +64,7 @@ class _Inspection {
     transactions.forEach(_transaction);
     budgets.forEach(_budget);
     groups.forEach(_group);
-    for (final i in items) {
-      if (i.template == null) {
-        _add(
-          DataIssueKind.templateMissing,
-          DataEntity.autoItem,
-          i.ulid,
-          i.group.target?.name ?? '',
-          i,
-        );
-      }
-    }
-
+    items.forEach(_item);
     _ids(DataEntity.asset, {for (final e in assets) e.ulid: (e.name, e)});
     _ids(DataEntity.category, {
       for (final e in categories) e.ulid: (e.name, e),
@@ -155,6 +144,31 @@ class _Inspection {
 
     if (label.runes.length > maxDescriptionLength) {
       add(DataIssueKind.descriptionTooLong, label.runes.length);
+    }
+  }
+
+  void _item(AutoTransactionItem i) {
+    final label = i.group.target?.name ?? '';
+    void add(DataIssueKind kind, [Object? value]) =>
+        _add(kind, DataEntity.autoItem, i.ulid, label, i, value);
+
+    if (!i.isComplete) return add(DataIssueKind.templateMissing);
+    _amount(
+      DataEntity.autoItem,
+      i.ulid,
+      label,
+      i,
+      i.amountMinor,
+      mustBePositive: true,
+    );
+    final category = i.category.target;
+    if (category?.deletedAt != null) add(DataIssueKind.missingCategory);
+    if (category != null && category.type != i.type) {
+      add(DataIssueKind.kindMismatch, category.name);
+    }
+    final length = i.description?.runes.length ?? 0;
+    if (length > maxDescriptionLength) {
+      add(DataIssueKind.descriptionTooLong, length);
     }
   }
 

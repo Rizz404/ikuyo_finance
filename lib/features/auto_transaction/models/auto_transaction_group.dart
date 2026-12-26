@@ -67,6 +67,10 @@ class AutoTransactionGroup {
   @Property(type: PropertyType.date)
   DateTime? nextExecutedAt;
 
+  /// [nextExecutedAt] sebagai tanggal dan jam lokal (`YYYY-MM-DDTHH:MM`), tetap
+  /// benar setelah zona waktu berubah
+  String? nextScheduledFor;
+
   @Property(type: PropertyType.date)
   DateTime? lastExecutedAt;
 
@@ -118,6 +122,7 @@ class AutoTransactionGroup {
     this.deletedAt,
     this.effectiveFrom,
     this.missedPending,
+    this.nextScheduledFor,
   }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();

@@ -46,6 +46,8 @@ import '../../support/fake_app_file_storage.dart';
 import '../../support/objectbox_test_store.dart';
 import '../../support/test_logger.dart';
 import '../../support/money.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_item_template.dart';
+import '../../support/item_template.dart';
 
 class _FakeNotif extends Fake implements AutoTransactionNotificationService {
   @override
@@ -77,7 +79,12 @@ void main() {
     transactions = TransactionRepositoryImpl(store.storage);
     budgets = BudgetRepositoryImpl(store.storage);
     autos = AutoTransactionRepositoryImpl(store.storage);
-    asset = Asset(name: 'Cash', type: AssetType.cash.index, openingBalanceMinor: 1000, currency: 'idr');
+    asset = Asset(
+      name: 'Cash',
+      type: AssetType.cash.index,
+      openingBalanceMinor: 1000,
+      currency: 'idr',
+    );
     food = Category(name: 'Food', type: CategoryType.expense.index);
     store.storage.box<Asset>().put(asset);
     store.storage.box<Category>().put(food);
@@ -128,7 +135,8 @@ void main() {
     final a = Asset(
       name: 'Lama',
       type: AssetType.cash.index,
-      openingBalanceMinor: 5, currency: 'idr',
+      openingBalanceMinor: 5,
+      currency: 'idr',
       deletedAt: DateTime.now(),
     );
     store.storage.box<Asset>().put(a);
@@ -250,7 +258,12 @@ void main() {
     test(
       'hapus memberi penanda; tidak muncul, tidak bisa diambil atau diubah',
       () async {
-        final old = Asset(name: 'Bank', type: AssetType.bank.index, openingBalanceMinor: 7, currency: 'idr');
+        final old = Asset(
+          name: 'Bank',
+          type: AssetType.bank.index,
+          openingBalanceMinor: 7,
+          currency: 'idr',
+        );
         store.storage.box<Asset>().put(old);
         await assets.deleteAsset(ulid: old.ulid).run();
 
@@ -490,7 +503,7 @@ void main() {
                 .createItem(
                   CreateAutoItemParams(
                     groupUlid: group.ulid,
-                    transactionUlid: template.ulid,
+                    template: templateOf(template),
                     sortOrder: 0,
                   ),
                 )
@@ -498,11 +511,21 @@ void main() {
             .getOrElse((f) => throw Exception(f.message))
             .data!;
 
+    // * Jadwal hari ini, satu menit lalu, dan sudah berlaku sebelumnya
     void makeDue(AutoTransactionGroup group) {
-      final stored = get<AutoTransactionGroup>(group.id);
-      stored.nextExecutedAt = DateTime.now().subtract(
-        const Duration(minutes: 1),
-      );
+      final at = DateTime.now().subtract(const Duration(minutes: 1));
+      final stored = get<AutoTransactionGroup>(group.id)
+        ..scheduleHour = at.hour
+        ..scheduleMinute = at.minute
+        ..nextExecutedAt = DateTime(
+          at.year,
+          at.month,
+          at.day,
+          at.hour,
+          at.minute,
+        )
+        ..nextScheduledFor = null
+        ..effectiveFrom = null;
       store.storage.box<AutoTransactionGroup>().put(stored);
     }
 
@@ -565,7 +588,7 @@ void main() {
             .createItem(
               CreateAutoItemParams(
                 groupUlid: ulid,
-                transactionUlid: (await addTx()).ulid,
+                template: templateOf(await addTx()),
                 sortOrder: 0,
               ),
             )
@@ -673,7 +696,7 @@ void main() {
       },
     );
 
-    test('template terhapus diperlakukan sebagai tidak ada', () async {
+    test('menghapus transaksi asal tidak memengaruhi item', () async {
       final group = await addGroup();
       final template = await addTx();
       final item = await addItem(group, template);
@@ -682,39 +705,45 @@ void main() {
 
       await runScheduler();
 
-      expect(get<AutoTransactionItem>(item.id).template, isNull);
-      expect(store.storage.box<Transaction>().count(), 1);
-      expect(balanceOf(store.storage, asset), 1000);
-      final another = await addTx(description: 'x');
-      await transactions.deleteTransaction(ulid: another.ulid).run();
-      expect(
-        (await autos
-                .createItem(
-                  CreateAutoItemParams(
-                    groupUlid: group.ulid,
-                    transactionUlid: another.ulid,
-                    sortOrder: 1,
-                  ),
-                )
-                .run())
-            .isLeft(),
-        isTrue,
+      expect(get<AutoTransactionItem>(item.id).isComplete, isTrue);
+      expect(store.storage.box<Transaction>().count(), 2);
+      final gone = AutoItemTemplate(
+        assetUlid: deletedAsset().ulid,
+        type: CategoryType.expense,
+        amountMinor: 10,
       );
-      expect(
-        (await autos
-                .updateItem(
-                  UpdateAutoItemParams(
-                    ulid: item.ulid,
-                    transactionUlid: another.ulid,
-                  ),
-                )
-                .run())
-            .isLeft(),
-        isTrue,
+      final noCategory = AutoItemTemplate(
+        assetUlid: asset.ulid,
+        categoryUlid: deletedCategory('Gone').ulid,
+        type: CategoryType.expense,
+        amountMinor: 10,
       );
+      for (final template in [gone, noCategory]) {
+        expect(
+          (await autos
+                  .createItem(
+                    CreateAutoItemParams(
+                      groupUlid: group.ulid,
+                      template: template,
+                      sortOrder: 1,
+                    ),
+                  )
+                  .run())
+              .isLeft(),
+          isTrue,
+        );
+        expect(
+          (await autos
+                  .updateItem(
+                    UpdateAutoItemParams(ulid: item.ulid, template: template),
+                  )
+                  .run())
+              .isLeft(),
+          isTrue,
+        );
+      }
     });
   });
-
   group('backup, ekspor, pemeriksa, dan hitungan', () {
     Future<void> deleteOneOfEach() async {
       await deletedTx();
@@ -737,34 +766,36 @@ void main() {
 
     // * 3.0.0 membawa baris terhapus beserta penandanya, supaya tidak hidup
     // * lagi saat diimpor
-    test('backup menandai data terhapus dan ringkasan tidak menghitungnya',
-        () async {
-      await deleteOneOfEach();
-      final backup = BackupRepositoryImpl(store.storage);
+    test(
+      'backup menandai data terhapus dan ringkasan tidak menghitungnya',
+      () async {
+        await deleteOneOfEach();
+        final backup = BackupRepositoryImpl(store.storage);
 
-      final data = (await backup.exportData().run())
-          .getOrElse((f) => throw Exception(f.message))
-          .data!;
-      final summary = (await backup.getDataSummary().run())
-          .getOrElse((f) => throw Exception(f.message))
-          .data!;
+        final data = (await backup.exportData().run())
+            .getOrElse((f) => throw Exception(f.message))
+            .data!;
+        final summary = (await backup.getDataSummary().run())
+            .getOrElse((f) => throw Exception(f.message))
+            .data!;
 
-      expect({for (final t in BackupV3.tables) t: data.count(t)}, summary);
-      expect(data.totalItems, 2);
-      expect(
-        data.data['assets']!.where((a) => a['deletedAt'] != null),
-        isNotEmpty,
-      );
-      expect(summary, {
-        'categories': 1,
-        'assets': 1,
-        'transactions': 0,
-        'budgets': 0,
-        'autoGroups': 0,
-        'autoItems': 0,
-        'autoLogs': 0,
-      });
-    });
+        expect({for (final t in BackupV3.tables) t: data.count(t)}, summary);
+        expect(data.totalItems, 2);
+        expect(
+          data.data['assets']!.where((a) => a['deletedAt'] != null),
+          isNotEmpty,
+        );
+        expect(summary, {
+          'categories': 1,
+          'assets': 1,
+          'transactions': 0,
+          'budgets': 0,
+          'autoGroups': 0,
+          'autoItems': 0,
+          'autoLogs': 0,
+        });
+      },
+    );
 
     test('template terhapus tetap terhapus setelah diimpor', () async {
       final group = AutoTransactionGroup(
@@ -788,7 +819,8 @@ void main() {
 
       expect(restored.isRight(), isTrue);
       final item = store.storage.box<AutoTransactionItem>().getAll().single;
-      expect(item.template, isNull);
+      expect(item.legacyTemplate, isNull);
+      expect(item.isComplete, isFalse);
     });
 
     test('filter dan file Excel tidak memuat data terhapus', () async {

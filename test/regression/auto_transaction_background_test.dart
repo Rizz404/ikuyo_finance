@@ -92,13 +92,15 @@ void main() {
       name: 'G',
       frequency: AutoScheduleFrequency.daily.index,
       startDate: DateTime(2020),
+      scheduleHour: 0,
       nextExecutedAt: DateTime(now.year, now.month, now.day),
     );
     ui.box<AutoTransactionGroup>().put(g);
     ui.box<AutoTransactionItem>().put(
       AutoTransactionItem()
         ..group.target = g
-        ..transaction.target = template,
+        ..transaction.target = template
+        ..copyTemplate(template),
     );
   }
 

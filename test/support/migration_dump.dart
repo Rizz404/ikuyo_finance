@@ -109,6 +109,7 @@ Dump dumpStore(Store store) => {
         'nextExecutedAt': _t(g.nextExecutedAt),
         'lastExecutedAt': _t(g.lastExecutedAt),
         'effectiveFrom': g.effectiveFrom,
+        'nextScheduledFor': g.nextScheduledFor,
         'missedPending': g.missedPending,
         'createdAt': _t(g.createdAt),
         'updatedAt': _t(g.updatedAt),

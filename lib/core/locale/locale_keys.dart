@@ -913,8 +913,6 @@ abstract class LocaleKeys {
       'autoTransaction.validator.intervalDaysInvalid';
   static const autoTransactionValidatorStartDateRequired =
       'autoTransaction.validator.startDateRequired';
-  static const autoTransactionValidatorTransactionRequired =
-      'autoTransaction.validator.transactionRequired';
   static const autoTransactionValidatorNameMaxLength =
       'autoTransaction.validator.nameMaxLength';
   static const autoTransactionValidatorDescriptionMaxLength =
@@ -1046,8 +1044,6 @@ abstract class LocaleKeys {
       'autoTransaction.itemUpsert.upsertSuccess';
   static const autoTransactionItemUpsertUpsertError =
       'autoTransaction.itemUpsert.upsertError';
-  static const autoTransactionItemUpsertCreateNewTransaction =
-      'autoTransaction.itemUpsert.createNewTransaction';
 
   // * AutoTransaction — Log
   static const autoTransactionLogTitle = 'autoTransaction.log.title';
@@ -1154,11 +1150,16 @@ abstract class LocaleKeys {
   static const dataMigrationFailedTitle = 'dataMigration.failedTitle';
   static const dataMigrationUnchanged = 'dataMigration.unchanged';
   static const dataMigrationFailureBusy = 'dataMigration.failureBusy';
-  static const dataMigrationFailureCurrencyNotChosen = 'dataMigration.failureCurrencyNotChosen';
-  static const dataMigrationFailureRoundingDeclined = 'dataMigration.failureRoundingDeclined';
-  static const dataMigrationFailureIdCollision = 'dataMigration.failureIdCollision';
-  static const dataMigrationFailureAmountNotConvertible = 'dataMigration.failureAmountNotConvertible';
-  static const dataMigrationFailureVerificationFailed = 'dataMigration.failureVerificationFailed';
+  static const dataMigrationFailureCurrencyNotChosen =
+      'dataMigration.failureCurrencyNotChosen';
+  static const dataMigrationFailureRoundingDeclined =
+      'dataMigration.failureRoundingDeclined';
+  static const dataMigrationFailureIdCollision =
+      'dataMigration.failureIdCollision';
+  static const dataMigrationFailureAmountNotConvertible =
+      'dataMigration.failureAmountNotConvertible';
+  static const dataMigrationFailureVerificationFailed =
+      'dataMigration.failureVerificationFailed';
   static const dataMigrationFailureUnknown = 'dataMigration.failureUnknown';
   static const dataMigrationRetry = 'dataMigration.retry';
   static const dataMigrationShareCopy = 'dataMigration.shareCopy';
@@ -1169,7 +1170,8 @@ abstract class LocaleKeys {
   static const dataMigrationReportCopy = 'dataMigration.reportCopy';
   static const dataMigrationOpen = 'dataMigration.open';
   static const dataMigrationUnencryptedTitle = 'dataMigration.unencryptedTitle';
-  static const dataMigrationUnencryptedWarning = 'dataMigration.unencryptedWarning';
+  static const dataMigrationUnencryptedWarning =
+      'dataMigration.unencryptedWarning';
   static const dataMigrationShare = 'dataMigration.share';
   static const dataMigrationShareFailed = 'dataMigration.shareFailed';
   static const dataMigrationCopiesTitle = 'dataMigration.copiesTitle';
@@ -1204,7 +1206,16 @@ abstract class LocaleKeys {
   static const dataMigrationRestoreWarning = 'dataMigration.restoreWarning';
   static const dataMigrationRestoring = 'dataMigration.restoring';
   static const dataMigrationRestoreBusy = 'dataMigration.restoreBusy';
-  static const dataMigrationRestoreUnreadable = 'dataMigration.restoreUnreadable';
+  static const dataMigrationRestoreUnreadable =
+      'dataMigration.restoreUnreadable';
   static const dataMigrationCopyBeforeUpdate = 'dataMigration.copyBeforeUpdate';
-  static const dataMigrationCopyBeforeRestore = 'dataMigration.copyBeforeRestore';
+  static const dataMigrationCopyBeforeRestore =
+      'dataMigration.copyBeforeRestore';
+  static const assetUpsertInUseByAutoBlocked = 'assetUpsert.inUseByAutoBlocked';
+  static const categoryUpsertInUseByAutoBlocked =
+      'categoryUpsert.inUseByAutoBlocked';
+  static const autoTransactionItemUpsertIncomplete =
+      'autoTransaction.itemUpsert.incomplete';
+  static const autoTransactionValidatorAmountTooLarge =
+      'autoTransaction.validator.amountTooLarge';
 }

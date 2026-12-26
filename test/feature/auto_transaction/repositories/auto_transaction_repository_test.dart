@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_frequency.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
@@ -12,6 +13,10 @@ import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 
 import '../../../support/objectbox_test_store.dart';
 import '../../../support/test_logger.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_item_template.dart';
+import 'package:ikuyo_finance/features/category/models/category.dart'
+    show CategoryType;
+import '../../../support/item_template.dart';
 
 void main() {
   late ObjectBoxTestStore testStore;
@@ -29,7 +34,10 @@ void main() {
   /// Puts a bare-bones [Transaction] directly into the store so it can be
   /// used as the template referenced by an [AutoTransactionItem].
   Transaction createTransactionFixture({double amount = 10000}) {
-    final transaction = Transaction(amountMinor: amount.round());
+    final asset = Asset(name: 'Dompet', type: 0);
+    testStore.storage.box<Asset>().put(asset);
+    final transaction = Transaction(amountMinor: amount.round())
+      ..asset.target = asset;
     testStore.storage.box<Transaction>().put(transaction);
     return transaction;
   }
@@ -89,22 +97,25 @@ void main() {
       expect(group.isPaused, isFalse);
     });
 
-    test('allows up to 10 active groups sharing the same schedule time', () async {
-      for (var i = 0; i < 10; i++) {
-        final result = await repository
-            .createGroup(
-              CreateAutoGroupParams(
-                name: 'Group $i',
-                frequency: AutoScheduleFrequency.daily,
-                scheduleHour: 7,
-                scheduleMinute: 30,
-                startDate: DateTime.now(),
-              ),
-            )
-            .run();
-        expect(result.isRight(), isTrue, reason: 'group $i should succeed');
-      }
-    });
+    test(
+      'allows up to 10 active groups sharing the same schedule time',
+      () async {
+        for (var i = 0; i < 10; i++) {
+          final result = await repository
+              .createGroup(
+                CreateAutoGroupParams(
+                  name: 'Group $i',
+                  frequency: AutoScheduleFrequency.daily,
+                  scheduleHour: 7,
+                  scheduleMinute: 30,
+                  startDate: DateTime.now(),
+                ),
+              )
+              .run();
+          expect(result.isRight(), isTrue, reason: 'group $i should succeed');
+        }
+      },
+    );
 
     test('rejects the 11th group sharing the same schedule time', () async {
       for (var i = 0; i < 10; i++) {
@@ -166,7 +177,11 @@ void main() {
 
       final result = await repository
           .updateGroup(
-            UpdateAutoGroupParams(ulid: group.ulid, scheduleHour: 20, scheduleMinute: 30),
+            UpdateAutoGroupParams(
+              ulid: group.ulid,
+              scheduleHour: 20,
+              scheduleMinute: 30,
+            ),
           )
           .run();
 
@@ -176,17 +191,22 @@ void main() {
       expect(updated.nextExecutedAt, isNot(originalNext));
     });
 
-    test('does not recalculate nextExecutedAt when the schedule is untouched', () async {
-      final group = await createGroupFixture();
-      final originalNext = group.nextExecutedAt;
+    test(
+      'does not recalculate nextExecutedAt when the schedule is untouched',
+      () async {
+        final group = await createGroupFixture();
+        final originalNext = group.nextExecutedAt;
 
-      final result = await repository
-          .updateGroup(UpdateAutoGroupParams(ulid: group.ulid, name: 'Renamed only'))
-          .run();
+        final result = await repository
+            .updateGroup(
+              UpdateAutoGroupParams(ulid: group.ulid, name: 'Renamed only'),
+            )
+            .run();
 
-      final updated = result.getOrElse((_) => throw Exception()).data!;
-      expect(updated.nextExecutedAt, originalNext);
-    });
+        final updated = result.getOrElse((_) => throw Exception()).data!;
+        expect(updated.nextExecutedAt, originalNext);
+      },
+    );
 
     test('fails for an unknown ulid', () async {
       final result = await repository
@@ -196,34 +216,41 @@ void main() {
       expect(result.isLeft(), isTrue);
     });
 
-    test('rejects a schedule-time change that would exceed the 10-group cap', () async {
-      for (var i = 0; i < 10; i++) {
-        await repository
-            .createGroup(
-              CreateAutoGroupParams(
-                name: 'Group $i',
-                frequency: AutoScheduleFrequency.daily,
+    test(
+      'rejects a schedule-time change that would exceed the 10-group cap',
+      () async {
+        for (var i = 0; i < 10; i++) {
+          await repository
+              .createGroup(
+                CreateAutoGroupParams(
+                  name: 'Group $i',
+                  frequency: AutoScheduleFrequency.daily,
+                  scheduleHour: 6,
+                  scheduleMinute: 0,
+                  startDate: DateTime.now(),
+                ),
+              )
+              .run();
+        }
+        final other = await createGroupFixture(
+          name: 'Other time',
+          scheduleHour: 12,
+          scheduleMinute: 0,
+        );
+
+        final result = await repository
+            .updateGroup(
+              UpdateAutoGroupParams(
+                ulid: other.ulid,
                 scheduleHour: 6,
                 scheduleMinute: 0,
-                startDate: DateTime.now(),
               ),
             )
             .run();
-      }
-      final other = await createGroupFixture(
-        name: 'Other time',
-        scheduleHour: 12,
-        scheduleMinute: 0,
-      );
 
-      final result = await repository
-          .updateGroup(
-            UpdateAutoGroupParams(ulid: other.ulid, scheduleHour: 6, scheduleMinute: 0),
-          )
-          .run();
-
-      expect(result.isLeft(), isTrue);
-    });
+        expect(result.isLeft(), isTrue);
+      },
+    );
   });
 
   group('deleteGroup', () {
@@ -234,12 +261,15 @@ void main() {
           .createItem(
             CreateAutoItemParams(
               groupUlid: group.ulid,
-              transactionUlid: transaction.ulid,
+              template: templateOf(transaction),
               sortOrder: 0,
             ),
           )
           .run();
-      final log = AutoTransactionLog(scheduledAt: DateTime.now(), executedAt: DateTime.now());
+      final log = AutoTransactionLog(
+        scheduledAt: DateTime.now(),
+        executedAt: DateTime.now(),
+      );
       log.group.target = group;
       await repository.saveExecutionLog(log).run();
 
@@ -249,7 +279,8 @@ void main() {
       final getResult = await repository.getGroupByUlid(ulid: group.ulid).run();
       expect(getResult.isLeft(), isTrue);
       expect(
-        (await repository.getItemsByGroup(groupUlid: group.ulid).run()).isLeft(),
+        (await repository.getItemsByGroup(groupUlid: group.ulid).run())
+            .isLeft(),
         isTrue,
       );
     });
@@ -308,26 +339,31 @@ void main() {
   });
 
   group('createItem', () {
-    test('creates an item linked to the group and transaction template', () async {
-      final group = await createGroupFixture();
-      final transaction = createTransactionFixture();
+    test(
+      'creates an item linked to the group and transaction template',
+      () async {
+        final group = await createGroupFixture();
+        final transaction = createTransactionFixture();
 
-      final result = await repository
-          .createItem(
-            CreateAutoItemParams(
-              groupUlid: group.ulid,
-              transactionUlid: transaction.ulid,
-              sortOrder: 0,
-            ),
-          )
-          .run();
+        final result = await repository
+            .createItem(
+              CreateAutoItemParams(
+                groupUlid: group.ulid,
+                template: templateOf(transaction),
+                sortOrder: 0,
+              ),
+            )
+            .run();
 
-      expect(result.isRight(), isTrue);
-      final item = result.getOrElse((_) => throw Exception()).data!;
-      expect(item.group.target?.ulid, group.ulid);
-      expect(item.transaction.target?.ulid, transaction.ulid);
-      expect(item.isActive, isTrue);
-    });
+        expect(result.isRight(), isTrue);
+        final item = result.getOrElse((_) => throw Exception()).data!;
+        expect(item.group.target?.ulid, group.ulid);
+        expect(item.asset.targetId, transaction.asset.targetId);
+        expect(item.amountMinor, transaction.amountMinor);
+        expect(item.transaction.targetId, 0);
+        expect(item.isActive, isTrue);
+      },
+    );
 
     test('fails when the group does not exist', () async {
       final transaction = createTransactionFixture();
@@ -336,7 +372,7 @@ void main() {
           .createItem(
             CreateAutoItemParams(
               groupUlid: 'unknown',
-              transactionUlid: transaction.ulid,
+              template: templateOf(transaction),
               sortOrder: 0,
             ),
           )
@@ -352,7 +388,11 @@ void main() {
           .createItem(
             CreateAutoItemParams(
               groupUlid: group.ulid,
-              transactionUlid: 'unknown',
+              template: const AutoItemTemplate(
+                assetUlid: 'unknown',
+                type: CategoryType.expense,
+                amountMinor: 1,
+              ),
               sortOrder: 0,
             ),
           )
@@ -370,7 +410,7 @@ void main() {
             .createItem(
               CreateAutoItemParams(
                 groupUlid: group.ulid,
-                transactionUlid: transaction.ulid,
+                template: templateOf(transaction),
                 sortOrder: i,
               ),
             )
@@ -388,7 +428,7 @@ void main() {
             .createItem(
               CreateAutoItemParams(
                 groupUlid: group.ulid,
-                transactionUlid: transaction.ulid,
+                template: templateOf(transaction),
                 sortOrder: i,
               ),
             )
@@ -399,7 +439,7 @@ void main() {
           .createItem(
             CreateAutoItemParams(
               groupUlid: group.ulid,
-              transactionUlid: transaction.ulid,
+              template: templateOf(transaction),
               sortOrder: 20,
             ),
           )
@@ -413,20 +453,27 @@ void main() {
     test('updates sortOrder and isActive', () async {
       final group = await createGroupFixture();
       final transaction = createTransactionFixture();
-      final item = (await repository
-              .createItem(
-                CreateAutoItemParams(
-                  groupUlid: group.ulid,
-                  transactionUlid: transaction.ulid,
-                  sortOrder: 0,
-                ),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final item =
+          (await repository
+                  .createItem(
+                    CreateAutoItemParams(
+                      groupUlid: group.ulid,
+                      template: templateOf(transaction),
+                      sortOrder: 0,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository
-          .updateItem(UpdateAutoItemParams(ulid: item.ulid, sortOrder: 5, isActive: false))
+          .updateItem(
+            UpdateAutoItemParams(
+              ulid: item.ulid,
+              sortOrder: 5,
+              isActive: false,
+            ),
+          )
           .run();
 
       final updated = result.getOrElse((_) => throw Exception()).data!;
@@ -447,24 +494,26 @@ void main() {
     test('removes the item', () async {
       final group = await createGroupFixture();
       final transaction = createTransactionFixture();
-      final item = (await repository
-              .createItem(
-                CreateAutoItemParams(
-                  groupUlid: group.ulid,
-                  transactionUlid: transaction.ulid,
-                  sortOrder: 0,
-                ),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final item =
+          (await repository
+                  .createItem(
+                    CreateAutoItemParams(
+                      groupUlid: group.ulid,
+                      template: templateOf(transaction),
+                      sortOrder: 0,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository.deleteItem(ulid: item.ulid).run();
 
       expect(result.isRight(), isTrue);
-      final items = (await repository.getItemsByGroup(groupUlid: group.ulid).run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final items =
+          (await repository.getItemsByGroup(groupUlid: group.ulid).run())
+              .getOrElse((_) => throw Exception())
+              .data!;
       expect(items, isEmpty);
     });
 
@@ -484,21 +533,25 @@ void main() {
             .createItem(
               CreateAutoItemParams(
                 groupUlid: group.ulid,
-                transactionUlid: transaction.ulid,
+                template: templateOf(transaction),
                 sortOrder: order,
               ),
             )
             .run();
       }
 
-      final result = await repository.getItemsByGroup(groupUlid: group.ulid).run();
+      final result = await repository
+          .getItemsByGroup(groupUlid: group.ulid)
+          .run();
 
       final items = result.getOrElse((_) => throw Exception()).data!;
       expect(items.map((i) => i.sortOrder), [0, 1, 2]);
     });
 
     test('fails when the group does not exist', () async {
-      final result = await repository.getItemsByGroup(groupUlid: 'unknown').run();
+      final result = await repository
+          .getItemsByGroup(groupUlid: 'unknown')
+          .run();
 
       expect(result.isLeft(), isTrue);
     });
@@ -510,17 +563,18 @@ void main() {
       final transaction = createTransactionFixture();
       final items = <String>[];
       for (var i = 0; i < 3; i++) {
-        final item = (await repository
-                .createItem(
-                  CreateAutoItemParams(
-                    groupUlid: group.ulid,
-                    transactionUlid: transaction.ulid,
-                    sortOrder: i,
-                  ),
-                )
-                .run())
-            .getOrElse((_) => throw Exception())
-            .data!;
+        final item =
+            (await repository
+                    .createItem(
+                      CreateAutoItemParams(
+                        groupUlid: group.ulid,
+                        template: templateOf(transaction),
+                        sortOrder: i,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
         items.add(item.ulid);
       }
       final reversedOrder = items.reversed.toList();
@@ -530,9 +584,10 @@ void main() {
           .run();
 
       expect(result.isRight(), isTrue);
-      final persisted = (await repository.getItemsByGroup(groupUlid: group.ulid).run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final persisted =
+          (await repository.getItemsByGroup(groupUlid: group.ulid).run())
+              .getOrElse((_) => throw Exception())
+              .data!;
       expect(persisted.map((i) => i.ulid), reversedOrder);
     });
 
@@ -550,12 +605,15 @@ void main() {
       final group = await createGroupFixture();
       final resumeAt = DateTime.now().add(const Duration(days: 3));
 
-      final result = await repository.pauseGroup(ulid: group.ulid, resumeAt: resumeAt).run();
+      final result = await repository
+          .pauseGroup(ulid: group.ulid, resumeAt: resumeAt)
+          .run();
 
       expect(result.isRight(), isTrue);
-      final refreshed = (await repository.getGroupByUlid(ulid: group.ulid).run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final refreshed =
+          (await repository.getGroupByUlid(ulid: group.ulid).run())
+              .getOrElse((_) => throw Exception())
+              .data!;
       expect(refreshed.isPaused, isTrue);
       // * ObjectBox stores DateTime with millisecond precision, so compare
       // * truncated to milliseconds rather than exact (microsecond) equality.
@@ -566,18 +624,22 @@ void main() {
       expect(refreshed.isCurrentlyPaused(), isTrue);
     });
 
-    test('pauseGroup without a resume date pauses manually (pauseEndAt null)', () async {
-      final group = await createGroupFixture();
+    test(
+      'pauseGroup without a resume date pauses manually (pauseEndAt null)',
+      () async {
+        final group = await createGroupFixture();
 
-      await repository.pauseGroup(ulid: group.ulid).run();
+        await repository.pauseGroup(ulid: group.ulid).run();
 
-      final refreshed = (await repository.getGroupByUlid(ulid: group.ulid).run())
-          .getOrElse((_) => throw Exception())
-          .data!;
-      expect(refreshed.isPaused, isTrue);
-      expect(refreshed.pauseEndAt, isNull);
-      expect(refreshed.isCurrentlyPaused(), isTrue);
-    });
+        final refreshed =
+            (await repository.getGroupByUlid(ulid: group.ulid).run())
+                .getOrElse((_) => throw Exception())
+                .data!;
+        expect(refreshed.isPaused, isTrue);
+        expect(refreshed.pauseEndAt, isNull);
+        expect(refreshed.isCurrentlyPaused(), isTrue);
+      },
+    );
 
     test('resumeGroup clears pause fields', () async {
       final group = await createGroupFixture();
@@ -591,9 +653,10 @@ void main() {
       final result = await repository.resumeGroup(ulid: group.ulid).run();
 
       expect(result.isRight(), isTrue);
-      final refreshed = (await repository.getGroupByUlid(ulid: group.ulid).run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final refreshed =
+          (await repository.getGroupByUlid(ulid: group.ulid).run())
+              .getOrElse((_) => throw Exception())
+              .data!;
       expect(refreshed.isPaused, isFalse);
       expect(refreshed.pauseStartAt, isNull);
       expect(refreshed.pauseEndAt, isNull);
@@ -616,14 +679,18 @@ void main() {
     test('deactivates and reactivates a group', () async {
       final group = await createGroupFixture();
 
-      final offResult = await repository.toggleGroup(ulid: group.ulid, isActive: false).run();
+      final offResult = await repository
+          .toggleGroup(ulid: group.ulid, isActive: false)
+          .run();
       expect(offResult.isRight(), isTrue);
       var refreshed = (await repository.getGroupByUlid(ulid: group.ulid).run())
           .getOrElse((_) => throw Exception())
           .data!;
       expect(refreshed.isActive, isFalse);
 
-      final onResult = await repository.toggleGroup(ulid: group.ulid, isActive: true).run();
+      final onResult = await repository
+          .toggleGroup(ulid: group.ulid, isActive: true)
+          .run();
       expect(onResult.isRight(), isTrue);
       refreshed = (await repository.getGroupByUlid(ulid: group.ulid).run())
           .getOrElse((_) => throw Exception())
@@ -632,47 +699,57 @@ void main() {
     });
 
     test('fails for an unknown ulid', () async {
-      final result = await repository.toggleGroup(ulid: 'unknown', isActive: false).run();
+      final result = await repository
+          .toggleGroup(ulid: 'unknown', isActive: false)
+          .run();
 
       expect(result.isLeft(), isTrue);
     });
   });
 
   group('getPendingGroups', () {
-    test('includes an active group whose nextExecutedAt is exactly now (boundary)', () async {
-      final group = await createGroupFixture();
-      final now = DateTime.now();
-      await repository
-          .updateGroupAfterExecution(
-            ulid: group.ulid,
-            nextExecutedAt: now,
-            lastExecutedAt: now,
-            isActive: true,
-          )
-          .run();
+    test(
+      'includes an active group whose nextExecutedAt is exactly now (boundary)',
+      () async {
+        final group = await createGroupFixture();
+        final now = DateTime.now();
+        await repository
+            .updateGroupAfterExecution(
+              ulid: group.ulid,
+              nextExecutedAt: now,
+              lastExecutedAt: now,
+              isActive: true,
+            )
+            .run();
 
-      final result = await repository.getPendingGroups().run();
+        final result = await repository.getPendingGroups().run();
 
-      final pending = result.getOrElse((_) => throw Exception()).data!;
-      expect(pending.any((g) => g.ulid == group.ulid), isTrue);
-    });
+        final pending = result.getOrElse((_) => throw Exception()).data!;
+        expect(pending.any((g) => g.ulid == group.ulid), isTrue);
+      },
+    );
 
-    test('includes an active group whose nextExecutedAt is in the past', () async {
-      final group = await createGroupFixture();
-      await repository
-          .updateGroupAfterExecution(
-            ulid: group.ulid,
-            nextExecutedAt: DateTime.now().subtract(const Duration(minutes: 5)),
-            lastExecutedAt: DateTime.now(),
-            isActive: true,
-          )
-          .run();
+    test(
+      'includes an active group whose nextExecutedAt is in the past',
+      () async {
+        final group = await createGroupFixture();
+        await repository
+            .updateGroupAfterExecution(
+              ulid: group.ulid,
+              nextExecutedAt: DateTime.now().subtract(
+                const Duration(minutes: 5),
+              ),
+              lastExecutedAt: DateTime.now(),
+              isActive: true,
+            )
+            .run();
 
-      final result = await repository.getPendingGroups().run();
+        final result = await repository.getPendingGroups().run();
 
-      final pending = result.getOrElse((_) => throw Exception()).data!;
-      expect(pending.any((g) => g.ulid == group.ulid), isTrue);
-    });
+        final pending = result.getOrElse((_) => throw Exception()).data!;
+        expect(pending.any((g) => g.ulid == group.ulid), isTrue);
+      },
+    );
 
     test('excludes a group whose nextExecutedAt is in the future', () async {
       final group = await createGroupFixture();
@@ -725,9 +802,10 @@ void main() {
           .run();
 
       expect(result.isRight(), isTrue);
-      final refreshed = (await repository.getGroupByUlid(ulid: group.ulid).run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final refreshed =
+          (await repository.getGroupByUlid(ulid: group.ulid).run())
+              .getOrElse((_) => throw Exception())
+              .data!;
       // * ObjectBox stores DateTime with millisecond precision, so compare
       // * truncated to milliseconds rather than exact (microsecond) equality.
       expect(
@@ -773,7 +851,9 @@ void main() {
       await repository.saveExecutionLog(olderLog).run();
       await repository.saveExecutionLog(newerLog).run();
 
-      final result = await repository.getLogsByGroup(groupUlid: group.ulid).run();
+      final result = await repository
+          .getLogsByGroup(groupUlid: group.ulid)
+          .run();
 
       final logs = result.getOrElse((_) => throw Exception()).data!;
       expect(logs, hasLength(2));
@@ -784,23 +864,28 @@ void main() {
     });
 
     test('getLogsByGroup fails when the group does not exist', () async {
-      final result = await repository.getLogsByGroup(groupUlid: 'unknown').run();
+      final result = await repository
+          .getLogsByGroup(groupUlid: 'unknown')
+          .run();
 
       expect(result.isLeft(), isTrue);
     });
 
     test('deleteLog removes the log', () async {
       final group = await createGroupFixture();
-      final log = AutoTransactionLog(scheduledAt: DateTime.now(), executedAt: DateTime.now())
-        ..group.target = group;
+      final log = AutoTransactionLog(
+        scheduledAt: DateTime.now(),
+        executedAt: DateTime.now(),
+      )..group.target = group;
       await repository.saveExecutionLog(log).run();
 
       final result = await repository.deleteLog(ulid: log.ulid).run();
 
       expect(result.isRight(), isTrue);
-      final logs = (await repository.getLogsByGroup(groupUlid: group.ulid).run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final logs =
+          (await repository.getLogsByGroup(groupUlid: group.ulid).run())
+              .getOrElse((_) => throw Exception())
+              .data!;
       expect(logs, isEmpty);
     });
 

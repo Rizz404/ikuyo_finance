@@ -8,6 +8,7 @@ import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/category/models/create_category_params.dart';
 import 'package:ikuyo_finance/features/category/models/get_categories_params.dart';
@@ -248,6 +249,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
         if (params.type != null &&
             params.type!.index != category.type &&
             (_countTransactionsUsing(category.id) > 0 ||
+                _countAutoItemsUsing(category.id) > 0 ||
                 params.type == CategoryType.income &&
                     _countBudgetsUsing(category.id) > 0)) {
           throw Exception(LocaleKeys.categoryUpsertInUseTypeChangeBlocked.tr());
@@ -376,6 +378,15 @@ class CategoryRepositoryImpl implements CategoryRepository {
           );
         }
 
+        final itemCount = _countAutoItemsUsing(category.id);
+        if (itemCount > 0) {
+          throw Exception(
+            LocaleKeys.categoryUpsertInUseByAutoBlocked.tr(
+              namedArgs: {'count': '$itemCount'},
+            ),
+          );
+        }
+
         // * Delete icon file from app storage
         await _fileStorage.deleteFile(category.icon);
 
@@ -483,6 +494,15 @@ class CategoryRepositoryImpl implements CategoryRepository {
     query.close();
     return count;
   }
+
+  int _countAutoItemsUsing(int categoryId) => _storage
+      .box<AutoTransactionItem>()
+      .query(
+        AutoTransactionItem_.category
+            .equals(categoryId)
+            .and(AutoTransactionItem_.deletedAt.isNull()),
+      )
+      .countAndClose();
 
   int _countBudgetsUsing(int categoryId) {
     final query = _storage

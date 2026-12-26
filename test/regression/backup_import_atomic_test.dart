@@ -337,7 +337,10 @@ void main() {
       expect(c.parent.target!.ulid, 'P1');
       final item = store.storage.box<AutoTransactionItem>().getAll().single;
       expect(item.group.target!.ulid, 'G1');
-      expect(item.transaction.target!.ulid, 'T1');
+      // * Isinya disalin, lalu dilepas dari transaksi asal
+      expect(item.transaction.targetId, 0);
+      expect(item.asset.target!.ulid, 'A1');
+      expect(item.isComplete, isTrue);
       expect(
         store.storage.box<AutoTransactionLog>().getAll().single.group.target!.ulid,
         'G1',

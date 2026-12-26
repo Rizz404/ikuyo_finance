@@ -1,3 +1,5 @@
+import 'package:ikuyo_finance/core/utils/local_time.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_fields.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_frequency.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 
@@ -93,6 +95,94 @@ class AutoScheduleCalculator {
     }
 
     return candidate;
+  }
+
+  /// Jadwal terdekat dari penunjuk [at]. Penunjuk disimpan sebagai saat
+  /// absolut, jadi setelah zona waktu atau jam berubah tampilan lokalnya
+  /// bergeser, sedangkan jadwalnya adalah tanggal dan jam lokal
+  static DateTime slotNear(AutoTransactionGroup group, DateTime at) {
+    DateTime onDay(int offset) => DateTime(
+      at.year,
+      at.month,
+      at.day + offset,
+      group.scheduleHour,
+      group.scheduleMinute,
+    );
+
+    DateTime? best;
+    for (var offset = -3; offset <= 3; offset++) {
+      final slot = onDay(offset);
+      if (!_isScheduleDay(group, slot)) continue;
+      if (best == null ||
+          slot.difference(at).abs() < best.difference(at).abs()) {
+        best = slot;
+      }
+    }
+    return best ?? onDay(0);
+  }
+
+  /// Jadwal berikutnya yang belum ditangani
+  static DateTime? pointer(AutoTransactionGroup group) {
+    final next = group.nextExecutedAt;
+    if (next == null) return null;
+    final saved = group.nextScheduledFor;
+    return saved == null ? slotNear(group, next) : DateTime.parse(saved);
+  }
+
+  /// `scheduledFor` untuk jadwal pada hari [slot]: jam dari grup, bukan dari
+  /// [slot] yang bisa bergeser oleh DST
+  static String scheduledFor(AutoTransactionGroup group, DateTime slot) =>
+      localMinute(
+        DateTime.utc(
+          slot.year,
+          slot.month,
+          slot.day,
+          group.scheduleHour,
+          group.scheduleMinute,
+        ),
+      );
+
+  /// Batas berlaku untuk data lama: semua jadwal sebelum yang ditunjuk sudah
+  /// ditangani versi lama. Jadwal yang tidak valid tidak bisa dihitung
+  static String legacyEffectiveFrom(AutoTransactionGroup group) =>
+      legacyScheduledFor(group) ?? localMinute(group.createdAt);
+
+  static String? legacyScheduledFor(AutoTransactionGroup group) {
+    final next = group.nextExecutedAt;
+    if (next == null) return null;
+    final invalid = hasInvalidSchedule(
+      frequency: group.frequency,
+      hour: group.scheduleHour,
+      minute: group.scheduleMinute,
+      dayOfWeek: group.dayOfWeek,
+      dayOfMonth: group.dayOfMonth,
+      monthOfYear: group.monthOfYear,
+      intervalDays: group.intervalDays,
+      activeDaysMask: group.activeDaysMask,
+    );
+    return invalid
+        ? localMinute(next)
+        : scheduledFor(group, slotNear(group, next));
+  }
+
+  static bool _isScheduleDay(AutoTransactionGroup group, DateTime day) {
+    bool onDate(int target) =>
+        day.day == _clampDate(day.year, day.month, target, 0, 0).day;
+
+    switch (group.scheduleFrequency) {
+      case AutoScheduleFrequency.daily:
+        final mask = group.activeDaysMask & 0x7F;
+        return mask == 0 || _isDayActive(day.weekday, mask);
+      case AutoScheduleFrequency.everyNDays:
+        return true;
+      case AutoScheduleFrequency.weekly:
+        return day.weekday == (group.dayOfWeek ?? 1);
+      case AutoScheduleFrequency.monthly:
+        return onDate(group.dayOfMonth ?? group.startDate.day);
+      case AutoScheduleFrequency.yearly:
+        return day.month == (group.monthOfYear ?? group.startDate.month) &&
+            onDate(group.dayOfMonth ?? group.startDate.day);
+    }
   }
 
   // * weekday: 1=Senin, 7=Minggu (Dart convention)

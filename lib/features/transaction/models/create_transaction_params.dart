@@ -4,6 +4,9 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 
+/// Item otomatis asal dan jadwalnya (`YYYY-MM-DDTHH:MM`)
+typedef RecurringOrigin = ({String itemUlid, String scheduledFor});
+
 class CreateTransactionParams extends Equatable {
   final String assetUlid;
   final String? categoryUlid;
@@ -16,6 +19,9 @@ class CreateTransactionParams extends Equatable {
   final String? description;
   final String? imagePath;
 
+  /// Diisi penjadwal; ID transaksinya diturunkan dari sini
+  final RecurringOrigin? recurring;
+
   const CreateTransactionParams({
     required this.assetUlid,
     this.categoryUlid,
@@ -25,6 +31,7 @@ class CreateTransactionParams extends Equatable {
     this.transactionDate,
     this.description,
     this.imagePath,
+    this.recurring,
   });
 
   CreateTransactionParams copyWith({
@@ -48,6 +55,7 @@ class CreateTransactionParams extends Equatable {
           : this.transactionDate,
       description: description != null ? description() : this.description,
       imagePath: imagePath != null ? imagePath() : this.imagePath,
+      recurring: recurring,
     );
   }
 
@@ -99,5 +107,6 @@ class CreateTransactionParams extends Equatable {
     transactionDate,
     description,
     imagePath,
+    recurring,
   ];
 }

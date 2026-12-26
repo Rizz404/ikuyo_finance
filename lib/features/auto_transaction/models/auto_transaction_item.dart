@@ -19,12 +19,12 @@ class AutoTransactionItem {
   // * Urutan tampil dalam grup
   int sortOrder;
 
-  // * Template transaksi — amount, asset, category, description dibaca dari sini saat eksekusi
+  /// Hanya data lama: transaksi asal sebelum item menyimpan isinya sendiri.
+  /// Dibaca migrasi dan impor backup lama saja
   final transaction = ToOne<Transaction>();
-
   final group = ToOne<AutoTransactionGroup>();
 
-  // * Kolom tahap 4: isi template milik item sendiri, menggantikan [transaction]
+  // * Isi yang dibukukan setiap jadwal
   final asset = ToOne<Asset>();
   final category = ToOne<Category>();
   int? type; // * Index CategoryType
@@ -40,16 +40,22 @@ class AutoTransactionItem {
   @Property(type: PropertyType.date)
   DateTime? deletedAt;
 
-  /// Template yang masih ada; null kalau transaksinya sudah dihapus
-  Transaction? get template {
+  /// Transaksi asal yang masih ada, untuk konversi data lama
+  Transaction? get legacyTemplate {
     final target = transaction.target;
     return target?.deletedAt == null ? target : null;
   }
 
+  /// Cukup untuk dibukukan
+  bool get isComplete =>
+      type != null &&
+      amountMinor != null &&
+      asset.target != null &&
+      asset.target!.deletedAt == null;
   void copyTemplate(Transaction? template) {
     asset.targetId = template?.asset.targetId ?? 0;
     category.targetId = template?.category.targetId ?? 0;
-    type = template?.type;
+    type = template?.direction.index;
     amountMinor = template?.amountMinor;
     description = template?.description;
   }

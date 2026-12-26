@@ -232,7 +232,7 @@ void main() {
         report!.issues
             .where((i) => i.kind == DataIssueKind.amountNotPositive)
             .map((i) => (i.entity, i.value)),
-        [(DataEntity.transaction, '0')],
+        [(DataEntity.transaction, '0'), (DataEntity.autoItem, '0')],
       );
       expect(report.rounding.map((r) => (r.value, r.minor)), [(0.3, 0)]);
     });
@@ -366,7 +366,11 @@ void main() {
         expect(items[1]['isActive'], isFalse);
         expect(
           after['autoGroups']!.values.single['effectiveFrom'],
-          '2026-12-01T08:05',
+          '2026-12-01T08:00',
+        );
+        expect(
+          after['autoGroups']!.values.single['nextScheduledFor'],
+          '2026-12-01T08:00',
         );
       },
     );

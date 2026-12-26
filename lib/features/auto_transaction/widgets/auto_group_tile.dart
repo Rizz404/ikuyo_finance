@@ -257,13 +257,12 @@ class AutoGroupTile extends StatelessWidget {
   }
 
   Widget _buildSingleItemInfo(BuildContext context) {
-    final tx = group.liveItems.first.template;
-    if (tx == null) return const SizedBox.shrink();
+    final item = group.liveItems.first;
+    if (!item.isComplete) return const SizedBox.shrink();
 
-    final txName = tx.description ?? '—';
-    final category = tx.category.target?.name;
-    final amount = context.amountOf(tx.amountMinor);
-
+    final txName = item.description ?? '—';
+    final category = item.category.target?.name;
+    final amount = context.amountOf(item.amountMinor);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(

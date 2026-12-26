@@ -82,5 +82,8 @@
       "copyAsset": "Copy Asset",
       "deleteAsset": "Delete Asset"
     }
+  },
+  "assetUpsert": {
+    "inUseByAutoBlocked": "This asset is used by {count} automatic item(s). Change or delete them first."
   }
 }

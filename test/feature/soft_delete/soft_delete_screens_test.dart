@@ -32,7 +32,12 @@ void main() {
     });
     rootBundle.clear();
     app = await TestApp.boot();
-    asset = Asset(name: 'Wallet', type: AssetType.cash.index, openingBalanceMinor: 1000, currency: 'idr');
+    asset = Asset(
+      name: 'Wallet',
+      type: AssetType.cash.index,
+      openingBalanceMinor: 1000,
+      currency: 'idr',
+    );
     app.storage.box<Asset>().put(asset);
   });
   tearDown(() => app.close());
@@ -65,7 +70,8 @@ void main() {
   }) {
     final i = AutoTransactionItem(deletedAt: deletedAt, sortOrder: sortOrder)
       ..group.target = g
-      ..transaction.target = template;
+      ..transaction.target = template
+      ..copyTemplate(template.deletedAt == null ? template : null);
     app.storage.box<AutoTransactionItem>().put(i);
     return i;
   }

@@ -9,6 +9,7 @@ import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
+import 'package:ikuyo_finance/features/auto_transaction/services/item_templates.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_v3.dart';
 import 'package:ikuyo_finance/features/backup/services/backup_v3_validator.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
@@ -132,6 +133,7 @@ BackupV3 exportBackupV3(Store store) => store.runInTransaction(TxMode.read, () {
             'nextExecutedAt': _time(g.nextExecutedAt),
             'lastExecutedAt': _time(g.lastExecutedAt),
             'effectiveFrom': g.effectiveFrom,
+            'nextScheduledFor': g.nextScheduledFor,
             'missedPending': g.missedPending,
             'createdAt': _time(g.createdAt),
             'updatedAt': _time(g.updatedAt),
@@ -317,6 +319,7 @@ void importBackupV3(Store store, BackupV3 backup) {
         nextExecutedAt: _date(r['nextExecutedAt']),
         lastExecutedAt: _date(r['lastExecutedAt']),
         effectiveFrom: r['effectiveFrom'] as String?,
+        nextScheduledFor: r['nextScheduledFor'] as String?,
         missedPending: r['missedPending'] as bool?,
         createdAt: _date(r['createdAt']),
         updatedAt: _date(r['updatedAt']),
@@ -359,6 +362,8 @@ void importBackupV3(Store store, BackupV3 backup) {
       return log;
     });
 
+    // * File dari sebelum item punya isi sendiri masih menunjuk transaksi
+    detachItemTemplates(store);
     CurrencyMigrationService(
       ObjectBoxStorage.wrap(store),
     ).markStoredCurrency(backup.currency);
