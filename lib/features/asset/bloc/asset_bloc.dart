@@ -146,6 +146,8 @@ class AssetBloc extends Bloc<AssetEvent, AssetState> {
     emit(
       state.copyWith(
         status: AssetStatus.loading,
+        currentMinBalance: event.clearAmounts ? () => null : null,
+        currentMaxBalance: event.clearAmounts ? () => null : null,
         hasReachedMax: false,
         nextCursor: () => null,
       ),

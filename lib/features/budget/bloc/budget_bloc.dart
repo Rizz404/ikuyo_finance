@@ -174,6 +174,8 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
     emit(
       state.copyWith(
         status: BudgetStatus.loading,
+        currentMinAmountLimit: event.clearAmounts ? () => null : null,
+        currentMaxAmountLimit: event.clearAmounts ? () => null : null,
         hasReachedMax: false,
         nextCursor: () => null,
       ),

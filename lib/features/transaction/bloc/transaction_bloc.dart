@@ -184,6 +184,8 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     emit(
       state.copyWith(
         status: TransactionStatus.loading,
+        currentMinAmount: event.clearAmounts ? () => null : null,
+        currentMaxAmount: event.clearAmounts ? () => null : null,
         hasReachedMax: false,
         nextCursor: () => null,
       ),

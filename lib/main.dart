@@ -276,6 +276,22 @@ class AppDataSyncListener extends StatelessWidget {
             context.read<StatisticBloc>().add(const StatisticRefreshed());
           },
         ),
+        BlocListener<CurrencyCubit, CurrencyState>(
+          listenWhen: (previous, current) =>
+              previous.currentCurrency != current.currentCurrency,
+          listener: (context, state) {
+            // * Batas nominal di filter diketik dalam mata uang yang lama
+            context.read<TransactionBloc>().add(
+              const TransactionRefreshed(clearAmounts: true),
+            );
+            context.read<AssetBloc>().add(
+              const AssetRefreshed(clearAmounts: true),
+            );
+            context.read<BudgetBloc>().add(
+              const BudgetRefreshed(clearAmounts: true),
+            );
+          },
+        ),
         BlocListener<BackupBloc, BackupState>(
           listenWhen: (previous, current) =>
               previous.status != current.status &&
