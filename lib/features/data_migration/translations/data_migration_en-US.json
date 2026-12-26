@@ -54,6 +54,7 @@
     "copyBeforeUpdate": "Before the update",
     "copyBeforeRestore": "Before a restore",
     "copiesTitle": "Data copies",
-    "reportCopy": "A copy of the old data is kept (Data Check). If the currency is wrong, restore it and pick again."
+    "reportCopy": "A copy of the old data is kept (Data Check). If the currency is wrong, restore it and pick again.",
+    "copiesTotal": "Total size: {size}"
   }
 }

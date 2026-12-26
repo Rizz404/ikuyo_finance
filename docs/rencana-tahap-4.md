@@ -84,7 +84,7 @@ Kunci file Dart (`RandomAccessFile.lock`) **tidak cukup**: di Linux dan Android 
 Aplikasi yang mati sebelum commit tidak meninggalkan perubahan. Sediakan tombol **Bagikan**, **Pulihkan**, dan **Hapus** untuk salinan database, dengan peringatan bahwa file tidak terenkripsi.
 
 - **Konversi di luar isolate UI:** contoh, pemeriksaan, konversi (tetap satu transaksi, termasuk pencocokan), dan laporan berjalan di isolate pekerja ObjectBox. Selama itu tombol kembali diblokir.
-- **Batas salinan:** hanya yang pertama dan yang terbaru dari salinan sebelum migrasi yang disimpan; yang di tengah dibuang setelah salinan baru terbukti bisa dibuka. Salinan sebelum pemulihan tidak dihitung dan tidak dibuang otomatis.
+- **Batas salinan:** hanya yang pertama dan yang terbaru dari salinan sebelum migrasi yang disimpan; yang di tengah dibuang setelah salinan baru terbukti bisa dibuka. Salinan sebelum pemulihan tidak dihitung dan tidak pernah dibuang otomatis, karena bisa memuat transaksi yang tidak ada di tempat lain; layar salinan menampilkan total ukuran semua salinan.
 - **Pulihkan:** aplikasi ditutup dulu (scheduler ditunggu, database ditutup), database sekarang disimpan sebagai salinan, cermin versi dihapus, lalu `data.mdb` diganti dengan satu rename. Sesudahnya aplikasi masuk lewat gerbang awal, jadi layar migrasi muncul lagi. Preferensi mata uang sebelum migrasi pertama disimpan, supaya pilihan yang salah tidak ditawarkan lagi.
 
 ## Data yang akan ditolak server

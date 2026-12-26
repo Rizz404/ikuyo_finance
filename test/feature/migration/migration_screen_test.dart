@@ -325,6 +325,18 @@ void main() {
     expect(done, 1);
   });
 
+  testWidgets('total ukuran semua salinan ditampilkan', (tester) async {
+    addCopy().writeAsBytesSync(List.filled(1536 * 1024, 0));
+    File(
+      '${copies.path}/sebelum-pulihkan-0001-20260101-000000.mdb',
+    ).writeAsBytesSync(List.filled(512 * 1024, 0));
+    await pump(tester, DatabaseCopiesScreen(directory: () async => copies));
+
+    expect(find.text('Total size: 2.0\u00A0MB'), findsOneWidget);
+    expect(find.textContaining('1.5\u00A0MB'), findsOneWidget);
+    expect(find.textContaining('512\u00A0KB'), findsOneWidget);
+  });
+
   testWidgets('salinan bisa dihapus hanya setelah dikonfirmasi', (
     tester,
   ) async {

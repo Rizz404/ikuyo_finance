@@ -525,6 +525,7 @@
     "cancel": "Cancel",
     "copiesEmpty": "No copies",
     "copiesTitle": "Data copies",
+    "copiesTotal": "Total size: {size}",
     "copyBeforeRestore": "Before a restore",
     "copyBeforeUpdate": "Before the update",
     "currencyHint": "Pick a currency",

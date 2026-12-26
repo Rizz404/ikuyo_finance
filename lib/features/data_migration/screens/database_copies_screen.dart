@@ -73,6 +73,10 @@ class _DatabaseCopiesScreenState extends State<DatabaseCopiesScreen> {
               : LocaleKeys.dataMigrationCopyBeforeUpdate)
           .tr();
 
+  String _size(int bytes) => bytes < 1024 * 1024
+      ? '${(bytes / 1024).ceil()}\u00A0KB'
+      : '${NumberFormat('0.0', context.locale.toString()).format(bytes / 1024 / 1024)}\u00A0MB';
+
   @override
   Widget build(BuildContext context) {
     final copies = _copies;
@@ -88,6 +92,21 @@ class _DatabaseCopiesScreenState extends State<DatabaseCopiesScreen> {
             ? Center(child: Text(LocaleKeys.dataMigrationCopiesEmpty.tr()))
             : ListView(
                 children: [
+                  // * Tidak ada yang dihapus otomatis, jadi pemakaiannya
+                  // * diperlihatkan
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      LocaleKeys.dataMigrationCopiesTotal.tr(
+                        namedArgs: {
+                          'size': _size(
+                            copies.fold(0, (sum, f) => sum + f.lengthSync()),
+                          ),
+                        },
+                      ),
+                      key: const Key('copies_total'),
+                    ),
+                  ),
                   for (final file in copies)
                     ListTile(
                       title: Text(
@@ -96,8 +115,7 @@ class _DatabaseCopiesScreenState extends State<DatabaseCopiesScreen> {
                         ).add_Hm().format(file.lastModifiedSync()),
                       ),
                       subtitle: Text(
-                        '${_kind(file)} · '
-                        '${(file.lengthSync() / 1024).ceil()}\u00A0KB',
+                        '${_kind(file)} · ${_size(file.lengthSync())}',
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,

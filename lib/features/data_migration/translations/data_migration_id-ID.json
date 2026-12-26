@@ -54,6 +54,7 @@
     "copyBeforeUpdate": "Sebelum pembaruan",
     "copyBeforeRestore": "Sebelum pemulihan",
     "copiesTitle": "Salinan data",
-    "reportCopy": "Salinan data lama disimpan (Periksa Data). Kalau mata uangnya salah, pulihkan lalu pilih lagi."
+    "reportCopy": "Salinan data lama disimpan (Periksa Data). Kalau mata uangnya salah, pulihkan lalu pilih lagi.",
+    "copiesTotal": "Total ukuran: {size}"
   }
 }

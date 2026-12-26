@@ -1218,4 +1218,5 @@ abstract class LocaleKeys {
       'autoTransaction.itemUpsert.incomplete';
   static const autoTransactionValidatorAmountTooLarge =
       'autoTransaction.validator.amountTooLarge';
+  static const dataMigrationCopiesTotal = 'dataMigration.copiesTotal';
 }

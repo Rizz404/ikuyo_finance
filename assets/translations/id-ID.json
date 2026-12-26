@@ -525,6 +525,7 @@
     "cancel": "Batal",
     "copiesEmpty": "Tidak ada salinan",
     "copiesTitle": "Salinan data",
+    "copiesTotal": "Total ukuran: {size}",
     "copyBeforeRestore": "Sebelum pemulihan",
     "copyBeforeUpdate": "Sebelum pembaruan",
     "currencyHint": "Pilih mata uang",
