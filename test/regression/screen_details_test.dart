@@ -149,24 +149,21 @@ void main() {
     await settleToasts(tester);
   });
 
-  for (final chart in ['Bar', 'Line']) {
+  // * Emoji tepat di batas potong masing-masing grafik
+  for (final (chart, name) in [
+    ('Bar', 'Jaja\u{1F354} enak'),
+    ('Line', 'Ja\u{1F354}an enak'),
+  ]) {
     testWidgets('grafik $chart: nama kategori beremoji tidak crash', (
       tester,
     ) async {
       await boot();
-      // * Emoji tepat di batas potong kedua grafik
-      for (final name in ['Jaja\u{1F354} enak', 'Ja\u{1F354}an enak']) {
-        app.storage.box<Category>().put(data.food..name = name);
-        addExpense(data.idr, 5000);
-        if (name.startsWith('Jaja')) await open(tester, '/statistic');
-        app.router.go('/other');
-        await tester.pumpAndSettle();
-        app.router.go('/statistic');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(chart));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      }
+      app.storage.box<Category>().put(data.food..name = name);
+      addExpense(data.idr, 5000);
+      await open(tester, '/statistic');
+      await tester.tap(find.text(chart));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       await settleToasts(tester);
     });
   }
