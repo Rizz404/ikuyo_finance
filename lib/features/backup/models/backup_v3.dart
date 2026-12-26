@@ -46,8 +46,9 @@ class BackupV3 implements BackupContent {
     'data': data,
   };
 
+  // * Tanpa indentasi: batas ukuran file dihitung dari teks ini
   @override
-  String toJsonString() => const JsonEncoder.withIndent('  ').convert(toJson());
+  String toJsonString() => jsonEncode(toJson());
 
   @override
   int count(String table) =>
@@ -75,6 +76,11 @@ class BackupV3 implements BackupContent {
       return list.cast<Map<String, dynamic>>();
     }
 
+    // ! Boleh null, tetapi ekspor selalu menulis kuncinya; tanpa itu transaksi
+    // ! tanpa aset akan terbaca dalam mata uang utama
+    if (!json.containsKey('legacyCurrency')) {
+      throw const FormatException('legacyCurrency tidak ada');
+    }
     final legacy = json['legacyCurrency'];
     return BackupV3(
       createdAt: DateTime.parse(json['createdAt'] as String),

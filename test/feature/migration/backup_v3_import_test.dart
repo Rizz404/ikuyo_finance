@@ -64,7 +64,12 @@ void main() {
     final before = await install.dump();
     final json = await backupJson();
     damage(json);
-    final backup = BackupV3.fromJsonString(jsonEncode(json));
+    // * JSON tidak punya tak hingga, tetapi 1e999 terbaca sebagai itu
+    final text = jsonEncode(
+      json,
+      toEncodable: (value) => '@tak hingga',
+    ).replaceAll('"@tak hingga"', '1e999');
+    final backup = BackupV3.fromJsonString(text);
     await install.open((store) {
       expect(() => importBackupV3(store, backup), throwsFormatException);
     });
@@ -87,6 +92,11 @@ void main() {
       'transactions',
       {'legacyAmount': null},
     ),
+    'nominal cadangan tak hingga': (
+      'transactions',
+      {'legacyAmount': double.infinity},
+    ),
+    'saldo cadangan tak hingga': ('assets', {'legacyBalance': double.infinity}),
     'ID aset huruf kecil': ('assets', {'ulid': '01arz3ndektsv4rrffq69g5fav'}),
     'ID log huruf kecil': ('autoLogs', {'ulid': 'abc'}),
     'ID kosong': ('categories', {'ulid': ''}),
@@ -152,6 +162,21 @@ void main() {
       await expectRejected((json) => row(json, table).addAll(change));
     });
   }
+
+  test('file tanpa kunci legacyCurrency ditolak', () async {
+    final json = await backupJson();
+    expect(BackupV3.fromJson(json).data, isNotEmpty);
+    json['legacyCurrency'] = null;
+    expect(BackupV3.fromJson(json).legacyCurrency, isNull);
+    json.remove('legacyCurrency');
+    expect(() => BackupV3.fromJson(json), throwsFormatException);
+  });
+
+  test('teks backup tanpa indentasi', () async {
+    final text = await install.open((s) => exportBackupV3(s).toJsonString());
+    expect(text, isNot(contains('\n')));
+    expect(text, jsonEncode(jsonDecode(text)));
+  });
 
   test(
     'data bermasalah yang dibiarkan migrasi tetap bisa bolak-balik',

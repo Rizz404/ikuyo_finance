@@ -106,8 +106,10 @@ class _Row {
     }
   }
 
+  // * 1e999 di JSON terbaca sebagai tak hingga
   void legacy(String column) {
-    if (value<num?>(column) == null && !deleted) fail(column);
+    final amount = value<num?>(column);
+    if (amount == null ? !deleted : !amount.isFinite) fail(column);
   }
 
   void currency(String column) {
