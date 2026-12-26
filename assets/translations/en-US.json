@@ -83,6 +83,7 @@
     "validator": {
       "balanceInvalid": "Balance is not valid",
       "balanceNegative": "Balance cannot be negative",
+      "balanceRequired": "Balance is required",
       "nameMaxLength": "Name must be at most 50 characters",
       "nameMinLength": "Name must be at least 2 characters",
       "nameRequired": "Asset name is required",
@@ -1235,6 +1236,7 @@
     "deleteFailed": "Could not delete the transaction. Please try again.",
     "deleted": "Transaction deleted",
     "deletedMany": "{count} transactions deleted",
+    "invalidAmount": "The transaction amount is invalid",
     "kindMismatch": "The transaction type must match the category type",
     "loadFailed": "Could not load transactions. Please try again.",
     "newAmount": "Enter the amount in the destination asset's currency",

@@ -5,6 +5,7 @@
       "nameMinLength": "Nama minimal 2 karakter",
       "nameMaxLength": "Nama maksimal 50 karakter",
       "typeRequired": "Tipe aset wajib dipilih",
+      "balanceRequired": "Saldo wajib diisi",
       "balanceInvalid": "Saldo tidak valid",
       "balanceNegative": "Saldo tidak boleh negatif",
       "ulidRequired": "ULID wajib diisi"

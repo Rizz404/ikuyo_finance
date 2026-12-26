@@ -141,6 +141,7 @@
     "kindMismatch": "Jenis transaksi harus sama dengan jenis kategori",
     "orphanCurrency": "Transaksi tanpa aset hanya bisa dipindahkan ke aset bermata uang sama",
     "newAmount": "Isi nominal dalam mata uang aset tujuan",
+    "invalidAmount": "Nominal transaksi tidak valid",
     "createdMany": "{count} transaksi berhasil dibuat",
     "createdPartly": "{success} berhasil, {failure} gagal",
     "assetNotFound": "Aset tidak ditemukan",

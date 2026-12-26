@@ -5,6 +5,7 @@
       "nameMinLength": "Name must be at least 2 characters",
       "nameMaxLength": "Name must be at most 50 characters",
       "typeRequired": "Asset type is required",
+      "balanceRequired": "Balance is required",
       "balanceInvalid": "Balance is not valid",
       "balanceNegative": "Balance cannot be negative",
       "ulidRequired": "ULID is required"

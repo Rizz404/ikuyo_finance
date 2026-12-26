@@ -135,6 +135,8 @@ abstract class LocaleKeys {
   static const assetValidatorNameMinLength = 'asset.validator.nameMinLength';
   static const assetValidatorNameMaxLength = 'asset.validator.nameMaxLength';
   static const assetValidatorTypeRequired = 'asset.validator.typeRequired';
+  static const assetValidatorBalanceRequired =
+      'asset.validator.balanceRequired';
   static const assetValidatorBalanceInvalid = 'asset.validator.balanceInvalid';
   static const assetValidatorBalanceNegative =
       'asset.validator.balanceNegative';
@@ -1264,6 +1266,8 @@ abstract class LocaleKeys {
   static const transactionMessageOrphanCurrency =
       'transactionMessage.orphanCurrency';
   static const transactionMessageNewAmount = 'transactionMessage.newAmount';
+  static const transactionMessageInvalidAmount =
+      'transactionMessage.invalidAmount';
   static const transactionMessageCreatedMany = 'transactionMessage.createdMany';
   static const transactionMessageCreatedPartly =
       'transactionMessage.createdPartly';

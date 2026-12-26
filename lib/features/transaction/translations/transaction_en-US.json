@@ -141,6 +141,7 @@
     "kindMismatch": "The transaction type must match the category type",
     "orphanCurrency": "A transaction without an asset can only move to an asset with the same currency",
     "newAmount": "Enter the amount in the destination asset's currency",
+    "invalidAmount": "The transaction amount is invalid",
     "createdMany": "{count} transactions created",
     "createdPartly": "{success} succeeded, {failure} failed",
     "assetNotFound": "Asset not found",

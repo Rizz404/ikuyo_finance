@@ -83,6 +83,7 @@
     "validator": {
       "balanceInvalid": "Saldo tidak valid",
       "balanceNegative": "Saldo tidak boleh negatif",
+      "balanceRequired": "Saldo wajib diisi",
       "nameMaxLength": "Nama maksimal 50 karakter",
       "nameMinLength": "Nama minimal 2 karakter",
       "nameRequired": "Nama aset wajib diisi",
@@ -1235,6 +1236,7 @@
     "deleteFailed": "Gagal menghapus transaksi. Silakan coba lagi.",
     "deleted": "Transaksi berhasil dihapus",
     "deletedMany": "{count} transaksi berhasil dihapus",
+    "invalidAmount": "Nominal transaksi tidak valid",
     "kindMismatch": "Jenis transaksi harus sama dengan jenis kategori",
     "loadFailed": "Gagal mengambil transaksi. Silakan coba lagi.",
     "newAmount": "Isi nominal dalam mata uang aset tujuan",
