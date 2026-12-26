@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 
@@ -55,7 +56,7 @@ class TransactionActiveFilters extends StatelessWidget {
       activeFilterChips.add(_buildChip(context, Icons.date_range, dateText));
     }
     if (minAmount != null || maxAmount != null) {
-      final amountText = _formatAmountRange(minAmount, maxAmount);
+      final amountText = _formatAmountRange(context, minAmount, maxAmount);
       activeFilterChips.add(
         _buildChip(context, Icons.attach_money, amountText),
       );
@@ -193,18 +194,18 @@ class TransactionActiveFilters extends StatelessWidget {
     return DateFormat.yMd(context.locale.toString()).format(date);
   }
 
-  String _formatAmountRange(double? min, double? max) {
+  String _formatAmountRange(BuildContext context, double? min, double? max) {
     if (min != null && max != null) {
-      return '${_formatAmount(min)} - ${_formatAmount(max)}';
+      return '${_formatAmount(context, min)} - ${_formatAmount(context, max)}';
     } else if (min != null) {
-      return '${LocaleKeys.transactionFilterMin.tr()} ${_formatAmount(min)}';
+      return '${LocaleKeys.transactionFilterMin.tr()} ${_formatAmount(context, min)}';
     } else if (max != null) {
-      return '${LocaleKeys.transactionFilterMax.tr()} ${_formatAmount(max)}';
+      return '${LocaleKeys.transactionFilterMax.tr()} ${_formatAmount(context, max)}';
     }
     return '';
   }
 
-  String _formatAmount(double amount) {
+  String _formatAmount(BuildContext context, double amount) {
     if (amount >= 1000000) {
       return LocaleKeys.currencyShortMillion.tr(
         namedArgs: {'value': (amount / 1000000).toStringAsFixed(1)},
@@ -214,6 +215,9 @@ class TransactionActiveFilters extends StatelessWidget {
         namedArgs: {'value': (amount / 1000).toStringAsFixed(0)},
       );
     }
-    return amount.toStringAsFixed(0);
+    return CurrencyInput.formatAmount(
+      amount,
+      Currency.getByCode(context.mainCurrency),
+    );
   }
 }
