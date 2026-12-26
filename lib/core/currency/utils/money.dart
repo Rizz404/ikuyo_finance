@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:equatable/equatable.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
@@ -122,11 +124,16 @@ List<T> arrangeByAmount<T>(
     return code == main ? 0 : code.index + 1;
   }
 
+  // * Sisa hitungan double tidak boleh membuang baris tepat di batasnya, jadi
+  // * keduanya dibandingkan dalam satuan terkecil mata uang utama
+  final scale = math.pow(10, Currency.getByCode(main).decimalDigits);
+  double units(double amount) => (amount * scale).roundToDouble();
+
   final kept = [
     for (final row in rows)
       if ((!comparable && currencyOf(row) != main) ||
-          ((min == null || value(row) >= min) &&
-              (max == null || value(row) <= max)))
+          ((min == null || units(value(row)) >= units(min)) &&
+              (max == null || units(value(row)) <= units(max))))
         row,
   ];
   if (descending != null) {
