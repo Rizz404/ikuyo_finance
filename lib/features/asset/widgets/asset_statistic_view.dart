@@ -77,7 +77,8 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
         for (final e in byType.entries)
           if ((e.value.amount ?? 0) > 0) MapEntry(e.key, e.value.amount!),
     ]..sort((a, b) => b.value.compareTo(a.value));
-    final totalBalance = total.amount ?? 0;
+    // * Pembagi persentase = jumlah irisan, bukan total bersih
+    final positiveTotal = sortedEntries.fold(0.0, (sum, e) => sum + e.value);
 
     return CustomScrollView(
       slivers: [
@@ -85,13 +86,18 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
-            child: _buildPieChart(context, sortedEntries, totalBalance),
+            child: _buildPieChart(context, sortedEntries, positiveTotal),
           ),
         ),
         SliverToBoxAdapter(
           child: total.amount == null
               ? _buildUnconverted(context, byType)
-              : _buildTypeBreakdown(context, sortedEntries, byType, totalBalance),
+              : _buildTypeBreakdown(
+                  context,
+                  sortedEntries,
+                  byType,
+                  positiveTotal,
+                ),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 80)),
       ],
