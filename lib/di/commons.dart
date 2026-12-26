@@ -17,7 +17,6 @@ import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/core/theme/cubit/theme_cubit.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/di/service_locator.dart';
-import 'package:ikuyo_finance/features/transaction/services/transaction_type_backfill.dart';
 import 'package:ikuyo_finance/features/auto_transaction/repositories/auto_transaction_repository.dart';
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_alarm_service.dart';
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_background_task.dart';
@@ -50,8 +49,11 @@ void _setupLogger() {
   // * Setup TalkerBlocObserver untuk auto-logging semua bloc events/states
   Bloc.observer = TalkerBlocObserver(
     talker: talker,
-    // * Event/transition memuat data keuangan; hanya di debug/profile (P04)
+    // * Event/transition memuat data keuangan: hanya di debug/profile (P04),
+    // * dan hanya nama tipenya
     settings: const TalkerBlocLoggerSettings(
+      printEventFullData: false,
+      printStateFullData: false,
       printEvents: !kReleaseMode,
       printTransitions: !kReleaseMode,
       printClosings: false,
@@ -68,20 +70,15 @@ Future<void> _setupStorage() async {
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
   getIt.registerSingleton<FlutterSecureStorage>(flutterSecureStorage);
+}
 
+/// Dipanggil hanya setelah data berformat baru
+void setupDatabase() {
   getIt.registerSingletonAsync<ObjectBoxStorage>(() async {
     final objectBoxStorage = ObjectBoxStorage();
     await objectBoxStorage.init();
-
-    // * Migrasi non-destruktif: isi arah transaksi untuk data lama
-    try {
-      TransactionTypeBackfill(objectBoxStorage).run();
-    } catch (e, s) {
-      talker.handle(e, s, 'Backfill arah transaksi gagal');
-    }
-
     return objectBoxStorage;
-  });
+  }, dispose: (storage) => storage.close());
 }
 
 /// Seed data hanya sekali saat pertama kali install

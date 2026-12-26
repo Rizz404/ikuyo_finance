@@ -51,7 +51,7 @@ void main() {
           (s) =>
               s.status == BudgetStatus.success &&
               s.budgets.length == 1 &&
-              s.budgets.first.amountLimit == 500,
+              s.budgets.first.amountLimitMinor == 500,
         ),
       ],
     );
@@ -99,7 +99,7 @@ void main() {
           (s) =>
               s.status == BudgetStatus.success &&
               s.budgets.length == 1 &&
-              s.budgets.first.amountLimit == 900 &&
+              s.budgets.first.amountLimitMinor == 900 &&
               s.currentPeriodFilter == BudgetPeriod.weekly,
         ),
       ],
@@ -203,7 +203,7 @@ void main() {
           (s) =>
               s.status == BudgetStatus.success &&
               s.budgets.length == 1 &&
-              s.budgets.first.amountLimit == 500,
+              s.budgets.first.amountLimitMinor == 500,
         ),
       ],
     );
@@ -233,7 +233,7 @@ void main() {
           (s) =>
               s.status == BudgetStatus.success &&
               s.budgets.length == 1 &&
-              s.budgets.first.amountLimit == 900 &&
+              s.budgets.first.amountLimitMinor == 900 &&
               s.currentMinAmountLimit == 500,
         ),
       ],
@@ -268,7 +268,7 @@ void main() {
         predicate<BudgetState>(
           (s) =>
               s.status == BudgetStatus.success &&
-              s.budgets.first.amountLimit == 100,
+              s.budgets.first.amountLimitMinor == 100,
         ),
       ],
     );
@@ -317,8 +317,8 @@ void main() {
           (s) =>
               s.writeStatus == BudgetWriteStatus.success &&
               s.budgets.length == 1 &&
-              s.budgets.first.amountLimit == 500 &&
-              s.lastCreatedBudget?.amountLimit == 500,
+              s.budgets.first.amountLimitMinor == 500 &&
+              s.lastCreatedBudget?.amountLimitMinor == 500,
         ),
       ],
     );
@@ -366,7 +366,7 @@ void main() {
         predicate<BudgetState>(
           (s) =>
               s.writeStatus == BudgetWriteStatus.success &&
-              s.budgets.single.amountLimit == 750,
+              s.budgets.single.amountLimitMinor == 750,
         ),
       ],
     );

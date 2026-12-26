@@ -15,7 +15,7 @@ class UpdateTransactionValidator {
 
   static String? amount(String? value, [Currency? currency]) {
     if (value == null || value.isEmpty) {
-      return null; // * Optional for update
+      return LocaleKeys.transactionValidatorAmountRequired.tr();
     }
     final amount = CurrencyInput.parse(
       value,
@@ -23,6 +23,12 @@ class UpdateTransactionValidator {
     );
     if (amount == null || amount <= 0) {
       return LocaleKeys.transactionValidatorAmountPositive.tr();
+    }
+    if (CurrencyInput.isTooLarge(
+      amount,
+      currency ?? CurrencyInput.defaultCurrency,
+    )) {
+      return LocaleKeys.autoTransactionValidatorAmountTooLarge.tr();
     }
     return null;
   }

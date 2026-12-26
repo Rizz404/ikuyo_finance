@@ -22,13 +22,18 @@ import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_data.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_v3.dart';
 import 'package:ikuyo_finance/features/backup/repositories/backup_repository_impl.dart';
+import 'package:ikuyo_finance/features/data_migration/services/data_migration.dart';
+import 'package:ikuyo_finance/features/data_migration/services/legacy_converter.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/legacy_backup.dart';
+import '../support/money.dart';
 import '../support/test_logger.dart';
 
 class _Prefs implements SharedPreferences {
@@ -50,7 +55,10 @@ class _Prefs implements SharedPreferences {
 
 class _OfflineRates implements ExchangeRateService {
   @override
-  Future<Map<CurrencyCode, double>> fetchRates() async => const {};
+  Future<ExchangeRates?> refresh() async => null;
+
+  @override
+  ExchangeRates? cached() => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -165,51 +173,71 @@ void main() {
     final b = Budget(ulid: '$prefix-budget', amountLimit: limit)
       ..category.target = c;
     s.storage.box<Budget>().put(b);
+    final store = s.storage.store;
+    store.runInTransaction(TxMode.write, () {
+      convertLegacyData(store, currency);
+      writeDataVersion(store, currency);
+    });
     svc(s).markStoredCurrency(currency);
   }
 
-  ({double balance, double amount, double limit}) amounts(_DiskStore s) => (
-    balance: s.storage.box<Asset>().getAll().single.balance,
-    amount: s.storage.box<Transaction>().getAll().single.amount,
-    limit: s.storage.box<Budget>().getAll().single.amountLimit,
+  /// Dalam satuan terkecil, seperti yang dipakai aplikasi
+  ({int balance, int amount, int limit}) amounts(_DiskStore s) => (
+    balance: balanceOf(s.storage, s.storage.box<Asset>().getAll().single),
+    amount: s.storage.box<Transaction>().getAll().single.amountMinor!,
+    limit: s.storage.box<Budget>().getAll().single.amountLimitMinor!,
   );
 
+  /// File 2.0.0 seperti yang ditulis v1.1.1, lewat JSON seperti file asli
   Future<BackupData> exportViaJson(_DiskStore s) async {
-    final data = (await BackupRepositoryImpl(
-      s.storage,
-    ).exportData().run()).getOrElse((f) => throw Exception(f.message)).data!;
-    // * Lewat JSON seperti file sungguhan
+    final marker = svc(s).readMarker();
+    final data = BackupData(
+      version: BackupData.currentVersion,
+      createdAt: DateTime(2026, 2, 1),
+      appName: 'Ikuyo Finance',
+      currency: marker == null ? null : BackupCurrency.of(marker),
+      categories: s.storage
+          .box<Category>()
+          .getAll()
+          .map(legacyCategory)
+          .toList(),
+      assets: s.storage.box<Asset>().getAll().map(legacyAsset).toList(),
+      transactions: s.storage
+          .box<Transaction>()
+          .getAll()
+          .map(legacyTransaction)
+          .toList(),
+      budgets: s.storage.box<Budget>().getAll().map(legacyBudget).toList(),
+    );
     return BackupData.fromJsonString(data.toJsonString());
   }
 
-  void expectIntact(_DiskStore s, CurrencyCode marker, double balance) {
+  Future<BackupV3> exportCurrent(_DiskStore s) async {
+    final data = (await BackupRepositoryImpl(
+      s.storage,
+    ).exportData().run()).getOrElse((f) => throw Exception(f.message)).data!;
+    return BackupV3.fromJsonString(data.toJsonString());
+  }
+
+  void expectIntact(_DiskStore s, CurrencyCode marker, int balance) {
     expect(svc(s).readMarker(), marker);
     expect(s.storage.box<CurrencyMarker>().count(), 1);
-    expect(s.storage.box<Asset>().getAll().map((a) => a.ulid), ['dst-asset']);
+    expect(s.storage.box<Asset>().getAll().map((a) => a.ulid), ['DST-ASSET']);
     expect(amounts(s).balance, balance);
     expect(s.storage.box<Transaction>().count(), 1);
     expect(s.storage.box<Budget>().count(), 1);
   }
 
-  test('export records the stored base currency marker and its minor-unit '
-      'digits, not the display preference', () async {
+  test('export records the stored base currency marker, not the display '
+      'preference', () async {
     final s = await newStore();
     seed(s, CurrencyCode.idr, balance: 1680000, amount: 168000, limit: 336000);
-    final data = await exportViaJson(s);
-    expect(data.currency, isNotNull);
-    expect(data.currency!.code, 'idr');
-    expect(data.currency!.decimalDigits, 0);
-    expect(data.currency!.currencyCode, CurrencyCode.idr);
-    expect(data.toJson()['currency'], {'code': 'idr', 'decimalDigits': 0});
+    expect((await exportCurrent(s)).currency, CurrencyCode.idr);
 
     final usd = await newStore();
     seed(usd, CurrencyCode.usd, balance: 1, amount: 1, limit: 1);
-    expect((await exportViaJson(usd)).toJson()['currency'], {
-      'code': 'usd',
-      'decimalDigits': 2,
-    });
+    expect((await exportCurrent(usd)).toJson()['mainCurrency'], 'usd');
   });
-
   test('importing an IDR backup over USD state keeps IDR amounts and '
       'interpretation, also after an app restart', () async {
     final src = await newStore();
@@ -252,12 +280,14 @@ void main() {
     final stale = _Prefs({StorageKeys.currency: 'usd'});
     final restarted = cubitFor(dst, stale);
     expect(restarted.state.currentCurrency, CurrencyCode.idr);
-    expect(amounts(dst), (
-      balance: 1680000.0,
-      amount: 168000.0,
-      limit: 336000.0,
-    ));
-    expect(restarted.formatAmount(1680000), 'Rp 1.680.000');
+    expect(amounts(dst), (balance: 1680000, amount: 168000, limit: 336000));
+    expect(
+      CurrencyConverter.format(
+        amount: 1680000,
+        currency: restarted.state.currency,
+      ),
+      'Rp 1.680.000',
+    );
     await restarted.close();
   });
 
@@ -285,7 +315,7 @@ void main() {
     final restarted = cubitFor(dst, _Prefs({StorageKeys.currency: 'idr'}));
     expect(restarted.state.currentCurrency, CurrencyCode.usd);
     expect(svc(dst).readMarker(), CurrencyCode.usd);
-    expect(amounts(dst), (balance: 100.25, amount: 10.5, limit: 20.75));
+    expect(amounts(dst), (balance: 10025, amount: 1050, limit: 2075));
     await restarted.close();
   });
 
@@ -326,10 +356,10 @@ void main() {
         dst.storage,
       ).importData(faulty).run();
       expect(result.isLeft(), isTrue);
-      expectIntact(dst, CurrencyCode.usd, 100.5);
+      expectIntact(dst, CurrencyCode.usd, 10050);
 
       await dst.restart();
-      expectIntact(dst, CurrencyCode.usd, 100.5);
+      expectIntact(dst, CurrencyCode.usd, 10050);
     },
   );
 
@@ -381,7 +411,7 @@ void main() {
           result.getLeft().toNullable()!.message,
           contains(entry.value.$2.tr()),
         );
-        expectIntact(dst, CurrencyCode.usd, 100.5);
+        expectIntact(dst, CurrencyCode.usd, 10050);
       });
     }
 
@@ -444,7 +474,7 @@ void main() {
         result.getLeft().toNullable()!.message,
         contains(LocaleKeys.backupScreenCurrencyMissing.tr()),
       );
-      expectIntact(dst, CurrencyCode.usd, 100.5);
+      expectIntact(dst, CurrencyCode.usd, 10050);
     });
 
     test('import when the user explicitly declares the backup currency; '
@@ -476,38 +506,21 @@ void main() {
       expect(result.isRight(), isTrue, reason: '$result');
       await dst.restart();
       expect(svc(dst).readMarker(), CurrencyCode.idr);
-      expect(amounts(dst), (
-        balance: 1680000.0,
-        amount: 168000.0,
-        limit: 336000.0,
-      ));
+      expect(amounts(dst), (balance: 1680000, amount: 168000, limit: 336000));
     });
 
-    test('a store without a marker exports no currency (never guessed) and '
-        'that file needs an explicit declaration to import', () async {
-      final src = await newStore();
-      src.storage.box<Asset>().put(
-        Asset(ulid: 'x', name: 'x', type: 0, balance: 7),
-      );
-      final data = await exportViaJson(src);
-      expect(data.currency, isNull);
-      expect(data.toJson().containsKey('currency'), isFalse);
-      final dst = await newStore();
-      seed(
-        dst,
-        CurrencyCode.usd,
-        balance: 100.5,
-        amount: 10.25,
-        limit: 20.75,
-        prefix: 'dst',
-      );
-      expect(
-        (await BackupRepositoryImpl(
-          dst.storage,
-        ).importData(data).run()).isLeft(),
-        isTrue,
-      );
-      expectIntact(dst, CurrencyCode.usd, 100.5);
-    });
+    test(
+      'a store without a marker refuses to export instead of guessing',
+      () async {
+        final src = await newStore();
+        writeDataVersion(src.storage.store, null);
+
+        final result = await BackupRepositoryImpl(
+          src.storage,
+        ).exportData().run();
+
+        expect(result.isLeft(), isTrue);
+      },
+    );
   });
 }

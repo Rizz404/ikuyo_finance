@@ -45,7 +45,8 @@
         "type": "Tipe",
         "balance": "Saldo",
         "icon": "Ikon",
-        "color": "Warna"
+        "color": "Warna",
+        "currency": "Mata Uang"
       },
       "summary": {
         "totalIncome": "Total Pemasukan",
@@ -65,5 +66,12 @@
         "expense": "Pengeluaran"
       }
     }
+  },
+  "exportMessage": {
+    "encodeFailed": "Gagal mengenkode file Excel",
+    "done": "Ekspor berhasil",
+    "assetsFailed": "Gagal memuat aset: {error}",
+    "categoriesFailed": "Gagal memuat kategori: {error}",
+    "failed": "Gagal mengekspor: {error}"
   }
 }

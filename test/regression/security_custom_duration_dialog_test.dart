@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/translations.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/features/security/cubit/security_cubit.dart';
 import 'package:ikuyo_finance/features/security/models/security_settings.dart';
@@ -32,8 +34,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(bootstrapTestLogger);
 
-  testWidgets('custom auto-lock dialog saves and disposes its controller',
-      (tester) async {
+  testWidgets('custom auto-lock dialog saves and disposes its controller', (
+    tester,
+  ) async {
     FlutterSecureStorage.setMockInitialValues({
       'app_security_settings': SecuritySettings(
         isEnabled: true,
@@ -51,26 +54,31 @@ void main() {
       BiometricService(_NoBiometrics()),
     );
 
-    await tester.pumpWidget(EasyLocalization(
-      supportedLocales: const [Locale('en', 'US'), Locale('id', 'ID')],
-      path: 'assets/translations',
-      fallbackLocale: const Locale('en', 'US'),
-      startLocale: const Locale('en', 'US'),
-      child: Builder(
-        builder: (context) => BlocProvider.value(
-          value: cubit,
-          child: MaterialApp(
-            localizationsDelegates: context.localizationDelegates,
-            supportedLocales: context.supportedLocales,
-            locale: context.locale,
-            home: const SecuritySettingsScreen(),
+    await tester.pumpWidget(
+      EasyLocalization(
+        supportedLocales: const [Locale('en', 'US'), Locale('id', 'ID')],
+        path: 'assets/translations',
+        assetLoader: const TestTranslations(),
+        fallbackLocale: const Locale('en', 'US'),
+        startLocale: const Locale('en', 'US'),
+        child: Builder(
+          builder: (context) => BlocProvider.value(
+            value: cubit,
+            child: MaterialApp(
+              localizationsDelegates: context.localizationDelegates,
+              supportedLocales: context.supportedLocales,
+              locale: context.locale,
+              home: const SecuritySettingsScreen(),
+            ),
           ),
         ),
       ),
-    ));
-    for (var i = 0;
-        i < 40 && find.byIcon(Icons.timer_outlined).evaluate().isEmpty;
-        i++) {
+    );
+    for (
+      var i = 0;
+      i < 40 && find.byIcon(Icons.timer_outlined).evaluate().isEmpty;
+      i++
+    ) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );

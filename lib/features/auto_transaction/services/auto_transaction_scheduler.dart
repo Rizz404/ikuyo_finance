@@ -1,7 +1,9 @@
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
+import 'package:ikuyo_finance/core/utils/local_time.dart';
+import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_calculator.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
-import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log_status.dart';
 import 'package:ikuyo_finance/features/auto_transaction/repositories/auto_transaction_repository.dart';
@@ -9,6 +11,73 @@ import 'package:ikuyo_finance/features/auto_transaction/services/auto_transactio
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_notification_service.dart';
 import 'package:ikuyo_finance/features/transaction/models/create_transaction_params.dart';
 import 'package:ikuyo_finance/features/transaction/repositories/transaction_repository.dart';
+
+// * Batas eksklusif endDate: seluruh hari endDate masih dieksekusi
+DateTime? _endExclusive(AutoTransactionGroup group) {
+  final end = group.endDate;
+  if (end == null) return null;
+  return DateTime(end.year, end.month, end.day + 1);
+}
+
+bool _isPastEnd(DateTime scheduled, DateTime? endExclusive) =>
+    endExclusive != null && !scheduled.isBefore(endExclusive);
+
+bool _beforeEffective(AutoTransactionGroup group, String scheduledFor) =>
+    scheduledFor.compareTo(group.effectiveFrom ?? '') < 0;
+
+// * Akhir jeda dibandingkan per menit, sama dengan effectiveFrom sesudah jeda
+bool _inPause(AutoTransactionGroup group, DateTime at) {
+  if (!group.isPaused) return false;
+  final start = group.pauseStartAt;
+  if (start != null && at.isBefore(start)) return false;
+  final end = group.pauseEndAt;
+  return end == null ||
+      AutoScheduleCalculator.scheduledFor(
+            group,
+            at,
+          ).compareTo(localMinute(end)) <
+          0;
+}
+
+/// Jadwal yang belum dijalankan dan lebih tua dari 7 hari. Pada grup yang
+/// dijeda, juga yang lebih baru tetapi sebelum jedanya: setelah pilihan dibuat,
+/// jadwal itu akan ikut dilewati bersama jedanya
+List<DateTime> missedTicks(AutoTransactionGroup group, [DateTime? now]) {
+  final today = now ?? DateTime.now();
+  var windowStart = today.subtract(const Duration(days: 7));
+  final pause = group.isPaused ? group.pauseStartAt : null;
+  if (pause != null && pause.isAfter(windowStart)) {
+    windowStart = pause.isAfter(today) ? today : pause;
+  }
+  final end = _endExclusive(group);
+  final ticks = <DateTime>[];
+  var at = AutoScheduleCalculator.pointer(group);
+  while (at != null && at.isBefore(windowStart) && !_isPastEnd(at, end)) {
+    ticks.add(at);
+    at = AutoScheduleCalculator.calculateNext(group, at);
+  }
+  return ticks;
+}
+
+/// Bagian dari [missedTicks] yang dibukukan kalau pengguna memilih mencatat
+List<DateTime> recordableTicks(AutoTransactionGroup group, [DateTime? now]) {
+  final booked = {
+    for (final log in group.logs)
+      if (log.logStatus == AutoTransactionLogStatus.success ||
+          log.logStatus == AutoTransactionLogStatus.partial)
+        log.scheduledAt.millisecondsSinceEpoch,
+  };
+  return [
+    for (final at in missedTicks(group, now))
+      if (!_inPause(group, at) &&
+          !_beforeEffective(
+            group,
+            AutoScheduleCalculator.scheduledFor(group, at),
+          ) &&
+          !booked.contains(at.millisecondsSinceEpoch))
+        at,
+  ];
+}
 
 class AutoTransactionScheduler {
   final AutoTransactionRepository _repo;
@@ -29,6 +98,9 @@ class AutoTransactionScheduler {
   // * Single-flight: pemanggilan yang tumpang tindih memakai Future yang sama
   Future<void>? _inFlight;
 
+  /// Selesai begitu tidak ada run yang sedang berjalan
+  Future<void> get idle => _inFlight ?? Future.value();
+
   // * Entry point utama — dipanggil dari Workmanager & foreground trigger
   Future<void> runPendingExecutions() {
     return _inFlight ??= _runPendingExecutions().whenComplete(
@@ -38,19 +110,23 @@ class AutoTransactionScheduler {
 
   Future<void> _runPendingExecutions() async {
     logService('AutoTransactionScheduler: mulai scan pending groups');
-
-    final result = await _repo.getPendingGroups().run();
-    final groups = result.match(
-      (failure) {
-        logError(
-          'Gagal mengambil pending groups: ${failure.message}',
-          null,
-          null,
-        );
-        return <AutoTransactionGroup>[];
-      },
+    final moved = (await _repo.prepareRun().run()).match(
+      (_) => <AutoTransactionGroup>[],
       (success) => success.data ?? <AutoTransactionGroup>[],
     );
+    for (final group in moved) {
+      if (group.isActive) await _alarmService?.scheduleForGroup(group);
+    }
+
+    final result = await _repo.getPendingGroups().run();
+    final groups = result.match((failure) {
+      logError(
+        'Gagal mengambil pending groups: ${failure.message}',
+        null,
+        null,
+      );
+      return <AutoTransactionGroup>[];
+    }, (success) => success.data ?? <AutoTransactionGroup>[]);
     logData('Pending groups ditemukan: ${groups.length}');
 
     for (final group in groups) {
@@ -68,17 +144,58 @@ class AutoTransactionScheduler {
   DateTime calculateNext(AutoTransactionGroup group, DateTime from) =>
       AutoScheduleCalculator.calculateNext(group, from);
 
-  // ─── Private ──────────────────────────────────────────────────────────────
+  /// Pilihan pengguna untuk jadwal terlewat: [record] membukukannya, kalau
+  /// tidak hanya dicatat sebagai dilewati. Jadwal yang lebih baru berjalan
+  /// sesudahnya. False kalau ada yang gagal atau tidak ada item yang bisa
+  /// dibukukan; grupnya tetap menunggu.
+  Future<bool> resolveMissed(String ulid, {required bool record}) async {
+    final group = (await _repo.getGroupByUlid(ulid: ulid).run()).match(
+      (_) => null,
+      (success) => success.data,
+    );
+    if (group == null || group.missedPending != true) return false;
 
-  // * Batas eksklusif endDate: seluruh hari endDate masih dieksekusi
-  DateTime? _endExclusive(AutoTransactionGroup group) {
-    final end = group.endDate;
-    if (end == null) return null;
-    return DateTime(end.year, end.month, end.day + 1);
+    final now = DateTime.now();
+    var expected = group.nextExecutedAt;
+    for (final at in missedTicks(group, now)) {
+      final next = AutoScheduleCalculator.calculateNext(group, at);
+      final committed = await _commitTick(
+        group,
+        expected,
+        next,
+        (stored) {
+          // * Membatalkan klaim, jadi jadwalnya tidak habis tanpa hasil
+          if (record && !stored.hasBookableItem) {
+            throw StateError('tidak ada item yang bisa dibukukan');
+          }
+          final paused = _inPause(stored, at);
+          if (record && !paused) return [?_bookOneTick(stored, at, now)];
+          return [
+            AutoTransactionLog(
+              scheduledAt: at,
+              executedAt: now,
+              status: AutoTransactionLogStatus.skipped.index,
+              errorMessage: paused
+                  ? 'Grup sedang di-pause'
+                  : 'Dilewati oleh pengguna',
+            ),
+          ];
+        },
+        allowPaused: true,
+        missed: true,
+      );
+      if (committed == null) return false;
+      expected = next;
+    }
+    final cleared = await _repo.clearMissed(ulid: ulid).run();
+    if (cleared.isLeft()) return false;
+    // * Run yang sedang berjalan bisa sudah melewati grup ini
+    await _inFlight;
+    await runPendingExecutions();
+    return true;
   }
 
-  bool _isPastEnd(DateTime scheduled, DateTime? endExclusive) =>
-      endExclusive != null && !scheduled.isBefore(endExclusive);
+  // ─── Private ──────────────────────────────────────────────────────────────
 
   // * Klaim tick + pembukuan + log dalam satu write transaction. Return null
   // * jika klaim kalah atau commit gagal (semua perubahan di-rollback).
@@ -86,8 +203,9 @@ class AutoTransactionScheduler {
     AutoTransactionGroup group,
     DateTime? expected,
     DateTime next,
-    List<AutoTransactionLog> Function() book, {
+    List<AutoTransactionLog> Function(AutoTransactionGroup stored) book, {
     bool allowPaused = false,
+    bool missed = false,
   }) async {
     final result = await _repo
         .commitTick(
@@ -95,7 +213,8 @@ class AutoTransactionScheduler {
           expected: expected,
           next: next,
           allowPaused: allowPaused,
-          book: (_) => book(),
+          missed: missed,
+          book: book,
         )
         .run();
     return result.match((failure) {
@@ -109,11 +228,14 @@ class AutoTransactionScheduler {
   }
 
   Future<void> _processGroup(AutoTransactionGroup group) async {
+    // * Menunggu pilihan pengguna untuk jadwal yang terlewat
+    if (group.missedPending ?? false) return;
+
     final now = DateTime.now();
     final windowStart = now.subtract(const Duration(days: 7));
     final endExclusive = _endExclusive(group);
 
-    logDomain('Processing group: ${group.ulid} (${group.name})');
+    logDomain('Processing group: ${group.ulid}');
 
     // * Auto-resume jika pauseEndAt sudah lewat (AUTO-9)
     if (group.isPaused) {
@@ -131,15 +253,6 @@ class AutoTransactionScheduler {
       }
     }
 
-    // * Item dibaca sekali per run; template diselesaikan di dalam transaksi
-    final itemsResult = await _repo
-        .getItemsByGroup(groupUlid: group.ulid)
-        .run();
-    final List<AutoTransactionItem>? items = itemsResult.match(
-      (_) => null,
-      (success) => success.data ?? <AutoTransactionItem>[],
-    );
-
     final DateTime? initial = group.nextExecutedAt;
     DateTime? expected = initial;
     var scheduled = expected ?? now;
@@ -148,11 +261,13 @@ class AutoTransactionScheduler {
     int totalFailure = 0;
     int totalSkipped = 0;
 
-    // * Loop semua tick yang belum dieksekusi
-    while (!scheduled.isAfter(now) && !_isPastEnd(scheduled, endExclusive)) {
-      final next = AutoScheduleCalculator.calculateNext(group, scheduled);
-      final at = scheduled;
-      final committed = await _commitTick(group, expected, next, () {
+    // * Loop semua jadwal yang belum dieksekusi. `scheduled` adalah penunjuk
+    // * tersimpan, `slot` tanggal dan jam jadwalnya
+    var slot = AutoScheduleCalculator.pointer(group) ?? scheduled;
+    while (!slot.isAfter(now) && !_isPastEnd(slot, endExclusive)) {
+      final next = AutoScheduleCalculator.calculateNext(group, slot);
+      final at = slot;
+      final committed = await _commitTick(group, expected, next, (stored) {
         if (at.isBefore(windowStart)) {
           // * Terlalu lama terlewat → skip
           return [
@@ -164,7 +279,7 @@ class AutoTransactionScheduler {
             ),
           ];
         }
-        return [_bookOneTick(group, items, at, now)];
+        return [?_bookOneTick(stored, at, now)];
       });
       if (committed == null) {
         // * Runner lain/pengguna sudah mengubah grup, atau commit gagal
@@ -185,11 +300,12 @@ class AutoTransactionScheduler {
       }
 
       scheduled = next;
+      slot = next;
     }
 
     // * Nonaktifkan grup jika sudah melewati endDate (inklusif seharian)
     bool stillActive = group.isActive;
-    if (_isPastEnd(scheduled, endExclusive)) {
+    if (_isPastEnd(slot, endExclusive)) {
       stillActive = false;
       logInfo('Group ${group.ulid} nonaktif karena melewati endDate');
     }
@@ -199,13 +315,15 @@ class AutoTransactionScheduler {
         .updateGroupAfterExecution(
           ulid: group.ulid,
           expectedNext: scheduled,
-          nextExecutedAt: scheduled,
+          nextExecutedAt: slot,
           lastExecutedAt: now,
           isActive: stillActive,
         )
         .run();
-    final stored = (await _repo.getGroupByUlid(ulid: group.ulid).run())
-        .match((_) => null, (success) => success.data);
+    final stored = (await _repo.getGroupByUlid(ulid: group.ulid).run()).match(
+      (_) => null,
+      (success) => success.data,
+    );
     stillActive = stored?.isActive ?? stillActive;
 
     // * Re-arm exact alarm for the next tick so subsequent executions are
@@ -213,7 +331,7 @@ class AutoTransactionScheduler {
     if (stillActive && _alarmService != null) {
       // Reflect the updated nextExecutedAt on the in-memory group object
       // so the alarm service sees the correct next time.
-      group.nextExecutedAt = stored?.nextExecutedAt ?? scheduled;
+      group.nextExecutedAt = stored?.nextExecutedAt ?? slot;
       group.isActive = stillActive;
       await _alarmService.scheduleForGroup(group);
     } else if (!stillActive && _alarmService != null) {
@@ -237,7 +355,7 @@ class AutoTransactionScheduler {
     DateTime? endExclusive,
   ) async {
     final skipped = <DateTime>[];
-    var scheduled = group.nextExecutedAt ?? now;
+    var scheduled = AutoScheduleCalculator.pointer(group) ?? now;
     while (!scheduled.isAfter(now)) {
       if (!_isPastEnd(scheduled, endExclusive)) skipped.add(scheduled);
       scheduled = AutoScheduleCalculator.calculateNext(group, scheduled);
@@ -247,7 +365,7 @@ class AutoTransactionScheduler {
       group,
       group.nextExecutedAt,
       scheduled,
-      () => [
+      (_) => [
         for (final at in skipped)
           AutoTransactionLog(
             scheduledAt: at,
@@ -275,67 +393,76 @@ class AutoTransactionScheduler {
   }
 
   // * Dijalankan sinkron di dalam write transaction commitTick: exception di
-  // * sini me-rollback klaim, transaksi, dan saldo sekaligus
-  AutoTransactionLog _bookOneTick(
+  // * sini me-rollback klaim, transaksi, dan saldo sekaligus. Item juga dibaca
+  // * di sini: impor yang bersamaan mengganti semua id internal
+  AutoTransactionLog? _bookOneTick(
     AutoTransactionGroup group,
-    List<AutoTransactionItem>? allItems,
-    DateTime scheduledAt,
+    DateTime at,
     DateTime now,
   ) {
-    if (allItems == null) {
+    final scheduledFor = AutoScheduleCalculator.scheduledFor(group, at);
+    // * Sudah dibukukan versi lama (yang belum memberi ID tetap)
+    if (_repo.wasBookedSync(group, at)) return null;
+
+    // * Mis. jadwal selama jeda yang baru diketahui setelah jedanya berakhir
+    if (_beforeEffective(group, scheduledFor)) {
       return AutoTransactionLog(
-        scheduledAt: scheduledAt,
+        scheduledAt: at,
         executedAt: now,
-        status: AutoTransactionLogStatus.failed.index,
-        errorMessage: 'Gagal membaca item grup',
+        status: AutoTransactionLogStatus.skipped.index,
+        errorMessage: 'Di luar masa berlaku jadwal',
       );
     }
 
-    final activeItems = allItems.where((i) => i.isActive).toList();
+    final activeItems = group.liveItems.where((i) => i.isActive).toList()
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
     if (activeItems.isEmpty) {
       return AutoTransactionLog(
-        scheduledAt: scheduledAt,
+        scheduledAt: at,
         executedAt: now,
         status: AutoTransactionLogStatus.skipped.index,
         errorMessage: 'Tidak ada item aktif dalam grup',
       );
     }
 
-    // * Build params dari template transaction pada setiap item
     final params = <CreateTransactionParams>[];
     final skipErrors = <String>[];
 
     for (final item in activeItems) {
-      final template = item.transaction.target;
-      if (template == null) {
-        skipErrors.add('Item ${item.ulid}: template transaksi tidak ditemukan');
+      // * ID tetap: jadwal yang sama tidak dibukukan lagi, juga kalau
+      // * transaksinya sudah dihapus pengguna
+      if (_transactionRepo.transactionExistsSync(
+        recurringTransactionId(item.ulid, scheduledFor),
+      )) {
         continue;
       }
-      final assetUlid = template.asset.target?.ulid;
-      if (assetUlid == null) {
-        skipErrors.add('Item ${item.ulid}: aset template tidak ditemukan');
+      final assetUlid = item.asset.target?.ulid;
+      if (!item.isComplete || assetUlid == null) {
+        skipErrors.add('Item ${item.ulid}: isi item belum lengkap');
         continue;
       }
       params.add(
         CreateTransactionParams(
           assetUlid: assetUlid,
-          categoryUlid: template.category.target?.ulid,
-          type: template.direction,
-          amount: template.amount,
-          transactionDate: scheduledAt,
-          description: template.description,
+          categoryUlid: item.category.target?.ulid,
+          type: CategoryType.values[item.type!],
+          amountMinor: item.amountMinor,
+          transactionDate: at,
+          description: item.description,
+          recurring: (itemUlid: item.ulid, scheduledFor: scheduledFor),
         ),
       );
     }
 
+    if (params.isEmpty && skipErrors.isEmpty) return null;
     // * Semua item invalid
     if (params.isEmpty) {
       return AutoTransactionLog(
-        scheduledAt: scheduledAt,
+        scheduledAt: at,
         executedAt: now,
         status: AutoTransactionLogStatus.failed.index,
-        failureCount: activeItems.length,
+        failureCount: skipErrors.length,
         errorMessage: skipErrors.join('; '),
       );
     }
@@ -364,7 +491,7 @@ class AutoTransactionScheduler {
     };
 
     return AutoTransactionLog(
-      scheduledAt: scheduledAt,
+      scheduledAt: at,
       executedAt: now,
       status: logStatus.index,
       successCount: successCount,

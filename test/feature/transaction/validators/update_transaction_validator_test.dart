@@ -18,10 +18,10 @@ void main() {
   });
 
   group('UpdateTransactionValidator.amount', () {
-    testWidgets('null/empty is allowed (optional on update)', (tester) async {
+    testWidgets('null/empty is rejected, not stored as 0', (tester) async {
       await loadTestLocale(tester);
-      expect(UpdateTransactionValidator.amount(null), isNull);
-      expect(UpdateTransactionValidator.amount(''), isNull);
+      expect(UpdateTransactionValidator.amount(null), isNotNull);
+      expect(UpdateTransactionValidator.amount(''), isNotNull);
     });
 
     testWidgets('rejects a non-numeric value when provided', (tester) async {
@@ -59,14 +59,15 @@ void main() {
   });
 
   group('optional fields on update', () {
-    testWidgets('assetUlid, categoryUlid, transactionDate and imagePath never produce an error', (
-      tester,
-    ) async {
-      await loadTestLocale(tester);
-      expect(UpdateTransactionValidator.assetUlid(null), isNull);
-      expect(UpdateTransactionValidator.categoryUlid(null), isNull);
-      expect(UpdateTransactionValidator.transactionDate(null), isNull);
-      expect(UpdateTransactionValidator.imagePath(null), isNull);
-    });
+    testWidgets(
+      'assetUlid, categoryUlid, transactionDate and imagePath never produce an error',
+      (tester) async {
+        await loadTestLocale(tester);
+        expect(UpdateTransactionValidator.assetUlid(null), isNull);
+        expect(UpdateTransactionValidator.categoryUlid(null), isNull);
+        expect(UpdateTransactionValidator.transactionDate(null), isNull);
+        expect(UpdateTransactionValidator.imagePath(null), isNull);
+      },
+    );
   });
 }

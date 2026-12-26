@@ -1,0 +1,23 @@
+{
+  "currency": {
+    "label": "Currency",
+    "newAmountNeeded": "Enter the amount in {to}. The {from} figure is not converted.",
+    "assetLocked": "The currency cannot be changed once the asset has had transactions or automatic items.",
+    "estimate": "Estimate, rates from {date}",
+    "ratesMissing": "No exchange rates yet, so each currency is shown on its own.",
+    "mixed": "Mixed",
+    "budgetUnknown": "No exchange rates yet, so progress cannot be calculated.",
+    "orphanOnly": "Only assets in {code} are listed, because these amounts are in {code}.",
+    "mainChanged": "Main currency changed. Amounts stay as they are.",
+    "changeFailed": "The main currency could not be changed",
+    "emptyAssetsAsk": "Also switch {count} empty asset(s), with no history and a zero balance, to {code}?",
+    "emptyAssetsChange": "Switch them",
+    "emptyAssetsKeep": "Keep as they are",
+    "listNotFiltered": "No exchange rates yet: the list is grouped by currency, and the amount range applies to {code} only."
+  },
+  "currencyShort": {
+    "billion": "{value}B",
+    "million": "{value}M",
+    "thousand": "{value}K"
+  }
+}

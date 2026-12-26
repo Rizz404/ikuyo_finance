@@ -5,7 +5,7 @@
   "entities": [
     {
       "id": "2:2954684144288155721",
-      "lastPropertyId": "9:6840462902837494151",
+      "lastPropertyId": "12:6952791072745962683",
       "name": "Budget",
       "properties": [
         {
@@ -58,13 +58,28 @@
           "id": "9:6840462902837494151",
           "name": "updatedAt",
           "type": 10
+        },
+        {
+          "id": "10:932632725318299943",
+          "name": "deletedAt",
+          "type": 10
+        },
+        {
+          "id": "11:1138218180140816475",
+          "name": "amountLimitMinor",
+          "type": 6
+        },
+        {
+          "id": "12:6952791072745962683",
+          "name": "currency",
+          "type": 9
         }
       ],
       "relations": []
     },
     {
       "id": "3:2441676717861951098",
-      "lastPropertyId": "9:8809316436254034664",
+      "lastPropertyId": "10:2014123622809533417",
       "name": "Category",
       "properties": [
         {
@@ -117,13 +132,18 @@
           "id": "9:8809316436254034664",
           "name": "updatedAt",
           "type": 10
+        },
+        {
+          "id": "10:2014123622809533417",
+          "name": "deletedAt",
+          "type": 10
         }
       ],
       "relations": []
     },
     {
       "id": "4:3788095621736996196",
-      "lastPropertyId": "11:889819445781411541",
+      "lastPropertyId": "18:7165669212261387107",
       "name": "Transaction",
       "properties": [
         {
@@ -189,13 +209,48 @@
           "id": "11:889819445781411541",
           "name": "type",
           "type": 6
+        },
+        {
+          "id": "12:8094918430034108414",
+          "name": "deletedAt",
+          "type": 10
+        },
+        {
+          "id": "13:421590289118716020",
+          "name": "amountMinor",
+          "type": 6
+        },
+        {
+          "id": "14:57212646974686448",
+          "name": "occurredOn",
+          "type": 9
+        },
+        {
+          "id": "15:5197263282652937012",
+          "name": "isAdjustment",
+          "type": 1
+        },
+        {
+          "id": "16:2507132157440463035",
+          "name": "recurringItemUlid",
+          "type": 9
+        },
+        {
+          "id": "17:1547919958048136003",
+          "name": "scheduledFor",
+          "type": 9
+        },
+        {
+          "id": "18:7165669212261387107",
+          "name": "incomeConfirmed",
+          "type": 1
         }
       ],
       "relations": []
     },
     {
       "id": "5:2126497104281392313",
-      "lastPropertyId": "8:7954948898168386314",
+      "lastPropertyId": "11:3098943683604072091",
       "name": "Asset",
       "properties": [
         {
@@ -240,13 +295,28 @@
           "id": "8:7954948898168386314",
           "name": "updatedAt",
           "type": 10
+        },
+        {
+          "id": "9:8906008330101230936",
+          "name": "deletedAt",
+          "type": 10
+        },
+        {
+          "id": "10:8539589304193825868",
+          "name": "openingBalanceMinor",
+          "type": 6
+        },
+        {
+          "id": "11:3098943683604072091",
+          "name": "currency",
+          "type": 9
         }
       ],
       "relations": []
     },
     {
       "id": "6:1819148253403484607",
-      "lastPropertyId": "22:6650204367973282538",
+      "lastPropertyId": "26:3881562469453436351",
       "name": "AutoTransactionGroup",
       "properties": [
         {
@@ -361,13 +431,33 @@
           "id": "22:6650204367973282538",
           "name": "activeDaysMask",
           "type": 6
+        },
+        {
+          "id": "23:5496890937446988689",
+          "name": "deletedAt",
+          "type": 10
+        },
+        {
+          "id": "24:2199930239149166259",
+          "name": "effectiveFrom",
+          "type": 9
+        },
+        {
+          "id": "25:6822481227220331632",
+          "name": "missedPending",
+          "type": 1
+        },
+        {
+          "id": "26:3881562469453436351",
+          "name": "nextScheduledFor",
+          "type": 9
         }
       ],
       "relations": []
     },
     {
       "id": "7:2198093558901010144",
-      "lastPropertyId": "8:655396411649182557",
+      "lastPropertyId": "14:4228207326033858981",
       "name": "AutoTransactionItem",
       "properties": [
         {
@@ -418,6 +508,42 @@
           "id": "8:655396411649182557",
           "name": "updatedAt",
           "type": 10
+        },
+        {
+          "id": "9:761855276671298809",
+          "name": "deletedAt",
+          "type": 10
+        },
+        {
+          "id": "10:1468701754022827790",
+          "name": "assetId",
+          "indexId": "16:440718498533271785",
+          "type": 11,
+          "flags": 520,
+          "relationTarget": "Asset"
+        },
+        {
+          "id": "11:7693674378095290949",
+          "name": "categoryId",
+          "indexId": "17:4215747783734593609",
+          "type": 11,
+          "flags": 520,
+          "relationTarget": "Category"
+        },
+        {
+          "id": "12:4645325761056799352",
+          "name": "type",
+          "type": 6
+        },
+        {
+          "id": "13:7977818791962979457",
+          "name": "amountMinor",
+          "type": 6
+        },
+        {
+          "id": "14:4228207326033858981",
+          "name": "description",
+          "type": 9
         }
       ],
       "relations": []
@@ -514,10 +640,39 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "10:6433311944743974431",
+      "lastPropertyId": "4:787777804807298171",
+      "name": "DataVersion",
+      "properties": [
+        {
+          "id": "1:4635132241082539401",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:4273895368798323255",
+          "name": "version",
+          "type": 6
+        },
+        {
+          "id": "3:3479533470833975501",
+          "name": "updatedAt",
+          "type": 10
+        },
+        {
+          "id": "4:787777804807298171",
+          "name": "legacyCurrency",
+          "type": 9
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "9:3633629515372709278",
-  "lastIndexId": "15:3441781257507516496",
+  "lastEntityId": "10:6433311944743974431",
+  "lastIndexId": "17:4215747783734593609",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

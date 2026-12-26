@@ -29,7 +29,14 @@ class _CategoryScreenState extends State<CategoryScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    // * Urutannya sama dengan tab; dibuka lagi di tab yang terakhir dimuat
+    const types = [null, CategoryType.expense, CategoryType.income];
+    _currentFilter = context.read<CategoryBloc>().state.currentTabType;
+    _tabController = TabController(
+      length: types.length,
+      vsync: this,
+      initialIndex: types.indexOf(_currentFilter),
+    );
     _tabController.addListener(_onTabChanged);
   }
 
@@ -70,13 +77,17 @@ class _CategoryScreenState extends State<CategoryScreen>
         if (state.writeStatus == CategoryWriteStatus.success) {
           ToastHelper.instance.showSuccess(
             context: context,
-            title: state.writeSuccessMessage ?? 'Berhasil dihapus',
+            title:
+                state.writeSuccessMessage ??
+                LocaleKeys.sharedMessageDeleted.tr(),
           );
           context.read<CategoryBloc>().add(const CategoryWriteStatusReset());
         } else if (state.writeStatus == CategoryWriteStatus.failure) {
           ToastHelper.instance.showError(
             context: context,
-            title: state.writeErrorMessage ?? 'Gagal menghapus',
+            title:
+                state.writeErrorMessage ??
+                LocaleKeys.sharedMessageDeleteFailed.tr(),
           );
           context.read<CategoryBloc>().add(const CategoryWriteStatusReset());
         }
@@ -165,13 +176,13 @@ class _CategoryScreenState extends State<CategoryScreen>
             AppText(
               LocaleKeys.categoryScreenEmptyTitle.tr(),
               style: AppTextStyle.bodyLarge,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.categoryScreenEmptySubtitle.tr(),
               style: AppTextStyle.bodySmall,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ],
         ),
@@ -214,12 +225,12 @@ class _CategoryScreenState extends State<CategoryScreen>
   ) {
     AppBatchDeleteDialog.show<Category>(
       context: context,
-      title: 'Hapus Kategori',
+      title: LocaleKeys.categoryBatchBatchTitle.tr(),
       items: categories,
       getId: (c) => c.ulid,
       searchStringOf: (c) => c.name,
       initialSelectedId: initialSelected.ulid,
-      searchHint: 'Cari kategori...',
+      searchHint: LocaleKeys.categoryBatchBatchSearch.tr(),
       itemBuilder: (category, isSelected, onToggle) =>
           CategoryCard(category: category, onTap: onToggle),
       onDelete: (selected) {

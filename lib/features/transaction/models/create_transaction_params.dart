@@ -1,26 +1,43 @@
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 
+/// Item otomatis asal dan jadwalnya (`YYYY-MM-DDTHH:MM`)
+typedef RecurringOrigin = ({String itemUlid, String scheduledFor});
+
 class CreateTransactionParams extends Equatable {
   final String assetUlid;
   final String? categoryUlid;
   final CategoryType? type;
   final double amount;
+
+  /// Nominal persis dalam satuan terkecil; kalau diisi, [amount] diabaikan
+  final int? amountMinor;
   final DateTime? transactionDate;
   final String? description;
   final String? imagePath;
+
+  /// Diisi penjadwal; ID transaksinya diturunkan dari sini
+  final RecurringOrigin? recurring;
+
+  /// Mata uang yang dilihat pengguna saat mengisi nominal; ditolak kalau
+  /// berbeda dari mata uang asetnya
+  final CurrencyCode? amountCurrency;
 
   const CreateTransactionParams({
     required this.assetUlid,
     this.categoryUlid,
     this.type,
-    required this.amount,
+    this.amount = 0,
+    this.amountMinor,
     this.transactionDate,
     this.description,
     this.imagePath,
+    this.recurring,
+    this.amountCurrency,
   });
 
   CreateTransactionParams copyWith({
@@ -37,11 +54,15 @@ class CreateTransactionParams extends Equatable {
       categoryUlid: categoryUlid != null ? categoryUlid() : this.categoryUlid,
       type: type != null ? type() : this.type,
       amount: amount ?? this.amount,
+      // * Nominal baru menggantikan nominal persis yang lama
+      amountMinor: amount == null ? amountMinor : null,
       transactionDate: transactionDate != null
           ? transactionDate()
           : this.transactionDate,
       description: description != null ? description() : this.description,
       imagePath: imagePath != null ? imagePath() : this.imagePath,
+      recurring: recurring,
+      amountCurrency: amountCurrency,
     );
   }
 
@@ -89,8 +110,11 @@ class CreateTransactionParams extends Equatable {
     categoryUlid,
     type,
     amount,
+    amountMinor,
     transactionDate,
     description,
     imagePath,
+    recurring,
+    amountCurrency,
   ];
 }

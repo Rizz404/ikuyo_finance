@@ -55,6 +55,7 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
       state.copyWith(
         status: BudgetStatus.loading,
         currentPeriodFilter: () => event.period,
+        currentTabPeriod: () => event.period,
         currentCategoryFilter: () => event.categoryUlid,
         currentSearchQuery: () => event.searchQuery,
         currentSortBy: event.sortBy ?? state.currentSortBy,
@@ -173,6 +174,8 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
     emit(
       state.copyWith(
         status: BudgetStatus.loading,
+        currentMinAmountLimit: event.clearAmounts ? () => null : null,
+        currentMaxAmountLimit: event.clearAmounts ? () => null : null,
         hasReachedMax: false,
         nextCursor: () => null,
       ),
@@ -407,6 +410,7 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
       state.copyWith(
         status: BudgetStatus.loading,
         currentPeriodFilter: () => null,
+        currentTabPeriod: () => null,
         currentCategoryFilter: () => null,
         currentSearchQuery: () => null,
         currentSortBy: BudgetSortBy.createdAt,

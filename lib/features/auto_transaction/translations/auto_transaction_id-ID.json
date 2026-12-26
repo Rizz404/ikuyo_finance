@@ -41,13 +41,13 @@
       "upsertError": "Gagal menyimpan grup",
       "upsertSuccess": "Grup berhasil disimpan",
       "singleItemModeLabel": "Satu item langsung",
-      "singleItemModeHint": "Langsung hubungkan transaksi tanpa kelola daftar item",
-      "singleItemNameHint": "Kosongkan untuk pakai nama transaksi",
+      "singleItemModeHint": "Isi satu item di sini, tanpa mengelola daftar item",
+      "singleItemNameHint": "Kosongkan untuk memakai deskripsi item",
       "syncWithItemLabel": "Samakan dengan item",
-      "syncWithItemHint": "Isi nama & deskripsi otomatis dari transaksi yang terhubung"
+      "syncWithItemHint": "Isi nama dari deskripsi item"
     },
     "itemList": {
-      "emptySubtitle": "Tekan + untuk menambah template transaksi",
+      "emptySubtitle": "Tekan + untuk menambah item",
       "emptyTitle": "Belum ada item",
       "reorderHint": "Tahan dan seret untuk mengurutkan",
       "title": "Item Grup"
@@ -59,11 +59,11 @@
       "deleteTitle": "Hapus Item",
       "editTitle": "Edit Item",
       "save": "Simpan",
-      "transactionHint": "Pilih transaksi sebagai template",
-      "transactionLabel": "Template Transaksi",
+      "transactionHint": "Opsional: isi formulir dari sebuah transaksi",
+      "transactionLabel": "Salin dari transaksi",
       "upsertError": "Gagal menyimpan item",
       "upsertSuccess": "Item berhasil disimpan",
-      "createNewTransaction": "Buat transaksi baru"
+      "incomplete": "Belum lengkap: ketuk untuk mengisi"
     },
     "log": {
       "emptyTitle": "Belum ada log eksekusi",
@@ -92,7 +92,7 @@
       "pausedManually": "Dijeda manual",
       "pausedUntil": "Dijeda hingga {date}",
       "everyNDays": "Setiap {n} hari",
-      "running": "Berjalan",
+      "paused": "Dijeda",
       "singleItem": "Solo"
     },
     "validator": {
@@ -104,10 +104,78 @@
       "intervalDaysRequired": "Interval wajib diisi",
       "monthOfYearRequired": "Bulan wajib dipilih",
       "nameRequired": "Nama grup wajib diisi",
+      "nameMaxLength": "Nama grup maksimal 100 karakter",
+      "descriptionMaxLength": "Deskripsi maksimal 500 karakter",
       "scheduleHourInvalid": "Jam harus 0–23",
       "scheduleMinuteInvalid": "Menit harus 0–59",
       "startDateRequired": "Tanggal mulai wajib diisi",
-      "transactionRequired": "Pilih transaksi terlebih dahulu"
+      "amountTooLarge": "Nominal terlalu besar"
     }
+  },
+  "autoMessage": {
+    "failed": "Tindakan gagal. Silakan coba lagi.",
+    "nameTooLong": "Nama grup maksimal {max} karakter",
+    "sameTimeLimit": "Maksimal 10 grup dengan jadwal {time} yang sama",
+    "assetNotFound": "Aset tidak ditemukan",
+    "newAmount": "Isi nominal dalam mata uang aset tujuan",
+    "categoryNotFound": "Kategori tidak ditemukan",
+    "kindMismatch": "Jenis transaksi harus sama dengan jenis kategori",
+    "invalidAmount": "Nominal item tidak valid",
+    "fixSchedule": "Perbaiki jadwal grup sebelum mengaktifkannya",
+    "groupCreated": "Grup berhasil dibuat",
+    "groupNotFound": "Grup tidak ditemukan",
+    "groupUpdated": "Grup berhasil diperbarui",
+    "groupDeleted": "Grup berhasil dihapus",
+    "groupsFailed": "Gagal mengambil daftar grup",
+    "itemLimit": "Maksimal 20 item aktif per grup",
+    "itemAdded": "Item berhasil ditambahkan",
+    "itemNotFound": "Item tidak ditemukan",
+    "itemUpdated": "Item berhasil diperbarui",
+    "itemDeleted": "Item berhasil dihapus",
+    "orderSaved": "Urutan item berhasil disimpan",
+    "paused": "Grup berhasil di-pause",
+    "resumed": "Grup berhasil di-resume",
+    "chooseMissed": "Pilih dulu jadwal yang terlewat",
+    "activated": "Grup diaktifkan",
+    "deactivated": "Grup dinonaktifkan",
+    "pendingFailed": "Gagal mengambil grup yang menunggu eksekusi",
+    "logSaveFailed": "Gagal menyimpan log",
+    "logNotFound": "Log tidak ditemukan",
+    "logDeleted": "Log berhasil dihapus",
+    "groupsDeletedMany": "{count} grup berhasil dihapus",
+    "itemsDeletedMany": "{count} item berhasil dihapus",
+    "logsDeletedMany": "{count} log berhasil dihapus"
+  },
+  "autoGroupBatch": {
+    "batchTitle": "Hapus Transaksi Otomatis",
+    "batchSearch": "Cari nama grup..."
+  },
+  "autoItemBatch": {
+    "batchTitle": "Hapus Auto Item",
+    "batchSearch": "Cari item..."
+  },
+  "autoLogBatch": {
+    "batchTitle": "Hapus Log",
+    "batchSearch": "Cari log..."
+  },
+  "autoTile": {
+    "items": "Item",
+    "log": "Riwayat"
+  },
+  "autoNotification": {
+    "channel": "Transaksi Otomatis",
+    "warningChannel": "Peringatan Transaksi Otomatis",
+    "errorChannel": "Kesalahan Transaksi Otomatis",
+    "successTitle": "Transaksi Otomatis Berhasil",
+    "partialTitle": "Transaksi Otomatis Sebagian Berhasil",
+    "failedTitle": "Transaksi Otomatis Gagal",
+    "skippedTitle": "Transaksi Otomatis Dilewati",
+    "successBody": "{name}: {count} transaksi berhasil dibuat",
+    "partialBody": "{name}: {success} berhasil, {failure} gagal",
+    "failedBody": "{name}: {count} transaksi gagal dieksekusi",
+    "skippedBody": "{name}: jadwal dilewati ({count} kali)",
+    "channelAbout": "Notifikasi keberhasilan eksekusi transaksi otomatis",
+    "warningAbout": "Notifikasi peringatan eksekusi transaksi otomatis",
+    "errorAbout": "Notifikasi kesalahan eksekusi transaksi otomatis"
   }
 }

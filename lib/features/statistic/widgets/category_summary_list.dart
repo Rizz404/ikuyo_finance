@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
@@ -25,6 +26,12 @@ class CategorySummaryList extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    // * Satu kategori tanpa kurs membuat totalnya, jadi semua porsi, tidak
+    // * diketahui
+    final unknownShare = summaries.any(
+      (s) => s.total != null && s.total!.amount == null,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -45,6 +52,7 @@ class CategorySummaryList extends StatelessWidget {
             summary: summary,
             isIncome: isIncome,
             index: index,
+            unknownShare: unknownShare,
           );
         }),
       ],
@@ -56,11 +64,13 @@ class _CategorySummaryTile extends StatelessWidget {
   final CategorySummary summary;
   final bool isIncome;
   final int index;
+  final bool unknownShare;
 
   const _CategorySummaryTile({
     required this.summary,
     required this.isIncome,
     required this.index,
+    required this.unknownShare,
   });
 
   @override
@@ -98,24 +108,33 @@ class _CategorySummaryTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    AppText(
-                      context.formatMoney(summary.totalAmount),
-                      style: AppTextStyle.bodyMedium,
-                      fontWeight: FontWeight.bold,
-                      color: color,
+                    Flexible(
+                      child: AppText(
+                        summary.total == null
+                            ? context.formatMoney(
+                                summary.totalAmount,
+                                context.mainCurrency,
+                              )
+                            : context.formatTotal(summary.total!),
+                        textAlign: TextAlign.end,
+                        style: AppTextStyle.bodyMedium,
+                        fontWeight: FontWeight.bold,
+                        color: color,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    AppText(
-                      '${summary.transactionCount} '
-                      '${LocaleKeys.statisticCommonTransactionCount.tr()}',
-                      style: AppTextStyle.labelSmall,
-                      color: context.colorScheme.onSurfaceVariant,
+                    Expanded(
+                      child: AppText(
+                        '${summary.transactionCount} '
+                        '${LocaleKeys.statisticCommonTransactionCount.tr()}',
+                        style: AppTextStyle.labelSmall,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -126,7 +145,9 @@ class _CategorySummaryTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: AppText(
-                        '${summary.percentage.toStringAsFixed(1)}%',
+                        unknownShare
+                            ? '—'
+                            : '${summary.percentage.toStringAsFixed(1)}%',
                         style: AppTextStyle.labelSmall,
                         fontWeight: FontWeight.w600,
                         color: color,

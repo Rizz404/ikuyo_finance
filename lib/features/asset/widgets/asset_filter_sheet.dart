@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
@@ -199,7 +200,7 @@ class _AssetFilterSheetState extends State<AssetFilterSheet> {
                             child: AppTextField(
                               name: 'min_balance',
                               label: LocaleKeys.assetFilterMinLabel.tr(),
-                              type: AppTextFieldType.number,
+                              type: AppTextFieldType.currency,
                               initialValue: _minBalance?.toString(),
                             ),
                           ),
@@ -208,7 +209,7 @@ class _AssetFilterSheetState extends State<AssetFilterSheet> {
                             child: AppTextField(
                               name: 'max_balance',
                               label: LocaleKeys.assetFilterMaxLabel.tr(),
-                              type: AppTextFieldType.number,
+                              type: AppTextFieldType.currency,
                               initialValue: _maxBalance?.toString(),
                             ),
                           ),
@@ -304,12 +305,13 @@ class _AssetFilterSheetState extends State<AssetFilterSheet> {
 
   void _applyFilters() {
     final formValues = _formKey.currentState?.instantValue ?? {};
+    final currency = Currency.getByCode(context.mainCurrency);
 
     widget.onApplyFilter(
       AssetFilterData(
         type: _selectedType,
-        minBalance: double.tryParse(formValues['min_balance'] ?? ''),
-        maxBalance: double.tryParse(formValues['max_balance'] ?? ''),
+        minBalance: CurrencyInput.parse(formValues['min_balance'], currency),
+        maxBalance: CurrencyInput.parse(formValues['max_balance'], currency),
         sortBy: _sortBy,
         sortOrder: _sortOrder,
       ),

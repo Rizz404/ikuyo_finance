@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
+import 'package:ikuyo_finance/shared/widgets/rate_note.dart';
+import 'package:ikuyo_finance/features/transaction/widgets/transaction_totals.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
@@ -119,15 +121,20 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
     required int month,
     required List<Transaction> transactions,
   }) {
-    final totalIncome = transactions
-        .where((t) => t.direction == CategoryType.income)
-        .fold<double>(0, (sum, t) => sum + t.amount);
-
-    final totalExpense = transactions
-        .where((t) => t.direction == CategoryType.expense)
-        .fold<double>(0, (sum, t) => sum + t.amount);
-
-    final balance = totalIncome - totalExpense;
+    final totalIncome = context.totalOfTransactions(
+      transactions.where((t) => t.direction == CategoryType.income),
+    );
+    final totalExpense = context.totalOfTransactions(
+      transactions.where((t) => t.direction == CategoryType.expense),
+    );
+    final balance = context.totalOfTransactions(transactions, net: true);
+    // * Tanpa kurs, tandanya tidak diketahui
+    final positive = (balance.amount ?? 0) >= 0;
+    final balanceColor = balance.amount == null
+        ? context.colorScheme.onSurfaceVariant
+        : positive
+        ? context.semantic.success
+        : context.semantic.error;
     final transactionCount = transactions.length;
     final hasTransactions = transactions.isNotEmpty;
 
@@ -170,8 +177,13 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                   ? const BorderRadius.vertical(top: Radius.circular(16))
                   : BorderRadius.circular(16),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // * Saldo turun ke baris berikutnya kalau tidak muat
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,7 +194,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                       fontWeight: FontWeight.w600,
                       color: hasTransactions
                           ? null
-                          : context.colorScheme.outline,
+                          : context.colorScheme.onSurfaceVariant,
                     ),
                     const SizedBox(height: 2),
                     AppText(
@@ -192,7 +204,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                             )
                           : LocaleKeys.transactionEmptyTitle.tr(),
                       style: AppTextStyle.labelSmall,
-                      color: context.colorScheme.outline,
+                      color: context.colorScheme.onSurfaceVariant,
                     ),
                   ],
                 ),
@@ -204,18 +216,15 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: balance >= 0
-                          ? context.semantic.success.withValues(alpha: 0.15)
-                          : context.semantic.error.withValues(alpha: 0.15),
+                      color: balanceColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: AppText(
-                      '${balance >= 0 ? '+' : ''}${context.formatMoney(balance)}',
+                      context.formatTotal(balance, net: true),
+                      textAlign: TextAlign.end,
                       style: AppTextStyle.labelMedium,
                       fontWeight: FontWeight.w600,
-                      color: balance >= 0
-                          ? context.semantic.success
-                          : context.semantic.error,
+                      color: balanceColor,
                     ),
                   ),
               ],
@@ -255,6 +264,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                 ],
               ),
             ),
+          if (hasTransactions) RateNote(balance),
           // * Category breakdown (top 3)
           if (hasTransactions) _buildCategoryBreakdown(context, transactions),
         ],
@@ -266,7 +276,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
     required BuildContext context,
     required IconData icon,
     required String label,
-    required double amount,
+    required MoneyTotal amount,
     required Color color,
   }) {
     return Column(
@@ -276,16 +286,19 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
           children: [
             Icon(icon, size: 16, color: color),
             const SizedBox(width: 4),
-            AppText(
-              label,
-              style: AppTextStyle.labelSmall,
-              color: context.colorScheme.outline,
+            Flexible(
+              child: AppText(
+                label,
+                style: AppTextStyle.labelSmall,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 4),
         AppText(
-          context.formatMoney(amount),
+          context.formatTotal(amount),
+          textAlign: TextAlign.center,
           style: AppTextStyle.bodyMedium,
           fontWeight: FontWeight.w600,
           color: color,
@@ -305,25 +318,26 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
 
     if (expenseTransactions.isEmpty) return const SizedBox.shrink();
 
-    final Map<String, double> categoryTotals = {};
+    final byCategory = <String, List<Transaction>>{};
     final Map<String, Category> categoryMap = {};
 
     for (final t in expenseTransactions) {
       final category = t.category.target;
       final key = category?.ulid ?? 'unknown';
-      categoryTotals[key] = (categoryTotals[key] ?? 0) + t.amount;
+      (byCategory[key] ??= []).add(t);
       if (category != null) categoryMap[key] = category;
     }
 
     // * Sort by amount and take top 3
-    final sortedCategories = categoryTotals.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final sortedCategories = [
+      for (final entry in byCategory.entries)
+        MapEntry(entry.key, context.totalOfTransactions(entry.value)),
+    ]..sort((a, b) => (b.value.amount ?? 0).compareTo(a.value.amount ?? 0));
 
     final topCategories = sortedCategories.take(3).toList();
-    final totalExpense = expenseTransactions.fold<double>(
-      0,
-      (sum, t) => sum + t.amount,
-    );
+    final totalExpense = context
+        .totalOfTransactions(expenseTransactions)
+        .amount;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -337,12 +351,17 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
           AppText(
             LocaleKeys.transactionTopExpense.tr(),
             style: AppTextStyle.labelSmall,
-            color: context.colorScheme.outline,
+            color: context.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 8),
           ...topCategories.map((entry) {
             final category = categoryMap[entry.key];
-            final percentage = (entry.value / totalExpense * 100).round();
+            final amount = entry.value.amount;
+            // * Pengeluaran nol tidak punya porsi
+            final percentage =
+                amount == null || totalExpense == null || totalExpense == 0
+                ? null
+                : (amount / totalExpense * 100).round();
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -366,16 +385,21 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  AppText(
-                    '$percentage%',
-                    style: AppTextStyle.labelSmall,
-                    color: context.colorScheme.outline,
-                  ),
-                  const SizedBox(width: 8),
-                  AppText(
-                    context.formatMoney(entry.value),
-                    style: AppTextStyle.labelMedium,
-                    fontWeight: FontWeight.w600,
+                  if (percentage != null) ...[
+                    AppText(
+                      '$percentage%',
+                      style: AppTextStyle.labelSmall,
+                      color: context.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: AppText(
+                      context.formatTotal(entry.value),
+                      textAlign: TextAlign.end,
+                      style: AppTextStyle.labelMedium,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),

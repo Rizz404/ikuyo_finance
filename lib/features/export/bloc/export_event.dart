@@ -12,12 +12,10 @@ class ExportExcelRequested extends ExportEvent {
 
   // * Localized labels dikirim dari screen karena context tidak tersedia di repo
   final Map<String, String> labels;
-  final String currencySymbol;
 
   ExportExcelRequested({
     required this.params,
     required this.exportDirectory,
     required this.labels,
-    required this.currencySymbol,
   });
 }

@@ -6,6 +6,7 @@ import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/budget/bloc/budget_bloc.dart';
 import 'package:ikuyo_finance/features/budget/widgets/budget_card.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
+import 'package:ikuyo_finance/shared/widgets/load_more_listener.dart';
 
 /// * Dedicated search screen for budgets
 class BudgetSearchScreen extends StatefulWidget {
@@ -95,7 +96,7 @@ class _BudgetSearchScreenState extends State<BudgetSearchScreen> {
       onChanged: _onSearch,
       decoration: InputDecoration(
         hintText: LocaleKeys.budgetSearchHint.tr(),
-        hintStyle: TextStyle(color: context.colorScheme.outline),
+        hintStyle: TextStyle(color: context.colorScheme.onSurfaceVariant),
         border: InputBorder.none,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
@@ -120,13 +121,13 @@ class _BudgetSearchScreenState extends State<BudgetSearchScreen> {
             AppText(
               LocaleKeys.budgetSearchTitle.tr(),
               style: AppTextStyle.titleMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.budgetSearchSubtitle.tr(),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
           ],
@@ -151,7 +152,7 @@ class _BudgetSearchScreenState extends State<BudgetSearchScreen> {
             AppText(
               LocaleKeys.budgetSearchNoResults.tr(),
               style: AppTextStyle.titleMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
@@ -159,7 +160,7 @@ class _BudgetSearchScreenState extends State<BudgetSearchScreen> {
                 namedArgs: {'query': query},
               ),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
           ],
@@ -169,17 +170,21 @@ class _BudgetSearchScreenState extends State<BudgetSearchScreen> {
   }
 
   Widget _buildSearchResults(BuildContext context, BudgetState state) {
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: state.budgets.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final budget = state.budgets[index];
-        return BudgetCard(
-          budget: budget,
-          progress: state.progress[budget.ulid],
-        );
-      },
+    return LoadMoreListener(
+      canLoadMore: !state.hasReachedMax && !state.isLoadingMore,
+      onLoadMore: () => _bloc.add(const BudgetFetchedMore()),
+      child: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: state.budgets.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final budget = state.budgets[index];
+          return BudgetCard(
+            budget: budget,
+            progress: state.progress[budget.ulid],
+          );
+        },
+      ),
     );
   }
 }

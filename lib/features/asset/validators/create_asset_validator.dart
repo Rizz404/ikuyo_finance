@@ -40,6 +40,12 @@ class CreateAssetValidator {
     if (parsed < 0) {
       return LocaleKeys.assetValidatorBalanceNegative.tr();
     }
+    if (CurrencyInput.isTooLarge(
+      parsed,
+      currency ?? CurrencyInput.defaultCurrency,
+    )) {
+      return LocaleKeys.autoTransactionValidatorAmountTooLarge.tr();
+    }
     return null;
   }
 

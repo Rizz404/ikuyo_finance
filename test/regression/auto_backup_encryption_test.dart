@@ -99,6 +99,25 @@ void main() {
         now: now ?? _when,
       );
 
+  test('before the data migration the worker neither opens the database nor '
+      'writes', () async {
+    await service.setupKey(_pass);
+    final database = Directory('${root.path}/db')..createSync();
+
+    final outcome = await AutoBackupService.runEncryptedBackup(
+      keyStore: keyStore,
+      storageDirectory: database.path,
+      resolveTargetDir: () async => dir,
+      notifyFailure: (o) async => notified.add(o),
+      now: _when,
+    );
+
+    expect(outcome, AutoBackupOutcome.notMigrated);
+    expect(database.listSync(), isEmpty);
+    expect(_files(dir), isEmpty);
+    expect(notified, [AutoBackupOutcome.notMigrated]);
+  }, timeout: const Timeout(Duration(minutes: 1)));
+
   group('worker output', () {
     test('is an IKYB v1 envelope that decodes with the passphrase on the '
         'unchanged import path; wrong passphrase and tampering fail '

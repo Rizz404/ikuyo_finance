@@ -34,7 +34,10 @@ final class TransactionFetchedMore extends TransactionEvent {
 }
 
 final class TransactionRefreshed extends TransactionEvent {
-  const TransactionRefreshed();
+  const TransactionRefreshed({this.clearAmounts = false});
+
+  /// Buang batas nominal: angkanya milik mata uang utama yang lama
+  final bool clearAmounts;
 }
 
 // * Search event - dedicated for search functionality

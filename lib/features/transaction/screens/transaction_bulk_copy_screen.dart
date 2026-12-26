@@ -40,6 +40,10 @@ class _TransactionFormData {
   String? description;
   int formKeyVersion = 0;
 
+  /// Mata uang nominal aslinya; ke aset lain mata uang berarti isi ulang
+  CurrencyCode? originalCurrency;
+  CurrencyCode? currency;
+
   _TransactionFormData({
     required this.id,
     required this.formKey,
@@ -130,21 +134,28 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
       }
 
       _copyForms = transactions.map((trx) {
+        final currency = context.currencyOf(trx.asset.target?.currency);
+        // * Kategori yang jenisnya beda tidak bisa disalin (ditolak saat simpan)
+        final category = trx.category.target?.categoryType == trx.direction
+            ? trx.category.target
+            : null;
         return _TransactionFormData(
-          id: trx.ulid,
-          formKey: GlobalKey<FormBuilderState>(),
-          sourceTransaction: trx,
-          categoryType: trx.direction,
-          selectedAsset: trx.asset.target,
-          selectedCategory: trx.category.target,
-          assetUlid: trx.asset.target?.ulid,
-          assetName: trx.asset.target?.name,
-          categoryUlid: trx.category.target?.ulid,
-          categoryName: trx.category.target?.name,
-          amount: trx.amount,
-          transactionDate: DateTime.now(),
-          description: trx.description,
-        );
+            id: trx.ulid,
+            formKey: GlobalKey<FormBuilderState>(),
+            sourceTransaction: trx,
+            categoryType: trx.direction,
+            selectedAsset: trx.asset.target,
+            selectedCategory: category,
+            assetUlid: trx.asset.target?.ulid,
+            assetName: trx.asset.target?.name,
+            categoryUlid: category?.ulid,
+            categoryName: category?.name,
+            amount: context.amountOf(trx.amountMinor, currency),
+            transactionDate: DateTime.now(),
+            description: trx.description,
+          )
+          ..originalCurrency = currency
+          ..currency = currency;
       }).toList();
     });
   }
@@ -213,7 +224,7 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
         final amount =
             CurrencyInput.parse(
               amountRaw?.toString(),
-              context.read<CurrencyCubit>().state.currency,
+              Currency.getByCode(formData.currency!),
             ) ??
             0;
 
@@ -223,6 +234,7 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
             categoryUlid: values['categoryUlid'] as String?,
             type: formData.categoryType,
             amount: amount,
+            amountCurrency: formData.currency,
             transactionDate: values['transactionDate'] as DateTime?,
             description: values['description'] as String?,
           ),
@@ -232,11 +244,8 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
         invalidCount++;
 
         final errors = formData.formKey.currentState?.errors;
-        final values = formData.formKey.currentState?.value;
-        logError(
-          'Bulk copy validation failed for [${formData.sourceTransaction.description}]',
-          Exception('Validation Errors: $errors | Current Values: $values'),
-        );
+        // * Hanya nama field; isian memuat nominal dan deskripsi
+        logError('Bulk copy validation failed: ${errors?.keys.join(', ')}');
 
         final title =
             formData.sourceTransaction.description ??
@@ -256,9 +265,10 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
       if (invalidDescriptions.isNotEmpty) {
         final items = invalidDescriptions.map((e) => '• $e').join('\n');
         final suffix = invalidCount > 3
-            ? '\n• ...dan ${invalidCount - 3} lainnya'
+            ? '\n• ${LocaleKeys.transactionBulkAndMore.tr(namedArgs: {'count': '${invalidCount - 3}'})}'
             : '';
-        description = 'Data yang perlu diperbaiki:\n$items$suffix';
+        description =
+            '${LocaleKeys.transactionBulkNeedsFix.tr()}\n$items$suffix';
       }
 
       ToastHelper.instance.showError(
@@ -268,6 +278,14 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
       );
     }
   }
+
+  String _assetTypeLabel(AssetType type) => switch (type) {
+    AssetType.cash => LocaleKeys.assetTypesCash.tr(),
+    AssetType.bank => LocaleKeys.assetTypesBank.tr(),
+    AssetType.eWallet => LocaleKeys.assetTypesEWallet.tr(),
+    AssetType.stock => LocaleKeys.assetTypesStock.tr(),
+    AssetType.crypto => LocaleKeys.assetTypesCrypto.tr(),
+  };
 
   IconData _getAssetIcon(AssetType type) {
     switch (type) {
@@ -439,7 +457,7 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
                         AppText(
                           LocaleKeys.transactionBulkCopySelectToCopy.tr(),
                           style: AppTextStyle.bodyLarge,
-                          color: context.colorScheme.outline,
+                          color: context.colorScheme.onSurfaceVariant,
                         ),
                       ],
                     ),
@@ -455,11 +473,8 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
   Widget _buildForm(int index) {
     final formData = _copyForms[index];
     final sourceTransaction = formData.sourceTransaction;
-    final decimalDigits = context
-        .read<CurrencyCubit>()
-        .state
-        .currency
-        .decimalDigits;
+    final currency = formData.currency!;
+    final decimalDigits = CurrencyBook.digits(currency);
 
     final uniqueFormKey = '${formData.id}_v${formData.formKeyVersion}';
 
@@ -487,7 +502,7 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
             formData.amount =
                 CurrencyInput.parse(
                   amountRaw.toString(),
-                  context.read<CurrencyCubit>().state.currency,
+                  Currency.getByCode(formData.currency!),
                 ) ??
                 0;
           }
@@ -527,9 +542,14 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                       AppText(
-                        '${LocaleKeys.transactionBulkCopyOriginal.tr()}: ${sourceTransaction.category.target?.name ?? '-'}',
+                        LocaleKeys.transactionBulkCopyOriginal.tr(
+                          namedArgs: {
+                            'name':
+                                sourceTransaction.category.target?.name ?? '-',
+                          },
+                        ),
                         style: AppTextStyle.bodySmall,
-                        color: context.colorScheme.outline,
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),
@@ -555,8 +575,13 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
             _TypeToggle(
               selectedType: formData.categoryType,
               onChanged: (type) {
+                if (type != formData.categoryType) {
+                  formData.formKey.currentState?.fields['categoryUlid']
+                      ?.didChange(null);
+                }
                 setState(() {
                   formData.categoryType = type;
+                  formData.selectedCategory = null;
                   formData.categoryUlid = null;
                   formData.categoryName = null;
                   formData.formKeyVersion++;
@@ -565,16 +590,30 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
             ),
             const SizedBox(height: 16),
             AppTextField(
-              key: Key('${uniqueFormKey}_amount'),
+              key: Key('${uniqueFormKey}_amount_${currency.name}'),
+              currency: currency,
               name: 'amount',
               label: LocaleKeys.transactionBulkCopyAmountLabel.tr(),
               type: AppTextFieldType.currency,
               initialValue: formData.amount?.toStringAsFixed(decimalDigits),
               validator: (value) => BulkCopyTransactionValidator.amount(
                 value,
-                context.read<CurrencyCubit>().state.currency,
+                Currency.getByCode(currency),
               ),
             ),
+            if (currency != formData.originalCurrency) ...[
+              const SizedBox(height: 4),
+              AppText(
+                LocaleKeys.currencyNewAmountNeeded.tr(
+                  namedArgs: {
+                    'from': formData.originalCurrency!.name.toUpperCase(),
+                    'to': currency.name.toUpperCase(),
+                  },
+                ),
+                style: AppTextStyle.bodySmall,
+                color: context.semantic.warning,
+              ),
+            ],
             const SizedBox(height: 16),
             Row(
               children: [
@@ -590,7 +629,9 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
                     onSearch: _searchAssets,
                     itemDisplayMapper: (asset) => asset.name,
                     itemValueMapper: (asset) => asset.ulid,
-                    itemSubtitleMapper: (asset) => asset.assetType.name,
+                    itemSubtitleMapper: (asset) =>
+                        '${_assetTypeLabel(asset.assetType)} · '
+                        '${context.currencyOf(asset.currency).name.toUpperCase()}',
                     itemLeadingMapper: (asset) => Icon(
                       _getAssetIcon(asset.assetType),
                       size: 24,
@@ -601,6 +642,29 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
                       formData.selectedAsset = asset;
                       formData.assetUlid = asset?.ulid;
                       formData.assetName = asset?.name;
+                      final next = asset == null
+                          ? formData.originalCurrency!
+                          : context.currencyOf(asset.currency);
+                      if (next == formData.currency) return;
+                      final original = sourceTransaction.amountMinor;
+                      final restored =
+                          next == formData.originalCurrency && original != null;
+                      setState(() {
+                        formData.currency = next;
+                        formData.amount = restored
+                            ? context.amountOf(original, next)
+                            : null;
+                        formData.formKeyVersion++;
+                      });
+                      formData.formKey.currentState?.fields['amount']
+                          ?.didChange(
+                            restored
+                                ? CurrencyInput.formatMinor(
+                                    original,
+                                    Currency.getByCode(next),
+                                  )
+                                : '',
+                          );
                     },
                     validator: BulkCopyTransactionValidator.assetUlid,
                   ),
@@ -755,13 +819,13 @@ class _TypeButton extends StatelessWidget {
             Icon(
               icon,
               size: 16,
-              color: isSelected ? color : context.colorScheme.outline,
+              color: isSelected ? color : context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 6),
             AppText(
               label,
               style: AppTextStyle.labelMedium,
-              color: isSelected ? color : context.colorScheme.outline,
+              color: isSelected ? color : context.colorScheme.onSurfaceVariant,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
             ),
           ],

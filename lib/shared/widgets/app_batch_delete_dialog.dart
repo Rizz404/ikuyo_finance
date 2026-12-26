@@ -274,7 +274,7 @@ class _AppBatchDeleteDialogState<T> extends State<AppBatchDeleteDialog<T>> {
               ? LocaleKeys.sharedWidgetsBatchDeleteNoItems.tr()
               : LocaleKeys.sharedWidgetsBatchDeleteNoResults.tr(),
           style: AppTextStyle.bodyMedium,
-          color: context.colorScheme.outline,
+          color: context.colorScheme.onSurfaceVariant,
         ),
       );
     }

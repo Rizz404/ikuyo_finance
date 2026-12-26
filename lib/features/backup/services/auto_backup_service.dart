@@ -1,14 +1,18 @@
+import 'package:ikuyo_finance/core/locale/translator.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
-import 'package:ikuyo_finance/features/backup/models/backup_data.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_content.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_schedule_settings.dart';
 import 'package:ikuyo_finance/features/backup/repositories/backup_repository_impl.dart';
 import 'package:ikuyo_finance/features/backup/services/auto_backup_key_store.dart';
 import 'package:ikuyo_finance/features/backup/services/auto_backup_notification_service.dart';
 import 'package:ikuyo_finance/features/backup/services/backup_crypto.dart';
+import 'package:ikuyo_finance/features/data_migration/services/data_version_file.dart';
+import 'package:ikuyo_finance/features/data_migration/services/migration_guard.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,6 +32,20 @@ enum AutoBackupOutcome {
   keyUnreadable,
   tooLarge,
   failed,
+
+  /// Data belum dimigrasi: database tidak dibuka, tidak menulis
+  notMigrated,
+
+  /// Database sedang dipakai sendirian (pemulihan salinan): dicoba lagi nanti
+  busy,
+}
+
+class _Busy implements Exception {
+  const _Busy();
+}
+
+class _NotMigrated implements Exception {
+  const _NotMigrated();
 }
 
 /// Auto backup hanya memakai WorkManager (periodik, tidak eksak; bisa
@@ -131,17 +149,19 @@ class AutoBackupService {
   static Future<bool> runBackup() async {
     final outcome = await runEncryptedBackup();
     return outcome == AutoBackupOutcome.written ||
-        outcome == AutoBackupOutcome.keyMissing;
+        outcome == AutoBackupOutcome.keyMissing ||
+        outcome == AutoBackupOutcome.notMigrated;
   }
 
   /// Inti auto backup; semua dependensi platform dapat diganti di test.
   @visibleForTesting
   static Future<AutoBackupOutcome> runEncryptedBackup({
     AutoBackupKeyStore keyStore = const AutoBackupKeyStore(),
-    Future<BackupData?> Function()? exportData,
+    Future<BackupContent?> Function()? exportData,
     Future<Directory> Function()? resolveTargetDir,
     Future<void> Function(AutoBackupOutcome outcome)? notifyFailure,
     DateTime? now,
+    String? storageDirectory,
   }) async {
     final notify = notifyFailure ?? _notifyFailure;
 
@@ -163,7 +183,8 @@ class AutoBackupService {
     }
 
     try {
-      final data = await (exportData ?? _exportFromStore)();
+      final data =
+          await (exportData ?? () => _exportFromStore(storageDirectory))();
       if (data == null) {
         await _safeNotify(notify, AutoBackupOutcome.failed);
         return AutoBackupOutcome.failed;
@@ -176,6 +197,13 @@ class AutoBackupService {
       }
       talker.info('AutoBackup background selesai: $path');
       return AutoBackupOutcome.written;
+    } on _Busy {
+      talker.info('AutoBackup: database sedang dipakai; tidak ditulis');
+      return AutoBackupOutcome.busy;
+    } on _NotMigrated {
+      talker.info('AutoBackup: menunggu migrasi data; tidak ditulis');
+      await _safeNotify(notify, AutoBackupOutcome.notMigrated);
+      return AutoBackupOutcome.notMigrated;
     } catch (e, s) {
       talker.error('AutoBackup background exception', e, s);
       await _safeNotify(notify, AutoBackupOutcome.failed);
@@ -185,11 +213,22 @@ class AutoBackupService {
     }
   }
 
-  static Future<BackupData?> _exportFromStore() async {
+  static Future<BackupContent?> _exportFromStore(
+    String? storageDirectory,
+  ) async {
+    final directory =
+        storageDirectory ?? await ObjectBoxStorage.defaultDirectory();
+    if (!isDataMigrated(Directory(directory))) throw const _NotMigrated();
+    final guard = await MigrationGuard.acquire(
+      Directory(directory),
+      wait: const Duration(seconds: 30),
+    );
+    if (guard == null) throw const _Busy();
     ObjectBoxStorage? storage;
     try {
+      if (!isDataMigrated(Directory(directory))) throw const _NotMigrated();
       storage = ObjectBoxStorage();
-      await storage.init();
+      await storage.init(directory: directory);
       final result = await BackupRepositoryImpl(storage).exportData().run();
       return result.fold((failure) {
         talker.error('AutoBackup background gagal: ${failure.message}');
@@ -199,6 +238,7 @@ class AutoBackupService {
       try {
         storage?.close();
       } catch (_) {}
+      await guard.release();
     }
   }
 
@@ -224,17 +264,18 @@ class AutoBackupService {
   }
 
   static Future<void> _notifyFailure(AutoBackupOutcome outcome) async {
-    final message = switch (outcome) {
+    final t = await loadTranslator();
+    final message = t(switch (outcome) {
       AutoBackupOutcome.keyMissing =>
-        'Atur passphrase backup di aplikasi untuk melanjutkan backup '
-            'otomatis terenkripsi. Tidak ada file yang ditulis.',
+        LocaleKeys.backupNotificationKeyMissingReason,
       AutoBackupOutcome.keyUnreadable =>
-        'Kunci backup tidak dapat dibaca. Buka aplikasi dan atur ulang '
-            'passphrase backup. Tidak ada file yang ditulis.',
-      AutoBackupOutcome.tooLarge =>
-        'Data melebihi batas ukuran backup. Tidak ada file yang ditulis.',
-      _ => 'Backup otomatis gagal. Backup lama tetap disimpan.',
-    };
+        LocaleKeys.backupNotificationKeyUnreadableReason,
+      AutoBackupOutcome.tooLarge => LocaleKeys.backupNotificationTooLargeReason,
+      AutoBackupOutcome.busy => LocaleKeys.backupNotificationBusyReason,
+      AutoBackupOutcome.notMigrated =>
+        LocaleKeys.backupNotificationNotMigratedReason,
+      _ => LocaleKeys.backupNotificationOtherReason,
+    });
     final service = AutoBackupNotificationService();
     await service.initializeForBackground();
     await service.showFailure(message);
@@ -277,7 +318,7 @@ class AutoBackupService {
   @visibleForTesting
   static Future<String?> writeBackupFile(
     Directory targetDir,
-    BackupData backupData,
+    BackupContent backupData,
     BackupKeyMaterial key, {
     DateTime? now,
   }) async {

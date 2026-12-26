@@ -12,11 +12,14 @@ import 'package:ikuyo_finance/core/extensions/backup_frequency_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/utils/toast_helper.dart';
 import 'package:ikuyo_finance/features/backup/bloc/backup_bloc.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_content.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_data.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_schedule_settings.dart';
 import 'package:ikuyo_finance/features/backup/services/auto_backup_key_store.dart';
 import 'package:ikuyo_finance/features/backup/services/backup_crypto.dart';
+import 'package:ikuyo_finance/features/backup/services/backup_rounding.dart';
 import 'package:ikuyo_finance/features/backup/widgets/backup_passphrase_dialog.dart';
+import 'package:ikuyo_finance/features/data_migration/widgets/rounding_dialog.dart';
 import 'package:ikuyo_finance/shared/widgets/app_button.dart';
 import 'package:ikuyo_finance/shared/widgets/app_file_picker.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
@@ -91,9 +94,8 @@ class _BackupScreenState extends State<BackupScreen> {
         if (!requested.isGranted && mounted) {
           ToastHelper.instance.showError(
             context: context,
-            title: 'Izin diperlukan',
-            description:
-                'Izin akses semua file diperlukan untuk menyimpan ke direktori yang dipilih.',
+            title: LocaleKeys.backupDirectoryPermissionTitle.tr(),
+            description: LocaleKeys.backupDirectoryPermissionBody.tr(),
           );
           return;
         }
@@ -101,7 +103,7 @@ class _BackupScreenState extends State<BackupScreen> {
     }
 
     final result = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: 'Pilih direktori ekspor',
+      dialogTitle: LocaleKeys.backupDirectoryPickTitle.tr(),
       initialDirectory: _exportDirectory.isNotEmpty ? _exportDirectory : null,
     );
     if (result == null || !mounted) return;
@@ -115,8 +117,8 @@ class _BackupScreenState extends State<BackupScreen> {
       if (!mounted) return;
       ToastHelper.instance.showError(
         context: context,
-        title: 'Tidak bisa diakses',
-        description: 'Direktori ini tidak dapat ditulis. Pilih direktori lain.',
+        title: LocaleKeys.backupDirectoryDeniedTitle.tr(),
+        description: LocaleKeys.backupDirectoryDeniedBody.tr(),
       );
       return;
     }
@@ -166,26 +168,40 @@ class _BackupScreenState extends State<BackupScreen> {
       }
 
       if (!mounted) return;
+      final content = decoded.content;
       // * Metadata mata uang yang tidak didukung ditolak sebelum konfirmasi
-      final currency = decoded.data.currency;
-      if (currency != null && !currency.isSupported) {
-        ToastHelper.instance.showError(
-          context: context,
-          title: LocaleKeys.backupScreenError.tr(),
-          description: LocaleKeys.backupScreenCurrencyUnsupported.tr(
-            namedArgs: {'code': currency.code},
-          ),
-        );
-        return;
+      if (content is BackupData) {
+        final currency = content.currency;
+        if (currency != null && !currency.isSupported) {
+          ToastHelper.instance.showError(
+            context: context,
+            title: LocaleKeys.backupScreenError.tr(),
+            description: LocaleKeys.backupScreenCurrencyUnsupported.tr(
+              namedArgs: {'code': currency.code},
+            ),
+          );
+          return;
+        }
       }
       final toImport = await _showImportConfirmDialog(
-        decoded.data,
+        content,
         legacyPlaintext: !decoded.wasEncrypted,
       );
+      if (toImport == null || !mounted) return;
 
-      if (toImport != null && mounted) {
-        context.read<BackupBloc>().add(BackupImportRequested(toImport));
+      // * Backup lama dibulatkan seperti migrasi, hanya setelah disetujui
+      var roundingApproved = false;
+      if (toImport is BackupData) {
+        final code = toImport.currency!.currencyCode!;
+        final rounding = roundingInBackup(toImport, code);
+        if (rounding.isNotEmpty) {
+          roundingApproved = await showRoundingDialog(context, code, rounding);
+          if (!roundingApproved || !mounted) return;
+        }
       }
+      context.read<BackupBloc>().add(
+        BackupImportRequested(toImport, roundingApproved: roundingApproved),
+      );
     } on BackupCryptoException catch (e) {
       if (!mounted) return;
       ToastHelper.instance.showError(
@@ -208,13 +224,13 @@ class _BackupScreenState extends State<BackupScreen> {
   /// Mengembalikan data yang akan diimpor, atau null bila dibatalkan.
   /// * Backup tanpa metadata mata uang: pengguna wajib memilih mata uang
   ///   backup secara eksplisit; tidak ditebak dari mata uang DB saat ini
-  Future<BackupData?> _showImportConfirmDialog(
-    BackupData backupData, {
+  Future<BackupContent?> _showImportConfirmDialog(
+    BackupContent backup, {
     bool legacyPlaintext = false,
   }) {
-    final needsCurrency = backupData.currency == null;
+    final needsCurrency = backup is BackupData && backup.currency == null;
     CurrencyCode? declared;
-    return showDialog<BackupData>(
+    return showDialog<BackupContent>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
@@ -265,22 +281,22 @@ class _BackupScreenState extends State<BackupScreen> {
               const SizedBox(height: 12),
               _buildSummaryItem(
                 LocaleKeys.backupScreenCategories.tr(),
-                backupData.categories.length,
+                backup.count('categories'),
                 context,
               ),
               _buildSummaryItem(
                 LocaleKeys.backupScreenAssets.tr(),
-                backupData.assets.length,
+                backup.count('assets'),
                 context,
               ),
               _buildSummaryItem(
                 LocaleKeys.backupScreenTransactions.tr(),
-                backupData.transactions.length,
+                backup.count('transactions'),
                 context,
               ),
               _buildSummaryItem(
                 LocaleKeys.backupScreenBudgets.tr(),
-                backupData.budgets.length,
+                backup.count('budgets'),
                 context,
               ),
               const SizedBox(height: 16),
@@ -321,10 +337,8 @@ class _BackupScreenState extends State<BackupScreen> {
                   : () => Navigator.pop(
                       context,
                       needsCurrency
-                          ? backupData.withCurrency(
-                              BackupCurrency.of(declared!),
-                            )
-                          : backupData,
+                          ? backup.withCurrency(BackupCurrency.of(declared!))
+                          : backup,
                     ),
               style: FilledButton.styleFrom(
                 backgroundColor: context.semantic.error,
@@ -337,7 +351,7 @@ class _BackupScreenState extends State<BackupScreen> {
     );
   }
 
-  Future<void> _saveExportedFile(BackupData backupData) async {
+  Future<void> _saveExportedFile(BackupContent backupData) async {
     final choice = _pendingExport;
     _pendingExport = null;
     if (choice == null) return;
@@ -745,7 +759,7 @@ class _BackupScreenState extends State<BackupScreen> {
           const SizedBox(height: 16),
           // * Directory picker
           AppText(
-            'Simpan ke direktori',
+            LocaleKeys.backupDirectorySaveTo.tr(),
             style: AppTextStyle.bodySmall,
             color: colors.textSecondary,
           ),
@@ -767,7 +781,7 @@ class _BackupScreenState extends State<BackupScreen> {
                   Expanded(
                     child: AppText(
                       _exportDirectory.isEmpty
-                          ? 'Pilih direktori...'
+                          ? LocaleKeys.backupDirectoryPick.tr()
                           : _exportDirectory,
                       style: AppTextStyle.bodySmall,
                       color: _exportDirectory.isEmpty

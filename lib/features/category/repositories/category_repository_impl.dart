@@ -1,3 +1,4 @@
+import 'package:ikuyo_finance/core/wrapper/user_exception.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
@@ -8,6 +9,7 @@ import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/category/models/create_category_params.dart';
 import 'package:ikuyo_finance/features/category/models/get_categories_params.dart';
@@ -27,13 +29,23 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
   Box<Category> get _box => _storage.box<Category>();
 
+  Category? _findCategory(String ulid) => _box
+      .query(Category_.ulid.equals(ulid).and(Category_.deletedAt.isNull()))
+      .findFirstAndClose();
+
+  int _countChildren(int categoryId) => _box
+      .query(
+        Category_.parent.equals(categoryId).and(Category_.deletedAt.isNull()),
+      )
+      .countAndClose();
+
   @override
   TaskEither<Failure, Success<Category>> createCategory(
     CreateCategoryParams params,
   ) {
     return TaskEither.tryCatch(
       () async {
-        logService('Buat kategori', params.name);
+        logService('Buat kategori');
 
         // * Save icon to app storage
         final savedIconPath = await _fileStorage.saveFile(
@@ -50,20 +62,20 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
         // * Set parent jika ada
         if (params.parentUlid != null) {
-          final parent = _box
-              .query(Category_.ulid.equals(params.parentUlid!))
-              .findFirstAndClose();
+          final parent = _findCategory(params.parentUlid!);
 
           if (parent == null) {
-            throw Exception('Kategori induk tidak ditemukan');
+            throw UserException(LocaleKeys.categoryMessageParentNotFound.tr());
           }
 
           // * Validate: parent must not have a parent (only 1 level nesting)
           // * Parent boleh punya banyak children, tapi children tidak boleh punya children lagi
           if (parent.parent.target != null) {
-            throw Exception(
-              'Tidak dapat menambahkan sub-kategori ke sub-kategori lain',
-            );
+            throw UserException(LocaleKeys.categoryMessageNestedSub.tr());
+          }
+
+          if (parent.type != category.type) {
+            throw UserException(LocaleKeys.categoryMessageTypeMismatch.tr());
           }
 
           category.parent.target = parent;
@@ -72,14 +84,17 @@ class CategoryRepositoryImpl implements CategoryRepository {
         _box.put(category);
         logInfo('Kategori berhasil dibuat');
 
-        return Success(message: 'Kategori berhasil dibuat', data: category);
+        return Success(
+          message: LocaleKeys.categoryMessageCreated.tr(),
+          data: category,
+        );
       },
       (error, stackTrace) {
         logError('Gagal membuat kategori', error, stackTrace);
         return Failure(
-          message: error.toString().contains('Exception:')
-              ? error.toString().replaceFirst('Exception: ', '')
-              : 'Gagal membuat kategori. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.categoryMessageCreateFailed.tr(),
         );
       },
     );
@@ -93,11 +108,13 @@ class CategoryRepositoryImpl implements CategoryRepository {
       () async {
         logService(
           'Ambil kategori',
-          'cursor: ${params.cursor}, limit: ${params.limit}, cari: ${params.searchQuery}, urutkan: ${params.sortBy}',
+          'cursor: ${params.cursor}, limit: ${params.limit}, urutkan: ${params.sortBy}',
         );
 
         // * Build conditions list
-        final List<Condition<Category>> conditions = [];
+        final List<Condition<Category>> conditions = [
+          Category_.deletedAt.isNull(),
+        ];
 
         // * Filter by type
         if (params.type != null) {
@@ -114,7 +131,11 @@ class CategoryRepositoryImpl implements CategoryRepository {
         // * Filter parent & root di dalam query lewat id relasi (P03)
         if (params.parentUlid != null) {
           final parentId = _box
-              .query(Category_.ulid.equals(params.parentUlid!))
+              .query(
+                Category_.ulid
+                    .equals(params.parentUlid!)
+                    .and(Category_.deletedAt.isNull()),
+              )
               .findIdsAndClose()
               .firstOrNull;
           // * Parent tidak ada: id -1 tidak cocok dengan relasi mana pun
@@ -127,16 +148,11 @@ class CategoryRepositoryImpl implements CategoryRepository {
         }
 
         // * Build query with conditions
-        QueryBuilder<Category> queryBuilder;
-        if (conditions.isNotEmpty) {
-          Condition<Category> combinedCondition = conditions.first;
-          for (int i = 1; i < conditions.length; i++) {
-            combinedCondition = combinedCondition.and(conditions[i]);
-          }
-          queryBuilder = _box.query(combinedCondition);
-        } else {
-          queryBuilder = _box.query();
+        Condition<Category> combinedCondition = conditions.first;
+        for (int i = 1; i < conditions.length; i++) {
+          combinedCondition = combinedCondition.and(conditions[i]);
         }
+        final queryBuilder = _box.query(combinedCondition);
 
         // * Apply sorting based on sortBy parameter
         final orderFlags = params.sortOrder == CategorySortOrder.descending
@@ -180,7 +196,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil kategori', error, stackTrace);
-        return Failure(message: 'Gagal mengambil kategori. Silakan coba lagi.');
+        return Failure(message: LocaleKeys.categoryMessageLoadFailed.tr());
       },
     );
   }
@@ -193,12 +209,10 @@ class CategoryRepositoryImpl implements CategoryRepository {
       () async {
         logService('Ambil kategori berdasarkan id', ulid);
 
-        final category = _box
-            .query(Category_.ulid.equals(ulid))
-            .findFirstAndClose();
+        final category = _findCategory(ulid);
 
         if (category == null) {
-          throw Exception('Kategori tidak ditemukan');
+          throw UserException(LocaleKeys.categoryMessageNotFound.tr());
         }
 
         logInfo('Kategori berhasil diambil');
@@ -207,9 +221,9 @@ class CategoryRepositoryImpl implements CategoryRepository {
       (error, stackTrace) {
         logError('Gagal mengambil kategori berdasarkan id', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Kategori tidak ditemukan'
-              : 'Gagal mengambil kategori. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.categoryMessageLoadFailed.tr(),
         );
       },
     );
@@ -223,20 +237,24 @@ class CategoryRepositoryImpl implements CategoryRepository {
       () async {
         logService('Perbarui kategori', params.ulid);
 
-        final category = _box
-            .query(Category_.ulid.equals(params.ulid))
-            .findFirstAndClose();
+        final category = _findCategory(params.ulid);
 
         if (category == null) {
-          throw Exception('Kategori tidak ditemukan');
+          throw UserException(LocaleKeys.categoryMessageNotFound.tr());
         }
 
         // ! Tipe kategori yang sudah dipakai transaksi tidak boleh diubah,
-        // ! karena arah saldo transaksi lama bergantung padanya
+        // ! karena arah saldo transaksi lama bergantung padanya. Anggaran hanya
+        // ! untuk pengeluaran; arah sebaliknya dibiarkan agar bisa diperbaiki
         if (params.type != null &&
             params.type!.index != category.type &&
-            _countTransactionsUsing(category.id) > 0) {
-          throw Exception(LocaleKeys.categoryUpsertInUseTypeChangeBlocked.tr());
+            (_countTransactionsUsing(category.id) > 0 ||
+                _countAutoItemsUsing(category.id) > 0 ||
+                params.type == CategoryType.income &&
+                    _countBudgetsUsing(category.id) > 0)) {
+          throw UserException(
+            LocaleKeys.categoryUpsertInUseTypeChangeBlocked.tr(),
+          );
         }
 
         // * Hierarki satu tipe: induk dan anak harus bertipe sama
@@ -246,13 +264,9 @@ class CategoryRepositoryImpl implements CategoryRepository {
               params.parentUlid == null &&
               !params.clearParent &&
               category.parent.target != null;
-          final hasChildren = _box
-              .query(Category_.parent.equals(category.id))
-              .countAndClose();
+          final hasChildren = _countChildren(category.id);
           if (keepsParent || hasChildren > 0) {
-            throw Exception(
-              'Tipe kategori harus sama dengan induk/sub-kategori',
-            );
+            throw UserException(LocaleKeys.categoryMessageTypeMismatch.tr());
           }
         }
 
@@ -274,40 +288,30 @@ class CategoryRepositoryImpl implements CategoryRepository {
         // * Update parent jika ada perubahan
         if (params.parentUlid != null) {
           if (params.parentUlid == params.ulid) {
-            throw Exception(
-              'Kategori tidak bisa menjadi induk dari dirinya sendiri',
-            );
+            throw UserException(LocaleKeys.categoryMessageSelfParent.tr());
           }
 
-          final parent = _box
-              .query(Category_.ulid.equals(params.parentUlid!))
-              .findFirstAndClose();
+          final parent = _findCategory(params.parentUlid!);
 
           if (parent == null) {
-            throw Exception('Kategori induk tidak ditemukan');
+            throw UserException(LocaleKeys.categoryMessageParentNotFound.tr());
           }
 
           // * Validate: parent must not have a parent (only 1 level nesting)
           if (parent.parent.target != null) {
-            throw Exception(
-              'Tidak dapat menambahkan sub-kategori ke sub-kategori lain',
-            );
+            throw UserException(LocaleKeys.categoryMessageNestedSub.tr());
           }
 
           // * Validate: category being edited must not have children
-          final childCount = _box
-              .query(Category_.parent.equals(category.id))
-              .countAndClose();
+          final childCount = _countChildren(category.id);
           if (childCount > 0) {
-            throw Exception(
-              'Kategori yang memiliki sub-kategori tidak bisa menjadi sub-kategori',
+            throw UserException(
+              LocaleKeys.categoryMessageHasChildrenCannotNest.tr(),
             );
           }
 
           if (parent.type != targetType) {
-            throw Exception(
-              'Tipe kategori harus sama dengan induk/sub-kategori',
-            );
+            throw UserException(LocaleKeys.categoryMessageTypeMismatch.tr());
           }
 
           category.parent.target = parent;
@@ -320,14 +324,17 @@ class CategoryRepositoryImpl implements CategoryRepository {
         _box.put(category);
 
         logInfo('Kategori berhasil diperbarui');
-        return Success(message: 'Kategori berhasil diperbarui', data: category);
+        return Success(
+          message: LocaleKeys.categoryMessageUpdated.tr(),
+          data: category,
+        );
       },
       (error, stackTrace) {
         logError('Gagal memperbarui kategori', error, stackTrace);
         return Failure(
-          message: error.toString().contains('Exception:')
-              ? error.toString().replaceFirst('Exception: ', '')
-              : 'Gagal memperbarui kategori. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.categoryMessageUpdateFailed.tr(),
         );
       },
     );
@@ -339,22 +346,18 @@ class CategoryRepositoryImpl implements CategoryRepository {
       () async {
         logService('Hapus kategori', ulid);
 
-        final category = _box
-            .query(Category_.ulid.equals(ulid))
-            .findFirstAndClose();
+        final category = _findCategory(ulid);
 
         if (category == null) {
-          throw Exception('Kategori tidak ditemukan');
+          throw UserException(LocaleKeys.categoryMessageNotFound.tr());
         }
 
         // * Check jika ada child categories
-        final childCount = _box
-            .query(Category_.parent.equals(category.id))
-            .countAndClose();
+        final childCount = _countChildren(category.id);
 
         if (childCount > 0) {
-          throw Exception(
-            'Tidak dapat menghapus kategori yang memiliki sub-kategori',
+          throw UserException(
+            LocaleKeys.categoryMessageHasChildrenCannotDelete.tr(),
           );
         }
 
@@ -362,7 +365,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
         final transactionCount = _countTransactionsUsing(category.id);
         final budgetCount = _countBudgetsUsing(category.id);
         if (transactionCount > 0 || budgetCount > 0) {
-          throw Exception(
+          throw UserException(
             LocaleKeys.categoryUpsertInUseDeleteBlocked.tr(
               namedArgs: {
                 'transactions': '$transactionCount',
@@ -372,20 +375,31 @@ class CategoryRepositoryImpl implements CategoryRepository {
           );
         }
 
+        final itemCount = _countAutoItemsUsing(category.id);
+        if (itemCount > 0) {
+          throw UserException(
+            LocaleKeys.categoryUpsertInUseByAutoBlocked.tr(
+              namedArgs: {'count': '$itemCount'},
+            ),
+          );
+        }
+
         // * Delete icon file from app storage
         await _fileStorage.deleteFile(category.icon);
 
-        _box.remove(category.id);
+        category.icon = null;
+        category.deletedAt = category.updatedAt = DateTime.now();
+        _box.put(category);
         logInfo('Kategori berhasil dihapus');
 
-        return const ActionSuccess(message: 'Kategori berhasil dihapus');
+        return ActionSuccess(message: LocaleKeys.categoryMessageDeleted.tr());
       },
       (error, stackTrace) {
         logError('Gagal menghapus kategori', error, stackTrace);
         return Failure(
-          message: error.toString().contains('Exception:')
-              ? error.toString().replaceFirst('Exception: ', '')
-              : 'Gagal menghapus kategori. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.categoryMessageDeleteFailed.tr(),
         );
       },
     );
@@ -405,7 +419,11 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
         // * Get all categories with the same type
         final allCategories = _box
-            .query(Category_.type.equals(type.index))
+            .query(
+              Category_.type
+                  .equals(type.index)
+                  .and(Category_.deletedAt.isNull()),
+            )
             .findAndClose();
 
         // * Filter valid parents:
@@ -430,9 +448,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
           error,
           stackTrace,
         );
-        return Failure(
-          message: 'Gagal mengambil kategori induk. Silakan coba lagi.',
-        );
+        return Failure(message: LocaleKeys.categoryMessageParentsFailed.tr());
       },
     );
   }
@@ -445,7 +461,8 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
         // * Cek keberadaan anak via relasi parent (tanpa memuat semua, NEW-5)
         final hasChildren =
-            (_box.query()..link(Category_.parent, Category_.ulid.equals(ulid)))
+            (_box.query(Category_.deletedAt.isNull())
+                  ..link(Category_.parent, Category_.ulid.equals(ulid)))
                 .countAndClose() >
             0;
 
@@ -454,7 +471,9 @@ class CategoryRepositoryImpl implements CategoryRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengecek anak kategori', error, stackTrace);
-        return Failure(message: 'Gagal mengecek anak kategori.');
+        return Failure(
+          message: LocaleKeys.categoryMessageChildCheckFailed.tr(),
+        );
       },
     );
   }
@@ -462,17 +481,32 @@ class CategoryRepositoryImpl implements CategoryRepository {
   int _countTransactionsUsing(int categoryId) {
     final query = _storage
         .box<Transaction>()
-        .query(Transaction_.category.equals(categoryId))
+        .query(
+          Transaction_.category
+              .equals(categoryId)
+              .and(Transaction_.deletedAt.isNull()),
+        )
         .build();
     final count = query.count();
     query.close();
     return count;
   }
 
+  int _countAutoItemsUsing(int categoryId) => _storage
+      .box<AutoTransactionItem>()
+      .query(
+        AutoTransactionItem_.category
+            .equals(categoryId)
+            .and(AutoTransactionItem_.deletedAt.isNull()),
+      )
+      .countAndClose();
+
   int _countBudgetsUsing(int categoryId) {
     final query = _storage
         .box<Budget>()
-        .query(Budget_.category.equals(categoryId))
+        .query(
+          Budget_.category.equals(categoryId).and(Budget_.deletedAt.isNull()),
+        )
         .build();
     final count = query.count();
     query.close();

@@ -1,6 +1,9 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/statistic/bloc/statistic_bloc.dart';
 import 'package:ikuyo_finance/features/statistic/models/category_summary.dart';
@@ -10,6 +13,7 @@ import 'package:ikuyo_finance/shared/widgets/app_text.dart';
 class StatisticChartView extends StatefulWidget {
   final List<CategorySummary> summaries;
   final double total;
+  final MoneyTotal? money;
   final StatisticChartType chartType;
   final bool isIncome;
   final ValueChanged<StatisticChartType> onChartTypeChanged;
@@ -18,6 +22,7 @@ class StatisticChartView extends StatefulWidget {
     super.key,
     required this.summaries,
     required this.total,
+    this.money,
     required this.chartType,
     required this.isIncome,
     required this.onChartTypeChanged,
@@ -65,15 +70,17 @@ class _StatisticChartViewState extends State<StatisticChartView> {
           ),
           const SizedBox(height: 16),
           AppText(
-            widget.isIncome ? 'Belum ada pendapatan' : 'Belum ada pengeluaran',
+            widget.isIncome
+                ? LocaleKeys.statisticEmptyNoIncome.tr()
+                : LocaleKeys.statisticEmptyNoExpense.tr(),
             style: AppTextStyle.bodyLarge,
-            color: context.colorScheme.outline,
+            color: context.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 8),
           AppText(
-            'Transaksi akan muncul di sini',
+            LocaleKeys.statisticEmptyHint.tr(),
             style: AppTextStyle.bodySmall,
-            color: context.colorScheme.outline.withValues(alpha: 0.7),
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ],
       ),
@@ -81,8 +88,8 @@ class _StatisticChartViewState extends State<StatisticChartView> {
   }
 
   Widget _buildChartTypeSelector(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
       children: StatisticChartType.values.map((type) {
         final isSelected = widget.chartType == type;
         return Padding(
@@ -111,6 +118,11 @@ class _StatisticChartViewState extends State<StatisticChartView> {
     );
   }
 
+  String _amountOf(BuildContext context, CategorySummary summary) =>
+      summary.total == null
+      ? context.formatMoney(summary.totalAmount, context.mainCurrency)
+      : context.formatTotal(summary.total!);
+
   Widget _buildTotalDisplay(BuildContext context) {
     final color = widget.isIncome
         ? context.semantic.success
@@ -119,13 +131,17 @@ class _StatisticChartViewState extends State<StatisticChartView> {
     return Column(
       children: [
         AppText(
-          widget.isIncome ? 'Total Pendapatan' : 'Total Pengeluaran',
+          widget.isIncome
+              ? LocaleKeys.statisticChartTotalIncome.tr()
+              : LocaleKeys.statisticChartTotalExpense.tr(),
           style: AppTextStyle.bodyMedium,
           color: context.colorScheme.onSurfaceVariant,
         ),
         const SizedBox(height: 4),
         AppText(
-          context.formatMoney(widget.total),
+          widget.money == null
+              ? context.formatMoney(widget.total, context.mainCurrency)
+              : context.formatTotal(widget.money!),
           style: AppTextStyle.headlineMedium,
           fontWeight: FontWeight.bold,
           color: color,
@@ -237,7 +253,7 @@ class _StatisticChartViewState extends State<StatisticChartView> {
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
               final summary = widget.summaries[groupIndex];
               return BarTooltipItem(
-                '${summary.categoryName}\n${context.formatMoney(summary.totalAmount)}',
+                '${summary.categoryName}\n${_amountOf(context, summary)}',
                 TextStyle(
                   color: context.colorScheme.onInverseSurface,
                   fontSize: 12,
@@ -259,8 +275,8 @@ class _StatisticChartViewState extends State<StatisticChartView> {
                 return Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: AppText(
-                    summary.categoryName.length > 6
-                        ? '${summary.categoryName.substring(0, 5)}...'
+                    summary.categoryName.characters.length > 6
+                        ? '${summary.categoryName.characters.take(5)}...'
                         : summary.categoryName,
                     style: AppTextStyle.labelSmall,
                     color: context.colorScheme.onSurfaceVariant,
@@ -358,8 +374,8 @@ class _StatisticChartViewState extends State<StatisticChartView> {
                 return Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: AppText(
-                    summary.categoryName.length > 4
-                        ? '${summary.categoryName.substring(0, 3)}...'
+                    summary.categoryName.characters.length > 4
+                        ? '${summary.categoryName.characters.take(3)}...'
                         : summary.categoryName,
                     style: AppTextStyle.labelSmall,
                     color: context.colorScheme.onSurfaceVariant,
@@ -403,7 +419,7 @@ class _StatisticChartViewState extends State<StatisticChartView> {
                 if (index >= widget.summaries.length) return null;
                 final summary = widget.summaries[index];
                 return LineTooltipItem(
-                  '${summary.categoryName}\n${context.formatMoney(summary.totalAmount)}',
+                  '${summary.categoryName}\n${_amountOf(context, summary)}',
                   TextStyle(
                     color: context.colorScheme.onInverseSurface,
                     fontSize: 12,
@@ -499,21 +515,27 @@ class _StatisticChartViewState extends State<StatisticChartView> {
   String _getChartLabel(StatisticChartType type) {
     switch (type) {
       case StatisticChartType.pie:
-        return 'Pie';
+        return LocaleKeys.statisticChartPie.tr();
       case StatisticChartType.bar:
-        return 'Bar';
+        return LocaleKeys.statisticChartBar.tr();
       case StatisticChartType.line:
-        return 'Line';
+        return LocaleKeys.statisticChartLine.tr();
     }
   }
 
   String _formatShortAmount(double amount) {
     if (amount >= 1000000000) {
-      return '${(amount / 1000000000).toStringAsFixed(1)}M';
+      return LocaleKeys.currencyShortBillion.tr(
+        namedArgs: {'value': (amount / 1000000000).toStringAsFixed(1)},
+      );
     } else if (amount >= 1000000) {
-      return '${(amount / 1000000).toStringAsFixed(1)}jt';
+      return LocaleKeys.currencyShortMillion.tr(
+        namedArgs: {'value': (amount / 1000000).toStringAsFixed(1)},
+      );
     } else if (amount >= 1000) {
-      return '${(amount / 1000).toStringAsFixed(0)}rb';
+      return LocaleKeys.currencyShortThousand.tr(
+        namedArgs: {'value': (amount / 1000).toStringAsFixed(0)},
+      );
     }
     return amount.toStringAsFixed(0);
   }

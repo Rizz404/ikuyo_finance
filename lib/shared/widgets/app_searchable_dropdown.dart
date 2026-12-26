@@ -415,9 +415,9 @@ class _AppSearchableDropdownState<T> extends State<AppSearchableDropdown<T>>
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Center(
               child: AppText(
-                'Tidak ada data lagi',
+                LocaleKeys.sharedWidgetsSearchableDropdownNoMoreData.tr(),
                 style: AppTextStyle.bodySmall,
-                color: context.colors.textTertiary,
+                color: context.colors.textSecondary,
               ),
             ),
           );
@@ -481,7 +481,7 @@ class _AppSearchableDropdownState<T> extends State<AppSearchableDropdown<T>>
                       AppText(
                         subtitle,
                         style: AppTextStyle.bodySmall,
-                        color: context.colors.textTertiary,
+                        color: context.colors.textSecondary,
                       ),
                     ],
                   ],

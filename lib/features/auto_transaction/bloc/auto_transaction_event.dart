@@ -61,11 +61,11 @@ final class AutoGroupResumed extends AutoTransactionEvent {
 final class AutoGroupWithItemCreated extends AutoTransactionEvent {
   const AutoGroupWithItemCreated({
     required this.groupParams,
-    required this.transactionUlid,
+    required this.template,
   });
 
   final CreateAutoGroupParams groupParams;
-  final String transactionUlid;
+  final AutoItemTemplate template;
 }
 
 // * Item read

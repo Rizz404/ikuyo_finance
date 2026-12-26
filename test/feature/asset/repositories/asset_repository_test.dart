@@ -37,7 +37,7 @@ void main() {
       expect(asset.ulid, isNotEmpty);
       expect(asset.name, 'Cash Wallet');
       expect(asset.assetType, AssetType.cash);
-      expect(asset.balance, 0);
+      expect(asset.balanceMinor, 0);
     });
 
     test('defaults balance to 0 when not provided', () async {
@@ -48,7 +48,7 @@ void main() {
           .run();
 
       final asset = result.getOrElse((_) => throw Exception()).data!;
-      expect(asset.balance, 0);
+      expect(asset.balanceMinor, 0);
     });
 
     test('persists the given balance', () async {
@@ -63,7 +63,7 @@ void main() {
           .run();
 
       final asset = result.getOrElse((_) => throw Exception()).data!;
-      expect(asset.balance, 1500000);
+      expect(asset.balanceMinor, 1500000);
     });
 
     test('saves the icon through AppFileStorage', () async {
@@ -283,7 +283,7 @@ void main() {
       final updated = result.getOrElse((_) => throw Exception()).data!;
       expect(updated.name, 'Wallet');
       expect(updated.assetType, AssetType.eWallet);
-      expect(updated.balance, 250);
+      expect(updated.balanceMinor, 250);
     });
 
     test('partially updates only the balance, leaving other fields untouched', () async {
@@ -308,7 +308,7 @@ void main() {
       final updated = result.getOrElse((_) => throw Exception()).data!;
       expect(updated.name, 'Cash');
       expect(updated.assetType, AssetType.cash);
-      expect(updated.balance, 900);
+      expect(updated.balanceMinor, 900);
     });
 
     test('fails for an unknown ulid', () async {

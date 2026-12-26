@@ -25,7 +25,7 @@ class AutoGroupTile extends StatelessWidget {
     this.onLongPress,
   });
 
-  bool get _isSingleItem => group.items.length == 1;
+  bool get _isSingleItem => group.liveItems.length == 1;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +71,7 @@ class AutoGroupTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         color: group.name.isEmpty
-                            ? context.colorScheme.outline
+                            ? context.colorScheme.onSurfaceVariant
                             : null,
                       ),
                     ),
@@ -85,11 +85,19 @@ class AutoGroupTile extends StatelessWidget {
                         color: statusColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: AppText(
-                        statusLabel,
-                        style: AppTextStyle.labelSmall,
-                        color: statusColor,
-                        fontWeight: FontWeight.w600,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width * 0.22,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AppText(
+                            statusLabel,
+                            style: AppTextStyle.labelSmall,
+                            color: statusColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -106,7 +114,7 @@ class AutoGroupTile extends StatelessWidget {
                   AppText(
                     group.description!,
                     style: AppTextStyle.bodySmall,
-                    color: context.colorScheme.outline,
+                    color: context.colorScheme.onSurfaceVariant,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -121,15 +129,16 @@ class AutoGroupTile extends StatelessWidget {
                     Icon(
                       Icons.schedule,
                       size: 14,
-                      color: context.colorScheme.outline,
+                      color: context.colorScheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 4),
-                    AppText(
-                      _scheduleLabel(),
-                      style: AppTextStyle.bodySmall,
-                      color: context.colorScheme.outline,
+                    Expanded(
+                      child: AppText(
+                        _scheduleLabel(),
+                        style: AppTextStyle.bodySmall,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    const Spacer(),
                     if (_isSingleItem)
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -152,14 +161,16 @@ class AutoGroupTile extends StatelessWidget {
                     else
                       AppText(
                         LocaleKeys.autoTransactionTileItems.tr(
-                          namedArgs: {'count': group.items.length.toString()},
+                          namedArgs: {
+                            'count': group.liveItems.length.toString(),
+                          },
                         ),
                         style: AppTextStyle.labelSmall,
-                        color: context.colorScheme.outline,
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                   ],
                 ),
-                if (_pauseNote(isPaused) != null) ...[
+                if (_pauseNote(context, isPaused) != null) ...[
                   const SizedBox(height: 4),
                   Row(
                     children: [
@@ -169,10 +180,12 @@ class AutoGroupTile extends StatelessWidget {
                         color: context.semantic.warning,
                       ),
                       const SizedBox(width: 4),
-                      AppText(
-                        _pauseNote(isPaused)!,
-                        style: AppTextStyle.bodySmall,
-                        color: context.semantic.warning,
+                      Flexible(
+                        child: AppText(
+                          _pauseNote(context, isPaused)!,
+                          style: AppTextStyle.bodySmall,
+                          color: context.semantic.warning,
+                        ),
                       ),
                     ],
                   ),
@@ -184,19 +197,22 @@ class AutoGroupTile extends StatelessWidget {
                       Icon(
                         Icons.arrow_forward,
                         size: 14,
-                        color: context.colorScheme.outline,
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
-                      AppText(
-                        LocaleKeys.autoTransactionTileNextRun.tr(
-                          namedArgs: {
-                            'time': DateFormat(
-                              'dd MMM yyyy HH:mm',
-                            ).format(group.nextExecutedAt!),
-                          },
+                      Flexible(
+                        child: AppText(
+                          LocaleKeys.autoTransactionTileNextRun.tr(
+                            namedArgs: {
+                              'time': DateFormat(
+                                'dd MMM yyyy HH:mm',
+                                context.locale.toString(),
+                              ).format(group.nextExecutedAt!),
+                            },
+                          ),
+                          style: AppTextStyle.bodySmall,
+                          color: context.colorScheme.onSurfaceVariant,
                         ),
-                        style: AppTextStyle.bodySmall,
-                        color: context.colorScheme.outline,
                       ),
                     ],
                   ),
@@ -207,7 +223,10 @@ class AutoGroupTile extends StatelessWidget {
                     TextButton.icon(
                       onPressed: onItemsTap,
                       icon: const Icon(Icons.list, size: 16),
-                      label: AppText('Items', style: AppTextStyle.labelSmall),
+                      label: AppText(
+                        LocaleKeys.autoTileItems.tr(),
+                        style: AppTextStyle.labelSmall,
+                      ),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -221,7 +240,10 @@ class AutoGroupTile extends StatelessWidget {
                     TextButton.icon(
                       onPressed: onLogTap,
                       icon: const Icon(Icons.history, size: 16),
-                      label: AppText('Log', style: AppTextStyle.labelSmall),
+                      label: AppText(
+                        LocaleKeys.autoTileLog.tr(),
+                        style: AppTextStyle.labelSmall,
+                      ),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -255,13 +277,13 @@ class AutoGroupTile extends StatelessWidget {
   }
 
   Widget _buildSingleItemInfo(BuildContext context) {
-    final tx = group.items.first.transaction.target;
-    if (tx == null) return const SizedBox.shrink();
+    final item = group.liveItems.first;
+    if (!item.isComplete) return const SizedBox.shrink();
 
-    final txName = tx.description ?? '—';
-    final category = tx.category.target?.name;
-    final amount = tx.amount;
-
+    final txName = item.description ?? '—';
+    final category = item.category.target?.name;
+    final currency = context.currencyOf(item.asset.target?.currency);
+    final amount = context.amountOf(item.amountMinor, currency);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -291,14 +313,14 @@ class AutoGroupTile extends StatelessWidget {
                   AppText(
                     category,
                     style: AppTextStyle.labelSmall,
-                    color: context.colorScheme.outline,
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
               ],
             ),
           ),
           const SizedBox(width: 8),
           AppText(
-            context.formatMoney(amount),
+            context.formatMoney(amount, currency),
             style: AppTextStyle.bodySmall,
             fontWeight: FontWeight.w600,
             color: context.colorScheme.primary,
@@ -309,7 +331,7 @@ class AutoGroupTile extends StatelessWidget {
   }
 
   Color _statusColor(BuildContext context, bool isPaused) {
-    if (!group.isActive) return context.colorScheme.outline;
+    if (!group.isActive) return context.colorScheme.onSurfaceVariant;
     if (isPaused) return context.semantic.warning;
     return context.semantic.success;
   }
@@ -319,7 +341,7 @@ class AutoGroupTile extends StatelessWidget {
       return LocaleKeys.autoTransactionTileInactive.tr();
     }
     if (isPaused) {
-      return LocaleKeys.autoTransactionTileRunning.tr();
+      return LocaleKeys.autoTransactionTilePaused.tr();
     }
     return LocaleKeys.autoTransactionTileActive.tr();
   }
@@ -344,13 +366,18 @@ class AutoGroupTile extends StatelessWidget {
     return '$freqLabel · $time';
   }
 
-  String? _pauseNote(bool isPaused) {
+  String? _pauseNote(BuildContext context, bool isPaused) {
     if (!isPaused) return null;
     if (group.pauseEndAt == null) {
       return LocaleKeys.autoTransactionTilePausedManually.tr();
     }
     return LocaleKeys.autoTransactionTilePausedUntil.tr(
-      namedArgs: {'date': DateFormat('dd MMM yyyy').format(group.pauseEndAt!)},
+      namedArgs: {
+        'date': DateFormat(
+          'dd MMM yyyy',
+          context.locale.toString(),
+        ).format(group.pauseEndAt!),
+      },
     );
   }
 }

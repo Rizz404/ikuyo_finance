@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
-import 'package:ikuyo_finance/features/backup/models/backup_data.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_content.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_schedule_settings.dart';
 import 'package:ikuyo_finance/features/backup/repositories/backup_repository.dart';
 import 'package:ikuyo_finance/features/backup/services/auto_backup_key_store.dart';
@@ -65,7 +65,9 @@ class BackupBloc extends Bloc<BackupEvent, BackupState> {
   ) async {
     emit(state.copyWith(status: BackupStatus.loading));
 
-    final result = await _repository.importData(event.backupData).run();
+    final result = await _repository
+        .importData(event.backup, roundingApproved: event.roundingApproved)
+        .run();
 
     result.fold(
       (failure) {

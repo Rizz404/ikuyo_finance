@@ -44,16 +44,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('CSE-4 cancelling the date picker keeps the selected date',
-      (tester) async {
+  testWidgets('CSE-4 cancelling the date picker keeps the selected date', (
+    tester,
+  ) async {
     await start(tester);
     app.router.push('/export');
     await tester.pumpAndSettle();
 
     Finder dialogButtons() => find.descendant(
-          of: find.byType(DatePickerDialog),
-          matching: find.byType(TextButton),
-        );
+      of: find.byType(DatePickerDialog),
+      matching: find.byType(TextButton),
+    );
 
     await tester.tap(find.text(LocaleKeys.exportScreenStartDate.tr()));
     await tester.pumpAndSettle();
@@ -70,43 +71,61 @@ void main() {
     expect(find.text(LocaleKeys.exportScreenStartDate.tr()), findsNothing);
   });
 
-  testWidgets('CSE-6 reopening Export does not replay the previous result toast',
-      (tester) async {
-    await start(tester);
-    final bloc = tester.element(find.byType(Navigator).first).read<ExportBloc>();
+  testWidgets(
+    'CSE-6 reopening Export does not replay the previous result toast',
+    (tester) async {
+      await start(tester);
+      final bloc = tester
+          .element(find.byType(Navigator).first)
+          .read<ExportBloc>();
 
-    bloc.add(
-      ExportExcelRequested(
-        params: const ExportParams(),
-        exportDirectory: exportDir.path,
-        labels: const {},
-        currencySymbol: 'Rp',
-      ),
-    );
-    // * File I/O nyata: beri waktu nyata sampai export selesai
-    for (var i = 0; i < 100 && bloc.state.status == ExportStatus.loading ||
-        bloc.state.status == ExportStatus.initial; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      bloc.add(
+        ExportExcelRequested(
+          params: const ExportParams(),
+          exportDirectory: exportDir.path,
+          labels: const {},
+        ),
       );
-      await tester.pump();
-    }
-    expect(bloc.state.status, ExportStatus.success, reason: bloc.state.message);
-    await tester.pumpAndSettle();
+      // * File I/O nyata: beri waktu nyata sampai export selesai
+      for (
+        var i = 0;
+        i < 100 && bloc.state.status == ExportStatus.loading ||
+            bloc.state.status == ExportStatus.initial;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(
+        bloc.state.status,
+        ExportStatus.success,
+        reason: bloc.state.message,
+      );
+      await tester.pumpAndSettle();
 
-    // * Toast auto-close 4 dtk: biarkan toast export pertama hilang dulu
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pumpAndSettle();
-    expect(find.text(LocaleKeys.exportScreenExportSuccess.tr()), findsNothing);
+      // * Toast auto-close 4 dtk: biarkan toast export pertama hilang dulu
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(LocaleKeys.exportScreenExportSuccess.tr()),
+        findsNothing,
+      );
 
-    app.router.push('/export');
-    // * Jangan pumpAndSettle: toast yang salah akan auto-close dalam 4 dtk
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+      app.router.push('/export');
+      // * Jangan pumpAndSettle: toast yang salah akan auto-close dalam 4 dtk
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
 
-    expect(find.text(LocaleKeys.exportScreenExportSuccess.tr()), findsNothing);
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pumpAndSettle();
-  }, timeout: const Timeout(Duration(seconds: 60)));
+      expect(
+        find.text(LocaleKeys.exportScreenExportSuccess.tr()),
+        findsNothing,
+      );
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    },
+    timeout: const Timeout(Duration(seconds: 60)),
+  );
 }

@@ -85,6 +85,10 @@ class _CategoryUpsertScreenState extends State<CategoryUpsertScreen> {
 
   void _onTypeChanged(int? typeIndex) {
     if (typeIndex != null) {
+      // * Induk dari jenis lama tidak boleh ikut tersimpan diam-diam
+      if (typeIndex != _selectedType.index) {
+        _formKey.currentState?.fields['parentUlid']?.didChange(null);
+      }
       setState(() {
         _selectedType = CategoryType.values[typeIndex];
       });
@@ -165,13 +169,13 @@ class _CategoryUpsertScreenState extends State<CategoryUpsertScreen> {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: context.colorScheme.outline),
+          Icon(icon, size: 20, color: context.colorScheme.onSurfaceVariant),
           const SizedBox(width: 12),
           Expanded(
             child: AppText(
               message,
               style: AppTextStyle.bodySmall,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -273,7 +277,7 @@ class _CategoryUpsertScreenState extends State<CategoryUpsertScreen> {
             onPressed: () => Navigator.of(ctx).pop(),
             child: AppText(
               LocaleKeys.categoryUpsertCancel.tr(),
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
           TextButton(
@@ -397,7 +401,7 @@ class _CategoryUpsertScreenState extends State<CategoryUpsertScreen> {
                             child: AppText(
                               widget.category!.icon!.split('/').last,
                               style: AppTextStyle.bodySmall,
-                              color: context.colorScheme.outline,
+                              color: context.colorScheme.onSurfaceVariant,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),

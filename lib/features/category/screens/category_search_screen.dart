@@ -6,6 +6,7 @@ import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/category/bloc/category_bloc.dart';
 import 'package:ikuyo_finance/features/category/widgets/category_card.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
+import 'package:ikuyo_finance/shared/widgets/load_more_listener.dart';
 
 /// * Dedicated search screen for categories
 class CategorySearchScreen extends StatefulWidget {
@@ -95,7 +96,7 @@ class _CategorySearchScreenState extends State<CategorySearchScreen> {
       onChanged: _onSearch,
       decoration: InputDecoration(
         hintText: LocaleKeys.categorySearchHint.tr(),
-        hintStyle: TextStyle(color: context.colorScheme.outline),
+        hintStyle: TextStyle(color: context.colorScheme.onSurfaceVariant),
         border: InputBorder.none,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
@@ -120,13 +121,13 @@ class _CategorySearchScreenState extends State<CategorySearchScreen> {
             AppText(
               LocaleKeys.categorySearchTitle.tr(),
               style: AppTextStyle.titleMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.categorySearchSubtitle.tr(),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
           ],
@@ -151,7 +152,7 @@ class _CategorySearchScreenState extends State<CategorySearchScreen> {
             AppText(
               LocaleKeys.categorySearchNoResults.tr(),
               style: AppTextStyle.titleMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
@@ -159,7 +160,7 @@ class _CategorySearchScreenState extends State<CategorySearchScreen> {
                 namedArgs: {'query': query},
               ),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
           ],
@@ -169,19 +170,23 @@ class _CategorySearchScreenState extends State<CategorySearchScreen> {
   }
 
   Widget _buildSearchResults(BuildContext context, CategoryState state) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 0.95,
+    return LoadMoreListener(
+      canLoadMore: !state.hasReachedMax && !state.isLoadingMore,
+      onLoadMore: () => _bloc.add(const CategoryFetchedMore()),
+      child: GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.95,
+        ),
+        itemCount: state.categories.length,
+        itemBuilder: (context, index) {
+          final category = state.categories[index];
+          return CategoryCard(category: category);
+        },
       ),
-      itemCount: state.categories.length,
-      itemBuilder: (context, index) {
-        final category = state.categories[index];
-        return CategoryCard(category: category);
-      },
     );
   }
 }

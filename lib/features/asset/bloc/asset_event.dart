@@ -28,7 +28,10 @@ final class AssetFetchedMore extends AssetEvent {
 }
 
 final class AssetRefreshed extends AssetEvent {
-  const AssetRefreshed();
+  const AssetRefreshed({this.clearAmounts = false});
+
+  /// Buang batas saldo: angkanya milik mata uang utama yang lama
+  final bool clearAmounts;
 }
 
 // * Search event - dedicated for search functionality

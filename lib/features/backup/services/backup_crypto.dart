@@ -6,7 +6,9 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart';
 import 'package:ikuyo_finance/core/utils/logger.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_content.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_data.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_v3.dart';
 
 enum BackupFileFormat { encrypted, legacyPlaintext, unknown }
 
@@ -169,10 +171,13 @@ class BackupEnvelopeHeader {
 }
 
 class DecodedBackup {
-  final BackupData data;
+  final BackupContent content;
   final bool wasEncrypted;
 
-  const DecodedBackup(this.data, {required this.wasEncrypted});
+  const DecodedBackup(this.content, {required this.wasEncrypted});
+
+  /// Isi backup format lama
+  BackupData get data => content as BackupData;
 }
 
 /// Kunci auto backup hasil Argon2id v1 dari passphrase + salt-nya.
@@ -288,7 +293,7 @@ class BackupCrypto {
   /// Ekspor portabel: terenkripsi bila [passphrase] diberikan; tanpa
   /// passphrase hanya untuk opt-out eksplisit (JSON polos format lama).
   static Future<Uint8List> encodeBackup(
-    BackupData data, {
+    BackupContent data, {
     String? passphrase,
   }) async {
     final clear = utf8.encode(data.toJsonString());
@@ -338,11 +343,11 @@ class BackupCrypto {
   }
 
   // * Closure dibuat di fungsi terpisah agar hanya membawa [bytes] ke isolate
-  static Future<BackupData> _parseInWorker(Uint8List bytes) =>
+  static Future<BackupContent> _parseInWorker(Uint8List bytes) =>
       Isolate.run(() => _parseJsonBytes(bytes));
 
   /// Dekripsi lalu parse di isolate yang sama: plaintext tidak kembali ke UI
-  static Future<BackupData> _decryptAndParse(
+  static Future<BackupContent> _decryptAndParse(
     List<int> bytes,
     String passphrase,
   ) async {
@@ -363,7 +368,7 @@ class BackupCrypto {
     }
   }
 
-  static Future<BackupData> _openAndParseInWorker(
+  static Future<BackupContent> _openAndParseInWorker(
     Uint8List passBytes,
     Uint8List envelope,
     BackupEnvelopeHeader header,
@@ -376,12 +381,15 @@ class BackupCrypto {
     }
   });
 
-  /// Worker: UTF-8 (tanpa BOM) → [BackupData]; galat apa pun = notABackup
-  static BackupData _parseJsonBytes(Uint8List bytes) {
+  /// Worker: UTF-8 (tanpa BOM) → [BackupContent]; galat apa pun = notABackup
+  static BackupContent _parseJsonBytes(Uint8List bytes) {
     try {
       final json = utf8.decode(bytes);
       final text = json.startsWith('\uFEFF') ? json.substring(1) : json;
-      return BackupData.fromJsonString(text);
+      final parsed = jsonDecode(text) as Map<String, dynamic>;
+      return parsed['version'] == BackupV3.version
+          ? BackupV3.fromJson(parsed)
+          : BackupData.fromJson(parsed);
     } catch (_) {
       throw const BackupCryptoException(BackupCryptoError.notABackup);
     }
@@ -579,7 +587,7 @@ class BackupCrypto {
   /// salt dari [key], nonce acak baru per file, header sebagai AAD.
   /// * Batas ukuran dicek pada ukuran tersegel sebelum enkripsi
   static Future<Uint8List> encryptWithKey(
-    BackupData data,
+    BackupContent data,
     BackupKeyMaterial key,
   ) async {
     final clear = utf8.encode(data.toJsonString());

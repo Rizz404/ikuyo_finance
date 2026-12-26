@@ -107,44 +107,6 @@ abstract class LocaleKeys {
   static const sharedWidgetsSearchableDropdownNoMoreData =
       'sharedWidgets.searchableDropdown.noMoreData';
 
-  // * SharedWidgets — CurrencyMigration
-  static const sharedWidgetsCurrencyMigrationStarting =
-      'sharedWidgets.currencyMigration.starting';
-  static const sharedWidgetsCurrencyMigrationSuccess =
-      'sharedWidgets.currencyMigration.success';
-  static const sharedWidgetsCurrencyMigrationFailed =
-      'sharedWidgets.currencyMigration.failed';
-  static const sharedWidgetsCurrencyMigrationTitle =
-      'sharedWidgets.currencyMigration.title';
-  static const sharedWidgetsCurrencyMigrationConfirmTitle =
-      'sharedWidgets.currencyMigration.confirmTitle';
-  static const sharedWidgetsCurrencyMigrationSuccessDesc =
-      'sharedWidgets.currencyMigration.successDesc';
-  static const sharedWidgetsCurrencyMigrationErrorDesc =
-      'sharedWidgets.currencyMigration.errorDesc';
-  static const sharedWidgetsCurrencyMigrationWarningDesc =
-      'sharedWidgets.currencyMigration.warningDesc';
-  static const sharedWidgetsCurrencyMigrationIrreversibleWarning =
-      'sharedWidgets.currencyMigration.irreversibleWarning';
-  static const sharedWidgetsCurrencyMigrationAssets =
-      'sharedWidgets.currencyMigration.assets';
-  static const sharedWidgetsCurrencyMigrationTransactions =
-      'sharedWidgets.currencyMigration.transactions';
-  static const sharedWidgetsCurrencyMigrationBudgets =
-      'sharedWidgets.currencyMigration.budgets';
-  static const sharedWidgetsCurrencyMigrationTotal =
-      'sharedWidgets.currencyMigration.total';
-  static const sharedWidgetsCurrencyMigrationDuration =
-      'sharedWidgets.currencyMigration.duration';
-  static const sharedWidgetsCurrencyMigrationRecords =
-      'sharedWidgets.currencyMigration.records';
-  static const sharedWidgetsCurrencyMigrationClose =
-      'sharedWidgets.currencyMigration.close';
-  static const sharedWidgetsCurrencyMigrationCancel =
-      'sharedWidgets.currencyMigration.cancel';
-  static const sharedWidgetsCurrencyMigrationProceed =
-      'sharedWidgets.currencyMigration.proceed';
-
   // * SharedWidgets — ThemeToggle
   static const sharedWidgetsThemeToggleSwitchToLight =
       'sharedWidgets.themeToggle.switchToLight';
@@ -173,6 +135,8 @@ abstract class LocaleKeys {
   static const assetValidatorNameMinLength = 'asset.validator.nameMinLength';
   static const assetValidatorNameMaxLength = 'asset.validator.nameMaxLength';
   static const assetValidatorTypeRequired = 'asset.validator.typeRequired';
+  static const assetValidatorBalanceRequired =
+      'asset.validator.balanceRequired';
   static const assetValidatorBalanceInvalid = 'asset.validator.balanceInvalid';
   static const assetValidatorBalanceNegative =
       'asset.validator.balanceNegative';
@@ -247,15 +211,12 @@ abstract class LocaleKeys {
   static const assetUpsertDelete = 'asset.upsert.delete';
   static const assetUpsertTypeLabel = 'asset.upsert.typeLabel';
   static const assetUpsertTypeHint = 'asset.upsert.typeHint';
-  static const assetUpsertTypeCash = 'asset.upsert.typeCash';
-  static const assetUpsertTypeBank = 'asset.upsert.typeBank';
-  static const assetUpsertTypeEWallet = 'asset.upsert.typeEWallet';
-  static const assetUpsertTypeStock = 'asset.upsert.typeStock';
-  static const assetUpsertTypeCrypto = 'asset.upsert.typeCrypto';
   static const assetUpsertCopyAsset = 'asset.upsert.copyAsset';
   static const assetUpsertNameLabel = 'asset.upsert.nameLabel';
   static const assetUpsertNamePlaceholder = 'asset.upsert.namePlaceholder';
   static const assetUpsertBalanceLabel = 'asset.upsert.balanceLabel';
+  static const assetUpsertCurrentBalanceLabel =
+      'asset.upsert.currentBalanceLabel';
   static const assetUpsertCurrentIconLabel = 'asset.upsert.currentIconLabel';
   static const assetUpsertOriginalIconLabel = 'asset.upsert.originalIconLabel';
   static const assetUpsertChangeIcon = 'asset.upsert.changeIcon';
@@ -437,6 +398,7 @@ abstract class LocaleKeys {
   static const budgetCardSpentOf = 'budget.card.spentOf';
   static const budgetCardRemaining = 'budget.card.remaining';
   static const budgetCardOverspent = 'budget.card.overspent';
+  static const budgetCardOverspentAtLeast = 'budget.card.overspentAtLeast';
 
   // * Budget — Search
   static const budgetSearchHint = 'budget.search.hint';
@@ -581,8 +543,6 @@ abstract class LocaleKeys {
   static const otherSettingTitle = 'other.setting.title';
   static const otherSettingAppearance = 'other.setting.appearance';
   static const otherSettingCurrency = 'other.setting.currency';
-  static const otherSettingCurrencyChangeSuccess =
-      'other.setting.currencyChangeSuccess';
   static const otherSettingTheme = 'other.setting.theme';
   static const otherSettingThemeTitle = 'other.setting.themeTitle';
   static const otherSettingThemeSubtitle = 'other.setting.themeSubtitle';
@@ -895,8 +855,7 @@ abstract class LocaleKeys {
   static const securityRetry = 'security.lock.retry';
   static const securityUseDeviceCredential =
       'security.lock.useDeviceCredential';
-  static const securityNoDeviceCredential =
-      'security.lock.noDeviceCredential';
+  static const securityNoDeviceCredential = 'security.lock.noDeviceCredential';
   static const securityResetLock = 'security.lock.resetLock';
   static const securityResetLockTitle = 'security.lock.resetLockTitle';
   static const securityResetLockMessage = 'security.lock.resetLockMessage';
@@ -951,8 +910,19 @@ abstract class LocaleKeys {
       'autoTransaction.validator.intervalDaysInvalid';
   static const autoTransactionValidatorStartDateRequired =
       'autoTransaction.validator.startDateRequired';
-  static const autoTransactionValidatorTransactionRequired =
-      'autoTransaction.validator.transactionRequired';
+  static const autoTransactionValidatorNameMaxLength =
+      'autoTransaction.validator.nameMaxLength';
+  static const autoTransactionValidatorDescriptionMaxLength =
+      'autoTransaction.validator.descriptionMaxLength';
+
+  // * DataCheck
+  static const dataCheckTitle = 'dataCheck.title';
+  static const dataCheckEmpty = 'dataCheck.empty';
+  static const dataCheckIntro = 'dataCheck.intro';
+  static const dataCheckUnnamed = 'dataCheck.unnamed';
+  // * Diikuti `.<DataIssueKind.name>` dan `.<DataEntity.name>`
+  static const dataCheckIssue = 'dataCheck.issue';
+  static const dataCheckEntity = 'dataCheck.entity';
 
   // * AutoTransaction — Screen
   static const autoTransactionScreenTitle = 'autoTransaction.screen.title';
@@ -1071,8 +1041,6 @@ abstract class LocaleKeys {
       'autoTransaction.itemUpsert.upsertSuccess';
   static const autoTransactionItemUpsertUpsertError =
       'autoTransaction.itemUpsert.upsertError';
-  static const autoTransactionItemUpsertCreateNewTransaction =
-      'autoTransaction.itemUpsert.createNewTransaction';
 
   // * AutoTransaction — Log
   static const autoTransactionLogTitle = 'autoTransaction.log.title';
@@ -1096,7 +1064,7 @@ abstract class LocaleKeys {
   // * AutoTransaction — Tile
   static const autoTransactionTileActive = 'autoTransaction.tile.active';
   static const autoTransactionTileInactive = 'autoTransaction.tile.inactive';
-  static const autoTransactionTileRunning = 'autoTransaction.tile.running';
+  static const autoTransactionTilePaused = 'autoTransaction.tile.paused';
   static const autoTransactionTileItems = 'autoTransaction.tile.items';
   static const autoTransactionTileNextRun = 'autoTransaction.tile.nextRun';
   static const autoTransactionTilePausedManually =
@@ -1162,4 +1130,292 @@ abstract class LocaleKeys {
   static const securityCancel = 'security.common.cancel';
   static const securitySave = 'security.common.save';
   static const securityNext = 'security.common.next';
+  static const dataMigrationRoundingTitle = 'dataMigration.roundingTitle';
+  static const dataMigrationRoundingIntro = 'dataMigration.roundingIntro';
+  static const dataMigrationRoundingRow = 'dataMigration.roundingRow';
+  static const dataMigrationOpeningShift = 'dataMigration.openingShift';
+  static const dataMigrationRoundingApprove = 'dataMigration.roundingApprove';
+  static const dataMigrationCancel = 'dataMigration.cancel';
+  static const dataMigrationWorking = 'dataMigration.working';
+  static const dataMigrationCurrencyTitle = 'dataMigration.currencyTitle';
+  static const dataMigrationCurrencyIntro = 'dataMigration.currencyIntro';
+  static const dataMigrationCurrencyWarning = 'dataMigration.currencyWarning';
+  static const dataMigrationCurrencyHint = 'dataMigration.currencyHint';
+  static const dataMigrationBalances = 'dataMigration.balances';
+  static const dataMigrationAmounts = 'dataMigration.amounts';
+  static const dataMigrationProceed = 'dataMigration.proceed';
+  static const dataMigrationFailedTitle = 'dataMigration.failedTitle';
+  static const dataMigrationUnchanged = 'dataMigration.unchanged';
+  static const dataMigrationFailureBusy = 'dataMigration.failureBusy';
+  static const dataMigrationFailureCurrencyNotChosen =
+      'dataMigration.failureCurrencyNotChosen';
+  static const dataMigrationFailureRoundingDeclined =
+      'dataMigration.failureRoundingDeclined';
+  static const dataMigrationFailureIdCollision =
+      'dataMigration.failureIdCollision';
+  static const dataMigrationFailureAmountNotConvertible =
+      'dataMigration.failureAmountNotConvertible';
+  static const dataMigrationFailureVerificationFailed =
+      'dataMigration.failureVerificationFailed';
+  static const dataMigrationFailureUnknown = 'dataMigration.failureUnknown';
+  static const dataMigrationRetry = 'dataMigration.retry';
+  static const dataMigrationShareCopy = 'dataMigration.shareCopy';
+  static const dataMigrationReportTitle = 'dataMigration.reportTitle';
+  static const dataMigrationReportOpening = 'dataMigration.reportOpening';
+  static const dataMigrationReportRounding = 'dataMigration.reportRounding';
+  static const dataMigrationReportIssues = 'dataMigration.reportIssues';
+  static const dataMigrationReportCopy = 'dataMigration.reportCopy';
+  static const dataMigrationOpen = 'dataMigration.open';
+  static const dataMigrationUnencryptedTitle = 'dataMigration.unencryptedTitle';
+  static const dataMigrationUnencryptedWarning =
+      'dataMigration.unencryptedWarning';
+  static const dataMigrationShare = 'dataMigration.share';
+  static const dataMigrationShareFailed = 'dataMigration.shareFailed';
+  static const dataMigrationCopiesTitle = 'dataMigration.copiesTitle';
+  static const dataMigrationCopiesEmpty = 'dataMigration.copiesEmpty';
+  static const dataMigrationDelete = 'dataMigration.delete';
+  static const dataMigrationDeleteCopy = 'dataMigration.deleteCopy';
+  static const dataMigrationMissedTitle = 'dataMigration.missedTitle';
+  static const dataMigrationMissedIntro = 'dataMigration.missedIntro';
+  static const dataMigrationMissedCount = 'dataMigration.missedCount';
+  static const dataMigrationMissedRecord = 'dataMigration.missedRecord';
+  static const dataMigrationMissedSkip = 'dataMigration.missedSkip';
+  static const dataMigrationMissedDone = 'dataMigration.missedDone';
+  static const dataMigrationMissedFailed = 'dataMigration.missedFailed';
+  static const dataMigrationMissedIncomplete = 'dataMigration.missedIncomplete';
+  static const dataMigrationMissedOpenItems = 'dataMigration.missedOpenItems';
+  static const dataMigrationLaunchFailed = 'dataMigration.launchFailed';
+  static const dataCheckFixIncomeTitle = 'dataCheck.fixIncomeTitle';
+  static const dataCheckFixIsIncome = 'dataCheck.fixIsIncome';
+  static const dataCheckFixIsExpense = 'dataCheck.fixIsExpense';
+  static const dataCheckFixLater = 'dataCheck.fixLater';
+  static const dataCheckFixExpenseTitle = 'dataCheck.fixExpenseTitle';
+  static const dataCheckFixKeepBalance = 'dataCheck.fixKeepBalance';
+  static const dataCheckFixReduceBalance = 'dataCheck.fixReduceBalance';
+  static const dataCheckOrphanTitle = 'dataCheck.orphanTitle';
+  static const dataCheckOrphanNote = 'dataCheck.orphanNote';
+  static const dataCheckOrphanSelectAll = 'dataCheck.orphanSelectAll';
+  static const dataCheckOrphanAsset = 'dataCheck.orphanAsset';
+  static const dataCheckOrphanMove = 'dataCheck.orphanMove';
+  static const dataCheckOrphanDelete = 'dataCheck.orphanDelete';
+  static const dataCheckOrphanDeleteConfirm = 'dataCheck.orphanDeleteConfirm';
+  static const dataCheckOrphanEmpty = 'dataCheck.orphanEmpty';
+  static const dataMigrationRestore = 'dataMigration.restore';
+  static const dataMigrationRestoreTitle = 'dataMigration.restoreTitle';
+  static const dataMigrationRestoreWarning = 'dataMigration.restoreWarning';
+  static const dataMigrationRestoring = 'dataMigration.restoring';
+  static const dataMigrationReopenFailed = 'dataMigration.reopenFailed';
+  static const dataMigrationRestoreBusy = 'dataMigration.restoreBusy';
+  static const dataMigrationRestoreUnreadable =
+      'dataMigration.restoreUnreadable';
+  static const dataMigrationCopyBeforeUpdate = 'dataMigration.copyBeforeUpdate';
+  static const dataMigrationCopyBeforeRestore =
+      'dataMigration.copyBeforeRestore';
+  static const assetUpsertInUseByAutoBlocked = 'assetUpsert.inUseByAutoBlocked';
+  static const categoryUpsertInUseByAutoBlocked =
+      'categoryUpsert.inUseByAutoBlocked';
+  static const autoTransactionItemUpsertIncomplete =
+      'autoTransaction.itemUpsert.incomplete';
+  static const autoTransactionValidatorAmountTooLarge =
+      'autoTransaction.validator.amountTooLarge';
+  static const dataMigrationCopiesTotal = 'dataMigration.copiesTotal';
+  static const currencyLabel = 'currency.label';
+  static const currencyNewAmountNeeded = 'currency.newAmountNeeded';
+  static const currencyAssetLocked = 'currency.assetLocked';
+  static const currencyEstimate = 'currency.estimate';
+  static const currencyRatesMissing = 'currency.ratesMissing';
+  static const currencyMixed = 'currency.mixed';
+  static const currencyBudgetUnknown = 'currency.budgetUnknown';
+  static const currencyOrphanOnly = 'currency.orphanOnly';
+  static const currencyMainChanged = 'currency.mainChanged';
+  static const currencyChangeFailed = 'currency.changeFailed';
+  static const currencyEmptyAssetsAsk = 'currency.emptyAssetsAsk';
+  static const currencyEmptyAssetsChange = 'currency.emptyAssetsChange';
+  static const currencyEmptyAssetsKeep = 'currency.emptyAssetsKeep';
+  static const currencyListNotFiltered = 'currency.listNotFiltered';
+  static const exportExcelColCurrency = 'export.excel.col.currency';
+  static const assetMessageCurrencyLocked = 'assetMessage.currencyLocked';
+  static const assetMessageNewBalance = 'assetMessage.newBalance';
+  static const assetMessageCreated = 'assetMessage.created';
+  static const assetMessageCreateFailed = 'assetMessage.createFailed';
+  static const assetMessageLoadFailed = 'assetMessage.loadFailed';
+  static const assetMessageNotFound = 'assetMessage.notFound';
+  static const assetMessageUpdated = 'assetMessage.updated';
+  static const assetMessageUpdateFailed = 'assetMessage.updateFailed';
+  static const assetMessageDeleted = 'assetMessage.deleted';
+  static const assetMessageDeleteFailed = 'assetMessage.deleteFailed';
+  static const assetBatchBatchTitle = 'assetBatch.batchTitle';
+  static const assetBatchBatchSearch = 'assetBatch.batchSearch';
+  static const categoryMessageParentNotFound = 'categoryMessage.parentNotFound';
+  static const categoryMessageNestedSub = 'categoryMessage.nestedSub';
+  static const categoryMessageTypeMismatch = 'categoryMessage.typeMismatch';
+  static const categoryMessageCreated = 'categoryMessage.created';
+  static const categoryMessageCreateFailed = 'categoryMessage.createFailed';
+  static const categoryMessageLoadFailed = 'categoryMessage.loadFailed';
+  static const categoryMessageNotFound = 'categoryMessage.notFound';
+  static const categoryMessageSelfParent = 'categoryMessage.selfParent';
+  static const categoryMessageHasChildrenCannotNest =
+      'categoryMessage.hasChildrenCannotNest';
+  static const categoryMessageUpdated = 'categoryMessage.updated';
+  static const categoryMessageUpdateFailed = 'categoryMessage.updateFailed';
+  static const categoryMessageHasChildrenCannotDelete =
+      'categoryMessage.hasChildrenCannotDelete';
+  static const categoryMessageDeleted = 'categoryMessage.deleted';
+  static const categoryMessageDeleteFailed = 'categoryMessage.deleteFailed';
+  static const categoryMessageParentsFailed = 'categoryMessage.parentsFailed';
+  static const categoryMessageChildCheckFailed =
+      'categoryMessage.childCheckFailed';
+  static const categoryBatchBatchTitle = 'categoryBatch.batchTitle';
+  static const categoryBatchBatchSearch = 'categoryBatch.batchSearch';
+  static const transactionMessageKindMismatch =
+      'transactionMessage.kindMismatch';
+  static const transactionMessageOrphanCurrency =
+      'transactionMessage.orphanCurrency';
+  static const transactionMessageNewAmount = 'transactionMessage.newAmount';
+  static const transactionMessageInvalidAmount =
+      'transactionMessage.invalidAmount';
+  static const transactionMessageCreatedMany = 'transactionMessage.createdMany';
+  static const transactionMessageCreatedPartly =
+      'transactionMessage.createdPartly';
+  static const transactionMessageAssetNotFound =
+      'transactionMessage.assetNotFound';
+  static const transactionMessageCategoryNotFound =
+      'transactionMessage.categoryNotFound';
+  static const transactionMessageCreated = 'transactionMessage.created';
+  static const transactionMessageCreateFailed =
+      'transactionMessage.createFailed';
+  static const transactionMessageLoadFailed = 'transactionMessage.loadFailed';
+  static const transactionMessageNotFound = 'transactionMessage.notFound';
+  static const transactionMessageUpdated = 'transactionMessage.updated';
+  static const transactionMessageUpdateFailed =
+      'transactionMessage.updateFailed';
+  static const transactionMessageDeleted = 'transactionMessage.deleted';
+  static const transactionMessageDeleteFailed =
+      'transactionMessage.deleteFailed';
+  static const transactionMessageStatisticFailed =
+      'transactionMessage.statisticFailed';
+  static const transactionBatchBatchTitle = 'transactionBatch.batchTitle';
+  static const transactionBatchBatchSearch = 'transactionBatch.batchSearch';
+  static const transactionSortActive = 'transactionSort.active';
+  static const transactionSortTransactionDate =
+      'transactionSort.transactionDate';
+  static const transactionSortCreatedAt = 'transactionSort.createdAt';
+  static const transactionBulkAndMore = 'transactionBulk.andMore';
+  static const transactionBulkNeedsFix = 'transactionBulk.needsFix';
+  static const budgetMessageCustomDates = 'budgetMessage.customDates';
+  static const budgetMessageEndBeforeStart = 'budgetMessage.endBeforeStart';
+  static const budgetMessageLimitPositive = 'budgetMessage.limitPositive';
+  static const budgetMessageCategoryNotFound = 'budgetMessage.categoryNotFound';
+  static const budgetMessageCreated = 'budgetMessage.created';
+  static const budgetMessageCreateFailed = 'budgetMessage.createFailed';
+  static const budgetMessageLoadFailed = 'budgetMessage.loadFailed';
+  static const budgetMessageNotFound = 'budgetMessage.notFound';
+  static const budgetMessageNewLimit = 'budgetMessage.newLimit';
+  static const budgetMessageUpdated = 'budgetMessage.updated';
+  static const budgetMessageUpdateFailed = 'budgetMessage.updateFailed';
+  static const budgetMessageDeleted = 'budgetMessage.deleted';
+  static const budgetMessageDeleteFailed = 'budgetMessage.deleteFailed';
+  static const budgetMessageSpentFailed = 'budgetMessage.spentFailed';
+  static const autoMessageFailed = 'autoMessage.failed';
+  static const autoMessageNameTooLong = 'autoMessage.nameTooLong';
+  static const autoMessageSameTimeLimit = 'autoMessage.sameTimeLimit';
+  static const autoMessageAssetNotFound = 'autoMessage.assetNotFound';
+  static const autoMessageNewAmount = 'autoMessage.newAmount';
+  static const autoMessageCategoryNotFound = 'autoMessage.categoryNotFound';
+  static const autoMessageKindMismatch = 'autoMessage.kindMismatch';
+  static const autoMessageInvalidAmount = 'autoMessage.invalidAmount';
+  static const autoMessageFixSchedule = 'autoMessage.fixSchedule';
+  static const autoMessageGroupCreated = 'autoMessage.groupCreated';
+  static const autoMessageGroupNotFound = 'autoMessage.groupNotFound';
+  static const autoMessageGroupUpdated = 'autoMessage.groupUpdated';
+  static const autoMessageGroupDeleted = 'autoMessage.groupDeleted';
+  static const autoMessageGroupsFailed = 'autoMessage.groupsFailed';
+  static const autoMessageItemLimit = 'autoMessage.itemLimit';
+  static const autoMessageItemAdded = 'autoMessage.itemAdded';
+  static const autoMessageItemNotFound = 'autoMessage.itemNotFound';
+  static const autoMessageItemUpdated = 'autoMessage.itemUpdated';
+  static const autoMessageItemDeleted = 'autoMessage.itemDeleted';
+  static const autoMessageOrderSaved = 'autoMessage.orderSaved';
+  static const autoMessagePaused = 'autoMessage.paused';
+  static const autoMessageResumed = 'autoMessage.resumed';
+  static const autoMessageChooseMissed = 'autoMessage.chooseMissed';
+  static const autoMessageActivated = 'autoMessage.activated';
+  static const autoMessageDeactivated = 'autoMessage.deactivated';
+  static const autoMessagePendingFailed = 'autoMessage.pendingFailed';
+  static const autoMessageLogSaveFailed = 'autoMessage.logSaveFailed';
+  static const autoMessageLogNotFound = 'autoMessage.logNotFound';
+  static const autoMessageLogDeleted = 'autoMessage.logDeleted';
+  static const autoGroupBatchBatchTitle = 'autoGroupBatch.batchTitle';
+  static const autoGroupBatchBatchSearch = 'autoGroupBatch.batchSearch';
+  static const autoItemBatchBatchTitle = 'autoItemBatch.batchTitle';
+  static const autoItemBatchBatchSearch = 'autoItemBatch.batchSearch';
+  static const autoLogBatchBatchTitle = 'autoLogBatch.batchTitle';
+  static const autoLogBatchBatchSearch = 'autoLogBatch.batchSearch';
+  static const autoTileItems = 'autoTile.items';
+  static const autoTileLog = 'autoTile.log';
+  static const autoNotificationChannel = 'autoNotification.channel';
+  static const autoNotificationWarningChannel =
+      'autoNotification.warningChannel';
+  static const autoNotificationErrorChannel = 'autoNotification.errorChannel';
+  static const autoNotificationSuccessTitle = 'autoNotification.successTitle';
+  static const autoNotificationPartialTitle = 'autoNotification.partialTitle';
+  static const autoNotificationFailedTitle = 'autoNotification.failedTitle';
+  static const autoNotificationSkippedTitle = 'autoNotification.skippedTitle';
+  static const autoNotificationSuccessBody = 'autoNotification.successBody';
+  static const autoNotificationPartialBody = 'autoNotification.partialBody';
+  static const autoNotificationFailedBody = 'autoNotification.failedBody';
+  static const autoNotificationSkippedBody = 'autoNotification.skippedBody';
+  static const autoNotificationChannelAbout = 'autoNotification.channelAbout';
+  static const autoNotificationWarningAbout = 'autoNotification.warningAbout';
+  static const autoNotificationErrorAbout = 'autoNotification.errorAbout';
+  static const backupMessageExported = 'backupMessage.exported';
+  static const backupMessageImported = 'backupMessage.imported';
+  static const backupMessageSummaryFailed = 'backupMessage.summaryFailed';
+  static const backupMessageExportFailed = 'backupMessage.exportFailed';
+  static const backupMessageImportFailed = 'backupMessage.importFailed';
+  static const backupDirectoryPermissionTitle =
+      'backupDirectory.permissionTitle';
+  static const backupDirectoryPermissionBody = 'backupDirectory.permissionBody';
+  static const backupDirectoryPickTitle = 'backupDirectory.pickTitle';
+  static const backupDirectoryDeniedTitle = 'backupDirectory.deniedTitle';
+  static const backupDirectoryDeniedBody = 'backupDirectory.deniedBody';
+  static const backupDirectorySaveTo = 'backupDirectory.saveTo';
+  static const backupDirectoryPick = 'backupDirectory.pick';
+  static const backupNotificationSuccessTitle =
+      'backupNotification.successTitle';
+  static const backupNotificationSuccessBody = 'backupNotification.successBody';
+  static const backupNotificationFailureTitle =
+      'backupNotification.failureTitle';
+  static const backupNotificationFailureBody = 'backupNotification.failureBody';
+  static const backupNotificationKeyMissingReason =
+      'backupNotification.keyMissingReason';
+  static const backupNotificationKeyUnreadableReason =
+      'backupNotification.keyUnreadableReason';
+  static const backupNotificationTooLargeReason =
+      'backupNotification.tooLargeReason';
+  static const backupNotificationBusyReason = 'backupNotification.busyReason';
+  static const backupNotificationNotMigratedReason =
+      'backupNotification.notMigratedReason';
+  static const backupNotificationOtherReason = 'backupNotification.otherReason';
+  static const exportMessageEncodeFailed = 'exportMessage.encodeFailed';
+  static const exportMessageDone = 'exportMessage.done';
+  static const exportMessageAssetsFailed = 'exportMessage.assetsFailed';
+  static const exportMessageCategoriesFailed = 'exportMessage.categoriesFailed';
+  static const exportMessageFailed = 'exportMessage.failed';
+  static const sharedMessageDeleted = 'sharedMessage.deleted';
+  static const sharedMessageDeleteFailed = 'sharedMessage.deleteFailed';
+  static const sharedMessageDone = 'sharedMessage.done';
+  static const sharedMessageCancel = 'sharedMessage.cancel';
+  static const statisticEmptyNoIncome = 'statisticEmpty.noIncome';
+  static const statisticEmptyNoExpense = 'statisticEmpty.noExpense';
+  static const statisticEmptyHint = 'statisticEmpty.hint';
+  static const currencyShortBillion = 'currencyShort.billion';
+  static const currencyShortMillion = 'currencyShort.million';
+  static const currencyShortThousand = 'currencyShort.thousand';
+  static const assetMessageDeletedMany = 'assetMessage.deletedMany';
+  static const categoryMessageDeletedMany = 'categoryMessage.deletedMany';
+  static const transactionMessageDeletedMany = 'transactionMessage.deletedMany';
+  static const autoMessageGroupsDeletedMany = 'autoMessage.groupsDeletedMany';
+  static const autoMessageItemsDeletedMany = 'autoMessage.itemsDeletedMany';
+  static const autoMessageLogsDeletedMany = 'autoMessage.logsDeletedMany';
 }

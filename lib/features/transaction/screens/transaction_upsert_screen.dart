@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
-import 'package:ikuyo_finance/core/currency/utils/currency_input.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
@@ -50,6 +49,10 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
   CategoryType _selectedType = CategoryType.expense;
   Category? _selectedCategory;
 
+  /// Aset terpilih menentukan mata uang nominal
+  Asset? _selectedAsset;
+  int _amountRevision = 0;
+
   List<Asset> _assets = [];
   bool _isSearchingAssets = false;
 
@@ -59,10 +62,13 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedAsset = widget.transaction?.asset.target;
     if (widget.hasSourceTransaction) {
       final category = widget.transaction!.category.target;
       _selectedType = widget.transaction!.direction;
-      if (category != null) {
+      // * Kategori lama yang jenisnya beda tidak akan disimpan, jadi jangan
+      // * ditampilkan seolah terpilih
+      if (category != null && category.categoryType == _selectedType) {
         _selectedCategory = category;
       }
     }
@@ -70,6 +76,56 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
     _searchAssets('');
     _searchCategories('');
   }
+
+  // * Tanpa aset: transaksi lama memakai mata uang data lama, yang baru
+  // * memakai mata uang utama sampai aset dipilih
+  CurrencyCode get _currency {
+    final asset = _selectedAsset;
+    if (asset != null) return context.currencyOf(asset.currency);
+    return widget.transaction == null
+        ? context.mainCurrency
+        : context.legacyCurrency;
+  }
+
+  CurrencyCode? get _originalCurrency {
+    final original = widget.transaction;
+    return original == null
+        ? null
+        : context.currencyOf(original.asset.target?.currency);
+  }
+
+  /// Angka lama tidak boleh dipakai untuk mata uang lain
+  bool get _needsNewAmount =>
+      _originalCurrency != null && _originalCurrency != _currency;
+
+  void _onAssetChanged(Asset? asset) {
+    final before = _currency;
+    final amount = _formKey.currentState?.fields['amount'];
+    final typed = amount?.value as String?;
+    setState(() => _selectedAsset = asset);
+    final after = _currency;
+    if (before == after) return;
+    // * Nominal yang sudah ada tidak dibawa ke mata uang lain
+    final original = widget.transaction?.amountMinor;
+    amount?.didChange(
+      after == _originalCurrency && original != null
+          ? CurrencyInput.formatMinor(original, Currency.getByCode(after))
+          : '',
+    );
+    if (typed != null && typed.isNotEmpty) setState(() => _amountRevision++);
+  }
+
+  /// Transaksi tanpa aset hanya boleh pindah ke aset bermata uang sama
+  bool get _isOrphan =>
+      widget.isEdit && widget.transaction!.asset.target == null;
+
+  List<Asset> get _selectableAssets => !_isOrphan
+      ? _assets
+      : [
+          for (final asset in _assets)
+            if (context.currencyOf(asset.currency) == context.legacyCurrency)
+              asset,
+        ];
 
   // * Search assets using bloc method
   Future<void> _searchAssets(String query) async {
@@ -146,7 +202,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
   void _onSubmit() {
     if (_formKey.currentState?.saveAndValidate() ?? false) {
       final values = _formKey.currentState!.value;
-      final currency = context.read<CurrencyCubit>().state.currency;
+      final currency = Currency.getByCode(_currency);
       final amountRaw = values['amount'] as String?;
       final amount = CurrencyInput.parse(amountRaw, currency) ?? 0;
 
@@ -167,7 +223,8 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
               assetUlid: values['assetUlid'] as String?,
               categoryUlid: categoryUlid,
               type: _selectedType,
-              amount: amount,
+              amount: _isStoredAmount(amountRaw) ? null : amount,
+              amountCurrency: _currency,
               transactionDate: values['transactionDate'] as DateTime?,
               description: values['description'] as String?,
             ),
@@ -181,6 +238,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
               categoryUlid: categoryUlid,
               type: _selectedType,
               amount: amount,
+              amountCurrency: _currency,
               transactionDate: values['transactionDate'] as DateTime?,
               description: values['description'] as String?,
             ),
@@ -197,16 +255,24 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
     context.pushToAddTransaction(sourceTransaction: transaction);
   }
 
-  String? _buildInitialAmountValue() {
-    final amount = widget.transaction?.amount;
-    if (amount == null) return null;
+  String? get _initialAmount {
+    final minor = widget.transaction?.amountMinor;
+    final currency = _originalCurrency;
+    if (minor == null || currency == null) return null;
+    return context
+        .amountOf(minor, currency)
+        .toStringAsFixed(CurrencyBook.digits(currency));
+  }
 
-    final decimalDigits = context
-        .read<CurrencyCubit>()
-        .state
-        .currency
-        .decimalDigits;
-    return amount.toStringAsFixed(decimalDigits);
+  /// Nominal tersimpan yang tidak diubah: tidak ditulis ulang, jadi data lama
+  /// bernominal 0 atau negatif tetap bisa diubah bagian lainnya
+  bool _isStoredAmount(String? value) {
+    final minor = widget.transaction?.amountMinor;
+    return widget.isEdit &&
+        !_needsNewAmount &&
+        minor != null &&
+        value ==
+            CurrencyInput.formatMinor(minor, Currency.getByCode(_currency));
   }
 
   void _onDelete() {
@@ -227,7 +293,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
             onPressed: () => Navigator.of(ctx).pop(),
             child: AppText(
               LocaleKeys.transactionUpsertCancel.tr(),
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
           TextButton(
@@ -247,6 +313,14 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
       ),
     );
   }
+
+  String _assetTypeLabel(AssetType type) => switch (type) {
+    AssetType.cash => LocaleKeys.assetTypesCash.tr(),
+    AssetType.bank => LocaleKeys.assetTypesBank.tr(),
+    AssetType.eWallet => LocaleKeys.assetTypesEWallet.tr(),
+    AssetType.stock => LocaleKeys.assetTypesStock.tr(),
+    AssetType.crypto => LocaleKeys.assetTypesCrypto.tr(),
+  };
 
   IconData _getAssetIcon(AssetType type) {
     switch (type) {
@@ -313,6 +387,13 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
               onTypeChanged: (type) {
                 final originalCategory = widget.transaction?.category.target;
                 final originalType = originalCategory?.categoryType;
+                // * FormBuilder memulihkan nilai lama saat dropdown kategori
+                // * dibuat ulang; kosongkan dulu agar tidak tersimpan diam-diam
+                if (type != _selectedType) {
+                  _formKey.currentState?.fields['categoryUlid']?.didChange(
+                    null,
+                  );
+                }
                 setState(() {
                   _selectedType = type;
                   // * Restore original category if reverting to original type,
@@ -330,17 +411,33 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
 
             // * Amount Field - use currency type for proper formatting
             AppTextField(
+              key: ValueKey('amount_${_currency.name}_$_amountRevision'),
               name: 'amount',
               label: LocaleKeys.transactionUpsertAmountLabel.tr(),
               type: AppTextFieldType.currency,
-              initialValue: _buildInitialAmountValue(),
+              currency: _currency,
+              initialValue: _needsNewAmount ? null : _initialAmount,
               validator: (value) {
-                final currency = context.read<CurrencyCubit>().state.currency;
-                return widget.isEdit
+                if (_isStoredAmount(value)) return null;
+                final currency = Currency.getByCode(_currency);
+                return widget.isEdit && !_needsNewAmount
                     ? UpdateTransactionValidator.amount(value, currency)
                     : CreateTransactionValidator.amount(value, currency);
               },
             ),
+            if (_needsNewAmount) ...[
+              const SizedBox(height: 4),
+              AppText(
+                LocaleKeys.currencyNewAmountNeeded.tr(
+                  namedArgs: {
+                    'from': _originalCurrency!.name.toUpperCase(),
+                    'to': _currency.name.toUpperCase(),
+                  },
+                ),
+                style: AppTextStyle.bodySmall,
+                color: context.semantic.warning,
+              ),
+            ],
             const SizedBox(height: 16),
 
             // * Asset Searchable Dropdown
@@ -353,15 +450,18 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
                     label: LocaleKeys.transactionUpsertAssetLabel.tr(),
                     hintText: LocaleKeys.transactionUpsertAssetHint.tr(),
                     initialValue: widget.transaction?.asset.target,
+                    onChanged: _onAssetChanged,
                     prefixIcon: const Icon(
                       Icons.account_balance_wallet_outlined,
                     ),
-                    items: _assets,
+                    items: _selectableAssets,
                     isLoading: _isSearchingAssets,
                     onSearch: _searchAssets,
                     itemDisplayMapper: (asset) => asset.name,
                     itemValueMapper: (asset) => asset.ulid,
-                    itemSubtitleMapper: (asset) => asset.assetType.name,
+                    itemSubtitleMapper: (asset) =>
+                        '${_assetTypeLabel(asset.assetType)} · '
+                        '${context.currencyOf(asset.currency).name.toUpperCase()}',
                     itemLeadingMapper: (asset) => Icon(
                       _getAssetIcon(asset.assetType),
                       size: 24,
@@ -374,7 +474,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  onPressed: () => context.pushToAddAsset(),
+                  onPressed: () => context.pushToNewAsset(),
                   icon: const Icon(Icons.add),
                   tooltip: LocaleKeys.transactionUpsertAddAsset.tr(),
                   style: IconButton.styleFrom(
@@ -385,6 +485,18 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
               ],
             ),
             const SizedBox(height: 16),
+
+            if (_isOrphan) ...[
+              AppText(
+                LocaleKeys.currencyOrphanOnly.tr(
+                  namedArgs: {
+                    'code': context.legacyCurrency.name.toUpperCase(),
+                  },
+                ),
+                style: AppTextStyle.bodySmall,
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // * Category Searchable Dropdown
             Row(
@@ -598,14 +710,21 @@ class _TypeButton extends StatelessWidget {
             Icon(
               icon,
               size: 20,
-              color: isSelected ? color : context.colorScheme.outline,
+              color: isSelected ? color : context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 8),
-            AppText(
-              label,
-              style: AppTextStyle.labelLarge,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              color: isSelected ? color : context.colorScheme.outline,
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AppText(
+                  label,
+                  style: AppTextStyle.labelLarge,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  color: isSelected
+                      ? color
+                      : context.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ],
         ),

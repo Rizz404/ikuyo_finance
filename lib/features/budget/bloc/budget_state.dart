@@ -40,6 +40,9 @@ final class BudgetState extends Equatable {
   // * Realisasi per ulid anggaran (AAOB-5)
   final Map<String, BudgetProgress> progress;
 
+  // * Tab periode yang terakhir dimuat; sheet filter tidak mengubahnya
+  final BudgetPeriod? currentTabPeriod;
+
   const BudgetState({
     this.status = BudgetStatus.initial,
     this.budgets = const [],
@@ -63,6 +66,7 @@ final class BudgetState extends Equatable {
     this.writeErrorMessage,
     this.lastCreatedBudget,
     this.progress = const {},
+    this.currentTabPeriod,
   });
 
   // * Factory constructors for cleaner state creation
@@ -73,9 +77,10 @@ final class BudgetState extends Equatable {
   bool get isLoadingMore => status == BudgetStatus.loadingMore;
   bool get isWriting => writeStatus == BudgetWriteStatus.loading;
 
-  // * Check if any filter is active
+  // * Ada filter atau urutan yang berbeda dari bawaan; periode milik tab
+  // * bukan filter
   bool get hasActiveFilters =>
-      currentPeriodFilter != null ||
+      currentPeriodFilter != currentTabPeriod ||
       currentCategoryFilter != null ||
       currentSearchQuery != null ||
       currentMinAmountLimit != null ||
@@ -83,7 +88,9 @@ final class BudgetState extends Equatable {
       currentStartDateFrom != null ||
       currentStartDateTo != null ||
       currentEndDateFrom != null ||
-      currentEndDateTo != null;
+      currentEndDateTo != null ||
+      currentSortBy != BudgetSortBy.createdAt ||
+      currentSortOrder != BudgetSortOrder.descending;
 
   // * Get current params for refetching (useful for pagination)
   GetBudgetsParams get currentParams => GetBudgetsParams(
@@ -124,6 +131,7 @@ final class BudgetState extends Equatable {
     String? Function()? writeErrorMessage,
     Budget? Function()? lastCreatedBudget,
     Map<String, BudgetProgress>? progress,
+    BudgetPeriod? Function()? currentTabPeriod,
   }) {
     return BudgetState(
       status: status ?? this.status,
@@ -172,6 +180,9 @@ final class BudgetState extends Equatable {
           ? lastCreatedBudget()
           : this.lastCreatedBudget,
       progress: progress ?? this.progress,
+      currentTabPeriod: currentTabPeriod != null
+          ? currentTabPeriod()
+          : this.currentTabPeriod,
     );
   }
 
@@ -199,5 +210,6 @@ final class BudgetState extends Equatable {
     writeErrorMessage,
     lastCreatedBudget,
     progress,
+    currentTabPeriod,
   ];
 }

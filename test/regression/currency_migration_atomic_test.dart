@@ -1,9 +1,10 @@
-// Regression: CORE-5 / A09 (non-atomic currency migration; retry after a
-// partial failure double-converts). The A09 round-trip rounding loss is
-// expected precision loss and is not asserted here. Real ObjectBox store.
+// Regression: CORE-5 / A09. Nominal tidak pernah berubah arti: mengganti mata
+// uang utama tidak menyentuh nominal, aset, atau anggaran apa pun.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikuyo_finance/core/currency/currency.dart';
+import 'package:ikuyo_finance/core/storage/data_version.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 
@@ -14,57 +15,90 @@ void main() {
   setUpAll(bootstrapTestLogger);
 
   late ObjectBoxTestStore store;
-  setUp(() async => store = await ObjectBoxTestStore.open());
+  late CurrencyMigrationService service;
+  setUp(() async {
+    store = await ObjectBoxTestStore.open();
+    service = CurrencyMigrationService(store.storage)
+      ..markStoredCurrency(CurrencyCode.idr);
+  });
   tearDown(() => store.close());
 
-  test('a failure mid-migration leaves every record unchanged and a retry '
-      'converts exactly once', () async {
-    final a = Asset(name: 'A', type: 0, balance: 168000);
-    store.storage.box<Asset>().put(a);
-    final t = Transaction(amount: 16800)..asset.target = a;
-    store.storage.box<Transaction>().put(t);
-    final b = Budget(amountLimit: 33600);
-    store.storage.box<Budget>().put(b);
+  CurrencyBook book() => CurrencyBook.read(store.storage.store);
 
-    final svc = CurrencyMigrationService(store.storage);
-    final failed = await svc.migrateAllData(
-      fromCurrency: CurrencyCode.idr,
-      toCurrency: CurrencyCode.usd,
-      onProgress: (status, progress) {
-        // * Simulasi crash/exception setelah aset dikonversi dan tersimpan
-        if (status.startsWith('Migrating transaction ')) {
-          throw StateError('simulated failure while migrating transactions');
-        }
-      },
+  test('mengganti mata uang utama tidak mengubah data apa pun', () {
+    final asset = Asset(
+      name: 'A',
+      type: 0,
+      openingBalanceMinor: 168000,
+      currency: 'idr',
     );
-    expect(failed.success, isFalse);
-    expect(store.storage.box<Asset>().get(a.id)!.balance, 168000);
-    expect(store.storage.box<Transaction>().get(t.id)!.amount, 16800);
-    expect(store.storage.box<Budget>().get(b.id)!.amountLimit, 33600);
+    store.storage.box<Asset>().put(asset);
+    store.storage.box<Transaction>().put(
+      Transaction(amountMinor: 16800)..asset.target = asset,
+    );
+    store.storage.box<Budget>().put(
+      Budget(amountLimitMinor: 33600, currency: 'idr'),
+    );
+    store.storage.box<AutoTransactionItem>().put(
+      AutoTransactionItem(amountMinor: 500)..asset.target = asset,
+    );
 
-    final retry = await svc.migrateAllData(
-      fromCurrency: CurrencyCode.idr,
-      toCurrency: CurrencyCode.usd,
-    );
-    expect(retry.success, isTrue);
-    final idr = Currency.getByCode(CurrencyCode.idr);
-    final usd = Currency.getByCode(CurrencyCode.usd);
-    double conv(double v) => CurrencyConverter.convert(
-      amount: v,
-      from: idr,
-      to: usd,
-    );
+    for (final code in CurrencyCode.values) {
+      service.changeCurrency(code);
+    }
+    service.changeCurrency(CurrencyCode.usd);
+
+    expect(book().main, CurrencyCode.usd);
+    // * Data tanpa aset tetap dibaca dalam mata uang lamanya
+    expect(book().legacy, CurrencyCode.idr);
+    final stored = store.storage.box<Asset>().getAll().single;
+    expect(stored.currency, 'idr');
+    expect(stored.openingBalanceMinor, 168000);
+    expect(store.storage.box<Budget>().getAll().single.currency, 'idr');
+    expect(store.storage.box<Budget>().getAll().single.amountLimitMinor, 33600);
+    expect(store.storage.box<Transaction>().getAll().single.amountMinor, 16800);
     expect(
-      store.storage.box<Asset>().get(a.id)!.balance,
-      closeTo(conv(168000), 0.006),
+      store.storage.box<AutoTransactionItem>().getAll().single.amountMinor,
+      500,
     );
-    expect(
-      store.storage.box<Transaction>().get(t.id)!.amount,
-      closeTo(conv(16800), 0.006),
+  });
+
+  test('mata uang data lama dari migrasi tidak ikut berganti', () {
+    store.storage.box<DataVersion>().removeAll();
+    store.storage.box<DataVersion>().put(
+      DataVersion(version: 1, legacyCurrency: 'usd'),
     );
+
+    service.changeCurrency(CurrencyCode.jpy);
+
+    expect(book().main, CurrencyCode.jpy);
+    expect(book().legacy, CurrencyCode.usd);
+  });
+
+  test('aset kosong tanpa riwayat hanya berubah atas permintaan', () {
+    final empty = Asset(name: 'Kosong', type: 0, currency: 'idr')
+      ..openingBalanceMinor = 0;
+    final filled = Asset(name: 'Isi', type: 0, currency: 'idr')
+      ..openingBalanceMinor = 5;
+    final used = Asset(name: 'Pernah', type: 0, currency: 'idr')
+      ..openingBalanceMinor = 0;
+    store.storage.box<Asset>().putMany([empty, filled, used]);
+    // * Transaksi terhapus tetap riwayat
+    store.storage.box<Transaction>().put(
+      Transaction(amountMinor: 1, deletedAt: DateTime.now())
+        ..asset.target = used,
+    );
+
+    service.changeCurrency(CurrencyCode.usd);
     expect(
-      store.storage.box<Budget>().get(b.id)!.amountLimit,
-      closeTo(conv(33600), 0.006),
+      [for (final a in service.emptyAssetsNotIn(CurrencyCode.usd)) a.name],
+      ['Kosong'],
+    );
+    service.useCurrencyForEmptyAssets(CurrencyCode.usd);
+
+    expect(
+      {for (final a in store.storage.box<Asset>().getAll()) a.name: a.currency},
+      {'Kosong': 'usd', 'Isi': 'idr', 'Pernah': 'idr'},
     );
   });
 }

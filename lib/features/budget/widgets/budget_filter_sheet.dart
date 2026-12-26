@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
@@ -239,7 +240,7 @@ class _BudgetFilterSheetState extends State<BudgetFilterSheet> {
                             child: AppTextField(
                               name: 'min_amount_limit',
                               label: LocaleKeys.budgetFilterMin.tr(),
-                              type: AppTextFieldType.number,
+                              type: AppTextFieldType.currency,
                               initialValue: _minAmountLimit?.toString(),
                             ),
                           ),
@@ -248,7 +249,7 @@ class _BudgetFilterSheetState extends State<BudgetFilterSheet> {
                             child: AppTextField(
                               name: 'max_amount_limit',
                               label: LocaleKeys.budgetFilterMax.tr(),
-                              type: AppTextFieldType.number,
+                              type: AppTextFieldType.currency,
                               initialValue: _maxAmountLimit?.toString(),
                             ),
                           ),
@@ -377,13 +378,20 @@ class _BudgetFilterSheetState extends State<BudgetFilterSheet> {
 
   void _applyFilters() {
     final formValues = _formKey.currentState?.instantValue ?? {};
+    final currency = Currency.getByCode(context.mainCurrency);
 
     widget.onApplyFilter(
       BudgetFilterData(
         period: _selectedPeriod,
         categoryUlid: _selectedCategoryUlid,
-        minAmountLimit: double.tryParse(formValues['min_amount_limit'] ?? ''),
-        maxAmountLimit: double.tryParse(formValues['max_amount_limit'] ?? ''),
+        minAmountLimit: CurrencyInput.parse(
+          formValues['min_amount_limit'],
+          currency,
+        ),
+        maxAmountLimit: CurrencyInput.parse(
+          formValues['max_amount_limit'],
+          currency,
+        ),
         startDateFrom: formValues['start_date_from'] as DateTime?,
         startDateTo: formValues['start_date_to'] as DateTime?,
         sortBy: _sortBy,

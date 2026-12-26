@@ -638,7 +638,7 @@ class _MultiSelectBottomSheetState<T>
             AppText(
               widget.emptyMessage,
               style: AppTextStyle.bodyMedium,
-              color: context.colors.textTertiary,
+              color: context.colors.textSecondary,
             ),
           ],
         ),

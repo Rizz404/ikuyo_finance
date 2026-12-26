@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/features/asset/models/get_assets_params.dart';
+import 'package:ikuyo_finance/shared/widgets/rate_note.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
@@ -52,13 +54,17 @@ class _AssetScreenState extends State<AssetScreen>
         if (state.writeStatus == AssetWriteStatus.success) {
           ToastHelper.instance.showSuccess(
             context: context,
-            title: state.writeSuccessMessage ?? 'Berhasil dihapus',
+            title:
+                state.writeSuccessMessage ??
+                LocaleKeys.sharedMessageDeleted.tr(),
           );
           context.read<AssetBloc>().add(const AssetWriteStatusReset());
         } else if (state.writeStatus == AssetWriteStatus.failure) {
           ToastHelper.instance.showError(
             context: context,
-            title: state.writeErrorMessage ?? 'Gagal menghapus',
+            title:
+                state.writeErrorMessage ??
+                LocaleKeys.sharedMessageDeleteFailed.tr(),
           );
           context.read<AssetBloc>().add(const AssetWriteStatusReset());
         }
@@ -96,7 +102,21 @@ class _AssetScreenState extends State<AssetScreen>
             controller: _tabController,
             children: [
               // * Tab 1: Daftar Aset
-              ScreenWrapper(child: _buildListView(context, state)),
+              ScreenWrapper(
+                child: Column(
+                  children: [
+                    // * Daftarnya hanya perlu keterangan kalau nominal
+                    // * dibandingkan
+                    MixedCurrencyNote(
+                      show:
+                          state.currentSortBy == AssetSortBy.balance ||
+                          state.currentMinBalance != null ||
+                          state.currentMaxBalance != null,
+                    ),
+                    Expanded(child: _buildListView(context, state)),
+                  ],
+                ),
+              ),
               // * Tab 2: Statistik
               ScreenWrapper(child: _AssetStatisticTab(state: state)),
             ],
@@ -148,19 +168,19 @@ class _AssetScreenState extends State<AssetScreen>
             Icon(
               Icons.account_balance_wallet_outlined,
               size: 64,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             AppText(
               LocaleKeys.assetScreenEmptyTitle.tr(),
               style: AppTextStyle.bodyLarge,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.assetScreenEmptySubtitle.tr(),
               style: AppTextStyle.bodySmall,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ],
         ),
@@ -198,12 +218,12 @@ class _AssetScreenState extends State<AssetScreen>
   ) {
     AppBatchDeleteDialog.show<Asset>(
       context: context,
-      title: 'Hapus Aset',
+      title: LocaleKeys.assetBatchBatchTitle.tr(),
       items: assets,
       getId: (a) => a.ulid,
       searchStringOf: (a) => a.name,
       initialSelectedId: initialSelected.ulid,
-      searchHint: 'Cari aset...',
+      searchHint: LocaleKeys.assetBatchBatchSearch.tr(),
       itemBuilder: (asset, isSelected, onToggle) =>
           AssetCard(asset: asset, onTap: onToggle),
       onDelete: (selected) {

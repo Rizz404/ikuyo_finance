@@ -21,13 +21,13 @@ void main() {
 
   test('monthly statistics include a transaction in the final second',
       () async {
-    final asset = Asset(name: 'Cash', type: 0, balance: 0);
+    final asset = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
     store.storage.box<Asset>().put(asset);
     final cat = Category(name: 'Food', type: CategoryType.expense.index);
     store.storage.box<Category>().put(cat);
     store.storage.box<Transaction>().put(
       Transaction(
-        amount: 50,
+        amountMinor: 50,
         transactionDate: DateTime(2026, 1, 31, 23, 59, 59, 500),
       )
         ..asset.target = asset

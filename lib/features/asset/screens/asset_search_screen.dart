@@ -6,6 +6,7 @@ import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/asset/bloc/asset_bloc.dart';
 import 'package:ikuyo_finance/features/asset/widgets/asset_card.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
+import 'package:ikuyo_finance/shared/widgets/load_more_listener.dart';
 
 /// * Dedicated search screen for assets
 class AssetSearchScreen extends StatefulWidget {
@@ -95,7 +96,7 @@ class _AssetSearchScreenState extends State<AssetSearchScreen> {
       onChanged: _onSearch,
       decoration: InputDecoration(
         hintText: LocaleKeys.assetSearchHint.tr(),
-        hintStyle: TextStyle(color: context.colorScheme.outline),
+        hintStyle: TextStyle(color: context.colorScheme.onSurfaceVariant),
         border: InputBorder.none,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
@@ -120,13 +121,13 @@ class _AssetSearchScreenState extends State<AssetSearchScreen> {
             AppText(
               LocaleKeys.assetSearchTitle.tr(),
               style: AppTextStyle.titleMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.assetSearchSubtitle.tr(),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
           ],
@@ -151,7 +152,7 @@ class _AssetSearchScreenState extends State<AssetSearchScreen> {
             AppText(
               LocaleKeys.assetSearchNoResults.tr(),
               style: AppTextStyle.titleMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
@@ -159,7 +160,7 @@ class _AssetSearchScreenState extends State<AssetSearchScreen> {
                 namedArgs: {'query': query},
               ),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
           ],
@@ -169,14 +170,18 @@ class _AssetSearchScreenState extends State<AssetSearchScreen> {
   }
 
   Widget _buildSearchResults(BuildContext context, AssetState state) {
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-      itemCount: state.assets.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final asset = state.assets[index];
-        return AssetCard(asset: asset);
-      },
+    return LoadMoreListener(
+      canLoadMore: !state.hasReachedMax && !state.isLoadingMore,
+      onLoadMore: () => _bloc.add(const AssetFetchedMore()),
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        itemCount: state.assets.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final asset = state.assets[index];
+          return AssetCard(asset: asset);
+        },
+      ),
     );
   }
 }

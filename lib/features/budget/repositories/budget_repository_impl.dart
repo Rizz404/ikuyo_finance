@@ -1,6 +1,12 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/wrapper/user_exception.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
+import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
-import 'package:ikuyo_finance/core/currency/models/currency_marker.dart';
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
+import 'package:ikuyo_finance/core/currency/utils/money.dart';
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
@@ -20,27 +26,45 @@ import 'package:ikuyo_finance/objectbox.g.dart';
 class BudgetRepositoryImpl implements BudgetRepository {
   final ObjectBoxStorage _storage;
 
-  const BudgetRepositoryImpl(this._storage);
+  final RateReader? _rates;
+
+  const BudgetRepositoryImpl(this._storage, [this._rates]);
+
+  CurrencyBook get _book => CurrencyBook.read(_storage.store);
 
   Box<Budget> get _box => _storage.box<Budget>();
   Box<Category> get _categoryBox => _storage.box<Category>();
+
+  Budget? _findBudget(String ulid) => _box
+      .query(Budget_.ulid.equals(ulid).and(Budget_.deletedAt.isNull()))
+      .findFirstAndClose();
+
+  Category? _findCategory(String ulid) => _categoryBox
+      .query(Category_.ulid.equals(ulid).and(Category_.deletedAt.isNull()))
+      .findFirstAndClose();
 
   // * Periode kustom wajib punya tanggal mulai & akhir berurutan (AAOB-8)
   void _ensureValidRange(BudgetPeriod period, DateTime? start, DateTime? end) {
     if (period != BudgetPeriod.custom) return;
     if (start == null || end == null) {
-      throw Exception('Periode kustom membutuhkan tanggal mulai dan akhir');
+      throw UserException(LocaleKeys.budgetMessageCustomDates.tr());
     }
     if (end.isBefore(start)) {
-      throw Exception('Tanggal akhir harus sama atau setelah tanggal mulai');
+      throw UserException(LocaleKeys.budgetMessageEndBeforeStart.tr());
     }
   }
 
-  // * Limit wajib positif & finite agar progres tidak membagi nol (AAOB-5)
-  void _ensureValidLimit(double limit) {
-    if (!limit.isFinite || limit <= 0) {
-      throw Exception('Batas anggaran harus lebih dari 0');
+  int _toMinor(double amount, CurrencyCode code) =>
+      amountToMinor(amount, CurrencyBook.digits(code));
+
+  // * Limit wajib positif & finite agar progres tidak membagi nol (AAOB-5).
+  // * Nilai yang menjadi nol dalam satuan terkecil juga ditolak
+  int _validLimitMinor(double limit, CurrencyCode code) {
+    final minor = limit.isFinite ? _toMinor(limit, code) : 0;
+    if (minor <= 0) {
+      throw UserException(LocaleKeys.budgetMessageLimitPositive.tr());
     }
+    return minor;
   }
 
   @override
@@ -50,19 +74,19 @@ class BudgetRepositoryImpl implements BudgetRepository {
         logService('Buat anggaran', 'kategori: ${params.categoryUlid}');
 
         // * Get category
-        final category = _categoryBox
-            .query(Category_.ulid.equals(params.categoryUlid))
-            .findFirstAndClose();
+        final category = _findCategory(params.categoryUlid);
 
         if (category == null) {
-          throw Exception('Kategori tidak ditemukan');
+          throw UserException(LocaleKeys.budgetMessageCategoryNotFound.tr());
         }
 
         _ensureValidRange(params.period, params.startDate, params.endDate);
-        _ensureValidLimit(params.amountLimit);
+        final currency = params.currency ?? _book.main;
+        final limit = _validLimitMinor(params.amountLimit, currency);
 
         final budget = Budget(
-          amountLimit: params.amountLimit,
+          amountLimitMinor: limit,
+          currency: currency.name,
           period: params.period.index,
           startDate: params.startDate,
           endDate: params.endDate,
@@ -73,16 +97,17 @@ class BudgetRepositoryImpl implements BudgetRepository {
         _box.put(budget);
         logInfo('Anggaran berhasil dibuat');
 
-        return Success(message: 'Anggaran berhasil dibuat', data: budget);
+        return Success(
+          message: LocaleKeys.budgetMessageCreated.tr(),
+          data: budget,
+        );
       },
       (error, stackTrace) {
         logError('Gagal membuat anggaran', error, stackTrace);
         return Failure(
-          message:
-              error.toString().contains('tidak ditemukan') ||
-                  error.toString().contains('Batas anggaran')
-              ? error.toString()
-              : 'Gagal membuat anggaran. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.budgetMessageCreateFailed.tr(),
         );
       },
     );
@@ -96,32 +121,38 @@ class BudgetRepositoryImpl implements BudgetRepository {
       () async {
         logService(
           'Ambil anggaran',
-          'cursor: ${params.cursor}, limit: ${params.limit}, cari: ${params.searchQuery}, urutkan: ${params.sortBy}',
+          'cursor: ${params.cursor}, limit: ${params.limit}, urutkan: ${params.sortBy}',
         );
 
         // * Build conditions list
-        final List<Condition<Budget>> conditions = [];
+        final List<Condition<Budget>> conditions = [Budget_.deletedAt.isNull()];
 
         // * Filter by period
         if (params.period != null) {
           conditions.add(Budget_.period.equals(params.period!.index));
         }
 
-        // * Amount limit range filter
-        if (params.minAmountLimit != null && params.maxAmountLimit != null) {
+        // * Filter batas. Data campuran dibandingkan menurut nilai konversi
+        final min = params.minAmountLimit;
+        final max = params.maxAmountLimit;
+        final book = _book;
+        final byAmount =
+            min != null ||
+            max != null ||
+            params.sortBy == BudgetSortBy.amountLimit;
+        final mixed =
+            byAmount &&
+            _box.getAll().any(
+              (b) => b.deletedAt == null && book.ofBudget(b) != book.main,
+            );
+        if (min != null && !mixed) {
           conditions.add(
-            Budget_.amountLimit.between(
-              params.minAmountLimit!,
-              params.maxAmountLimit!,
-            ),
+            Budget_.amountLimitMinor.greaterOrEqual(_toMinor(min, book.main)),
           );
-        } else if (params.minAmountLimit != null) {
+        }
+        if (max != null && !mixed) {
           conditions.add(
-            Budget_.amountLimit.greaterOrEqual(params.minAmountLimit!),
-          );
-        } else if (params.maxAmountLimit != null) {
-          conditions.add(
-            Budget_.amountLimit.lessOrEqual(params.maxAmountLimit!),
+            Budget_.amountLimitMinor.lessOrEqual(_toMinor(max, book.main)),
           );
         }
 
@@ -159,23 +190,22 @@ class BudgetRepositoryImpl implements BudgetRepository {
         // * Filter kategori lewat id relasi di dalam query (P03)
         if (params.categoryUlid != null) {
           final categoryId = _categoryBox
-              .query(Category_.ulid.equals(params.categoryUlid!))
+              .query(
+                Category_.ulid
+                    .equals(params.categoryUlid!)
+                    .and(Category_.deletedAt.isNull()),
+              )
               .findIdsAndClose()
               .firstOrNull;
           conditions.add(Budget_.category.equals(categoryId ?? -1));
         }
 
         // * Build query with conditions
-        QueryBuilder<Budget> queryBuilder;
-        if (conditions.isNotEmpty) {
-          Condition<Budget> combinedCondition = conditions.first;
-          for (int i = 1; i < conditions.length; i++) {
-            combinedCondition = combinedCondition.and(conditions[i]);
-          }
-          queryBuilder = _box.query(combinedCondition);
-        } else {
-          queryBuilder = _box.query();
+        Condition<Budget> combinedCondition = conditions.first;
+        for (int i = 1; i < conditions.length; i++) {
+          combinedCondition = combinedCondition.and(conditions[i]);
         }
+        final queryBuilder = _box.query(combinedCondition);
 
         // * Cari nama kategori lewat link relasi (case-insensitive)
         if (params.searchQuery != null && params.searchQuery!.isNotEmpty) {
@@ -192,7 +222,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
 
         switch (params.sortBy) {
           case BudgetSortBy.amountLimit:
-            queryBuilder.order(Budget_.amountLimit, flags: orderFlags);
+            queryBuilder.order(Budget_.amountLimitMinor, flags: orderFlags);
             break;
           case BudgetSortBy.startDate:
             queryBuilder.order(Budget_.startDate, flags: orderFlags);
@@ -209,10 +239,24 @@ class BudgetRepositoryImpl implements BudgetRepository {
         final offset = params.cursor != null
             ? int.tryParse(params.cursor!) ?? 0
             : 0;
-        final results = queryBuilder.findPageAndClose(
-          offset: offset,
-          limit: params.limit + 1,
-        );
+        final results = mixed
+            ? arrangeByAmount(
+                queryBuilder.findAndClose(),
+                currencyOf: book.ofBudget,
+                minorOf: (b) => b.amountLimitMinor!,
+                main: book.main,
+                rates: _rates?.call(),
+                min: min,
+                max: max,
+                descending: params.sortBy == BudgetSortBy.amountLimit
+                    ? params.sortOrder == BudgetSortOrder.descending
+                    : null,
+                tieBreak: (a, b) => a.id.compareTo(b.id),
+              ).skip(offset).take(params.limit + 1).toList()
+            : queryBuilder.findPageAndClose(
+                offset: offset,
+                limit: params.limit + 1,
+              );
 
         final hasMore = results.length > params.limit;
         final budgets = hasMore ? results.sublist(0, params.limit) : results;
@@ -233,7 +277,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil anggaran', error, stackTrace);
-        return Failure(message: 'Gagal mengambil anggaran. Silakan coba lagi.');
+        return Failure(message: LocaleKeys.budgetMessageLoadFailed.tr());
       },
     );
   }
@@ -244,12 +288,10 @@ class BudgetRepositoryImpl implements BudgetRepository {
       () async {
         logService('Ambil anggaran berdasarkan id', ulid);
 
-        final budget = _box
-            .query(Budget_.ulid.equals(ulid))
-            .findFirstAndClose();
+        final budget = _findBudget(ulid);
 
         if (budget == null) {
-          throw Exception('Anggaran tidak ditemukan');
+          throw UserException(LocaleKeys.budgetMessageNotFound.tr());
         }
 
         logInfo('Anggaran berhasil diambil');
@@ -258,9 +300,9 @@ class BudgetRepositoryImpl implements BudgetRepository {
       (error, stackTrace) {
         logError('Gagal mengambil anggaran berdasarkan id', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Anggaran tidak ditemukan'
-              : 'Gagal mengambil anggaran. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.budgetMessageLoadFailed.tr(),
         );
       },
     );
@@ -272,18 +314,26 @@ class BudgetRepositoryImpl implements BudgetRepository {
       () async {
         logService('Perbarui anggaran', params.ulid);
 
-        final budget = _box
-            .query(Budget_.ulid.equals(params.ulid))
-            .findFirstAndClose();
+        final budget = _findBudget(params.ulid);
 
         if (budget == null) {
-          throw Exception('Anggaran tidak ditemukan');
+          throw UserException(LocaleKeys.budgetMessageNotFound.tr());
+        }
+
+        final current = _book.ofBudget(budget);
+        final currency = params.currency ?? current;
+        // * Batas lama tidak boleh berganti arti diam-diam
+        if (currency != current && params.amountLimit == null) {
+          throw UserException(LocaleKeys.budgetMessageNewLimit.tr());
         }
 
         // * Update fields jika ada
+        budget.currency = currency.name;
         if (params.amountLimit != null) {
-          _ensureValidLimit(params.amountLimit!);
-          budget.amountLimit = params.amountLimit!;
+          budget.amountLimitMinor = _validLimitMinor(
+            params.amountLimit!,
+            currency,
+          );
         }
         if (params.period != null) budget.period = params.period!.index;
         if (params.startDate != null) budget.startDate = params.startDate;
@@ -304,12 +354,10 @@ class BudgetRepositoryImpl implements BudgetRepository {
 
         // * Update category jika ada
         if (params.categoryUlid != null) {
-          final category = _categoryBox
-              .query(Category_.ulid.equals(params.categoryUlid!))
-              .findFirstAndClose();
+          final category = _findCategory(params.categoryUlid!);
 
           if (category == null) {
-            throw Exception('Kategori tidak ditemukan');
+            throw UserException(LocaleKeys.budgetMessageCategoryNotFound.tr());
           }
 
           budget.category.target = category;
@@ -319,16 +367,17 @@ class BudgetRepositoryImpl implements BudgetRepository {
         _box.put(budget);
 
         logInfo('Anggaran berhasil diperbarui');
-        return Success(message: 'Anggaran berhasil diperbarui', data: budget);
+        return Success(
+          message: LocaleKeys.budgetMessageUpdated.tr(),
+          data: budget,
+        );
       },
       (error, stackTrace) {
         logError('Gagal memperbarui anggaran', error, stackTrace);
         return Failure(
-          message:
-              error.toString().contains('tidak ditemukan') ||
-                  error.toString().contains('Batas anggaran')
-              ? error.toString()
-              : 'Gagal memperbarui anggaran. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.budgetMessageUpdateFailed.tr(),
         );
       },
     );
@@ -340,25 +389,24 @@ class BudgetRepositoryImpl implements BudgetRepository {
       () async {
         logService('Hapus anggaran', ulid);
 
-        final budget = _box
-            .query(Budget_.ulid.equals(ulid))
-            .findFirstAndClose();
+        final budget = _findBudget(ulid);
 
         if (budget == null) {
-          throw Exception('Anggaran tidak ditemukan');
+          throw UserException(LocaleKeys.budgetMessageNotFound.tr());
         }
 
-        _box.remove(budget.id);
+        budget.deletedAt = budget.updatedAt = DateTime.now();
+        _box.put(budget);
         logInfo('Anggaran berhasil dihapus');
 
-        return const ActionSuccess(message: 'Anggaran berhasil dihapus');
+        return ActionSuccess(message: LocaleKeys.budgetMessageDeleted.tr());
       },
       (error, stackTrace) {
         logError('Gagal menghapus anggaran', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Anggaran tidak ditemukan'
-              : 'Gagal menghapus anggaran. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.budgetMessageDeleteFailed.tr(),
         );
       },
     );
@@ -371,11 +419,9 @@ class BudgetRepositoryImpl implements BudgetRepository {
   }) {
     return TaskEither.tryCatch(
       () async {
-        final budget = _box
-            .query(Budget_.ulid.equals(ulid))
-            .findFirstAndClose();
+        final budget = _findBudget(ulid);
         if (budget == null) {
-          throw Exception('Anggaran tidak ditemukan');
+          throw UserException(LocaleKeys.budgetMessageNotFound.tr());
         }
         final progress = _computeProgressBatch([budget], now ?? DateTime.now());
         return Success(data: progress[budget.ulid]!);
@@ -383,9 +429,9 @@ class BudgetRepositoryImpl implements BudgetRepository {
       (error, stackTrace) {
         logError('Gagal menghitung realisasi anggaran', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? error.toString()
-              : 'Gagal menghitung realisasi anggaran.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.budgetMessageSpentFailed.tr(),
         );
       },
     );
@@ -401,7 +447,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
           Success(data: _computeProgressBatch(budgets, now ?? DateTime.now())),
       (error, stackTrace) {
         logError('Gagal menghitung realisasi anggaran', error, stackTrace);
-        return const Failure(message: 'Gagal menghitung realisasi anggaran.');
+        return Failure(message: LocaleKeys.budgetMessageSpentFailed.tr());
       },
     );
   }
@@ -409,8 +455,8 @@ class BudgetRepositoryImpl implements BudgetRepository {
   /// * spent = transaksi arah expense di [start, end) atas kategori anggaran
   ///   beserta seluruh turunannya; tanpa kategori = semua expense.
   /// * Tanggal efektif = transactionDate ?? createdAt (F6).
-  /// * Nominal sudah tersimpan dalam mata uang penanda DB (CurrencyMarker),
-  ///   jadi tidak ada konversi; dijumlah dalam satuan minor mata uang itu.
+  /// * Dijumlah dalam satuan minor per mata uang aset, baru dikonversi ke
+  ///   mata uang anggaran.
   /// * F7: satu panggilan berbagi kerja untuk semua anggaran — satu baca
   ///   mata uang, satu muat pohon kategori, satu query transaksi per rentang
   ///   periode berbeda. Tidak ada cache lintas panggilan, jadi setiap
@@ -420,14 +466,18 @@ class BudgetRepositoryImpl implements BudgetRepository {
     DateTime now,
   ) {
     if (budgets.isEmpty) return const {};
-    final digits = _storedCurrency().decimalDigits;
+    final book = _book;
+    final rates = _rates?.call();
 
     // * Pohon kategori dimuat sekali, hanya bila ada anggaran berkategori
     final needsTree = budgets.any((b) => b.category.targetId != 0);
     final children = <int, List<int>>{};
     final known = <int>{};
     if (needsTree) {
-      for (final c in _categoryBox.getAll()) {
+      final live = _categoryBox
+          .query(Category_.deletedAt.isNull())
+          .findAndClose();
+      for (final c in live) {
         known.add(c.id);
         final parentId = c.parent.targetId;
         if (parentId != 0) (children[parentId] ??= []).add(c.id);
@@ -449,18 +499,17 @@ class BudgetRepositoryImpl implements BudgetRepository {
       final expenses = expensesByRange[range] ??= _expensesIn(range);
       final categoryIds = categoryIdsOf(budget);
 
-      var spentMinor = 0;
+      final bag = MoneyBag();
       for (final t in expenses) {
         if (categoryIds != null && !categoryIds.contains(t.category.targetId)) {
           continue;
         }
-        spentMinor += BudgetProgress.toMinor(t.amount, digits);
+        bag.add(book.ofTransaction(t), t.amountMinor!);
       }
 
-      result[budget.ulid] = BudgetProgress(
-        spentMinor: spentMinor,
-        limitMinor: BudgetProgress.toMinor(budget.amountLimit, digits),
-        decimalDigits: digits,
+      result[budget.ulid] = BudgetProgress.of(
+        spent: bag.total(book.ofBudget(budget), rates),
+        limitMinor: budget.amountLimitMinor!,
         period: range,
       );
     }
@@ -469,16 +518,15 @@ class BudgetRepositoryImpl implements BudgetRepository {
 
   /// Transaksi arah expense dengan tanggal efektif di [start, end)
   List<Transaction> _expensesIn(BudgetPeriodRange range) {
+    // * Tanggal efektif = transactionDate ?? createdAt (F6)
+    final inRange = effectiveDateCondition(
+      from: range.start,
+      to: range.end,
+      toInclusive: false,
+    )!;
     final transactions = _storage
         .box<Transaction>()
-        .query(
-          // * Tanggal efektif = transactionDate ?? createdAt (F6)
-          effectiveDateCondition(
-            from: range.start,
-            to: range.end,
-            toInclusive: false,
-          ),
-        )
+        .query(Transaction_.deletedAt.isNull().and(inRange))
         .findAndClose();
     return [
       for (final t in transactions)
@@ -496,13 +544,5 @@ class BudgetRepositoryImpl implements BudgetRepository {
       }
     }
     return result;
-  }
-
-  Currency _storedCurrency() {
-    final marker = _storage.box<CurrencyMarker>().getAll().firstOrNull;
-    for (final code in CurrencyCode.values) {
-      if (code.name == marker?.currency) return Currency.getByCode(code);
-    }
-    return Currency.getByCode(CurrencyCode.idr);
   }
 }

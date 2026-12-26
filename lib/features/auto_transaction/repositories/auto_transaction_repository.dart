@@ -49,6 +49,9 @@ abstract class AutoTransactionRepository {
   });
   TaskEither<Failure, ActionSuccess> resumeGroup({required String ulid});
 
+  /// Jadwal terlewat grup ini sudah dipilih
+  TaskEither<Failure, ActionSuccess> clearMissed({required String ulid});
+
   // * Toggle aktif/nonaktif grup
   TaskEither<Failure, ActionSuccess> toggleGroup({
     required String ulid,
@@ -84,14 +87,26 @@ abstract class AutoTransactionRepository {
   /// * [book] dijalankan sinkron di dalam transaksi; exception apa pun
   /// * me-rollback klaim, transaksi, saldo, dan log sehingga retry aman.
   /// * Return null bila klaim kalah (runner lain/pengguna sudah mengubah
-  /// * jadwal, grup nonaktif, atau di-pause saat [allowPaused] false).
+  /// * jadwal, grup nonaktif, atau di-pause saat [allowPaused] false), atau
+  /// * status menunggu pilihannya bukan [missed] (mis. baru ditahan impor).
   TaskEither<Failure, List<AutoTransactionLog>?> commitTick({
     required String ulid,
     required DateTime? expected,
     required DateTime next,
     bool allowPaused = false,
+    bool missed = false,
     required List<AutoTransactionLog> Function(AutoTransactionGroup group) book,
   });
+
+  /// Sebelum menjalankan jadwal: item lama dilepas dari transaksi asalnya, dan
+  /// setelah zona waktu berubah saat absolut jadwal berikutnya digeser supaya
+  /// tanggal dan jam lokalnya tetap. Mengembalikan grup yang digeser
+  TaskEither<Failure, Success<List<AutoTransactionGroup>>> prepareRun();
+
+  /// Apakah jadwal ini sudah dibukukan menurut log. Untuk transaksi lama tanpa
+  /// ID tetap: versi sebelum v1.1.1 bisa mati di antara membukukan dan memajukan
+  /// jadwal. Aman di dalam [commitTick]
+  bool wasBookedSync(AutoTransactionGroup group, DateTime scheduledAt);
 
   TaskEither<Failure, ActionSuccess> saveExecutionLog(AutoTransactionLog log);
   TaskEither<Failure, Success<List<AutoTransactionLog>>> getLogsByGroup({

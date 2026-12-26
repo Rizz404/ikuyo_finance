@@ -17,9 +17,11 @@ enum SupportedLocale {
     );
   }
 
+  /// Menerima nama enum, atau "id_ID": `EasyLocalization` menulis kunci
+  /// preferensi yang sama dengan format itu
   static SupportedLocale fromCode(String code) {
     return SupportedLocale.values.firstWhere(
-      (l) => l.name == code,
+      (l) => l.name == code || l.locale.toString() == code,
       orElse: () => SupportedLocale.english,
     );
   }

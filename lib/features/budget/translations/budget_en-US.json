@@ -90,7 +90,24 @@
     "card": {
       "spentOf": "{spent} of {limit}",
       "remaining": "{amount} left",
-      "overspent": "Over budget by {amount}"
+      "overspent": "Over budget by {amount}",
+      "overspentAtLeast": "Over budget by at least {amount}"
     }
+  },
+  "budgetMessage": {
+    "customDates": "A custom period needs a start and end date",
+    "endBeforeStart": "The end date must be on or after the start date",
+    "limitPositive": "The budget limit must be greater than 0",
+    "categoryNotFound": "Category not found",
+    "created": "Budget created",
+    "createFailed": "Could not create the budget. Please try again.",
+    "loadFailed": "Could not load budgets. Please try again.",
+    "notFound": "Budget not found",
+    "newLimit": "Enter the budget limit in the new currency",
+    "updated": "Budget updated",
+    "updateFailed": "Could not update the budget. Please try again.",
+    "deleted": "Budget deleted",
+    "deleteFailed": "Could not delete the budget. Please try again.",
+    "spentFailed": "Could not calculate the budget spending."
   }
 }

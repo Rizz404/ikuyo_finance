@@ -17,6 +17,7 @@ import 'package:ikuyo_finance/shared/widgets/app_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/test_app.dart';
+import '../support/item_template.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -51,43 +52,46 @@ void main() {
 
   Future<(AutoTransactionGroup, AutoTransactionItem, Transaction, Transaction)>
   seed() async {
-    final a = (await app.assetRepository
-            .createAsset(
-              const CreateAssetParams(
-                name: 'Wallet',
-                type: AssetType.cash,
-                balance: 100000,
-              ),
-            )
-            .run())
-        .getOrElse((f) => throw Exception(f.message))
-        .data!;
+    final a =
+        (await app.assetRepository
+                .createAsset(
+                  const CreateAssetParams(
+                    name: 'Wallet',
+                    type: AssetType.cash,
+                    balance: 100000,
+                  ),
+                )
+                .run())
+            .getOrElse((f) => throw Exception(f.message))
+            .data!;
     final t1 = await seedTx(a, 'Lunch');
     final t2 = await seedTx(a, 'Dinner');
-    final g = (await app.autoTransactionRepository
-            .createGroup(
-              CreateAutoGroupParams(
-                name: 'G',
-                frequency: AutoScheduleFrequency.daily,
-                scheduleHour: 8,
-                scheduleMinute: 0,
-                startDate: DateTime.now(),
-              ),
-            )
-            .run())
-        .getOrElse((f) => throw Exception(f.message))
-        .data!;
-    final item = (await app.autoTransactionRepository
-            .createItem(
-              CreateAutoItemParams(
-                groupUlid: g.ulid,
-                transactionUlid: t1.ulid,
-                sortOrder: 0,
-              ),
-            )
-            .run())
-        .getOrElse((f) => throw Exception(f.message))
-        .data!;
+    final g =
+        (await app.autoTransactionRepository
+                .createGroup(
+                  CreateAutoGroupParams(
+                    name: 'G',
+                    frequency: AutoScheduleFrequency.daily,
+                    scheduleHour: 8,
+                    scheduleMinute: 0,
+                    startDate: DateTime.now(),
+                  ),
+                )
+                .run())
+            .getOrElse((f) => throw Exception(f.message))
+            .data!;
+    final item =
+        (await app.autoTransactionRepository
+                .createItem(
+                  CreateAutoItemParams(
+                    groupUlid: g.ulid,
+                    template: templateOf(t1),
+                    sortOrder: 0,
+                  ),
+                )
+                .run())
+            .getOrElse((f) => throw Exception(f.message))
+            .data!;
     return (g, item, t1, t2);
   }
 
@@ -112,19 +116,20 @@ void main() {
     final items = app.storage.box<AutoTransactionItem>().getAll();
     expect(items, hasLength(1));
     expect(items.single.ulid, item.ulid);
-    expect(items.single.transaction.target?.ulid, t1.ulid);
+    expect(items.single.description, t1.description);
+    expect(items.single.amountMinor, t1.amountMinor);
   });
 
   test('AUTO-4 updateItem can replace the template transaction', () async {
     final (_, item, _, t2) = await seed();
     final r = await app.autoTransactionRepository
         .updateItem(
-          UpdateAutoItemParams(ulid: item.ulid, transactionUlid: t2.ulid),
+          UpdateAutoItemParams(ulid: item.ulid, template: templateOf(t2)),
         )
         .run();
     expect(r.isRight(), isTrue);
     final stored = app.storage.box<AutoTransactionItem>().getAll();
     expect(stored, hasLength(1));
-    expect(stored.single.transaction.target?.ulid, t2.ulid);
+    expect(stored.single.description, t2.description);
   });
 }

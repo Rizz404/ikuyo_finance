@@ -1,0 +1,74 @@
+name: Test
+
+# * Analyze and test only: no secrets, builds, artifacts or releases.
+on:
+  push:
+    branches:
+      - 'feat/**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+# * Keep in step with qa.yml and release.yml
+env:
+  FLUTTER_VERSION: '3.44.5'
+  OBX_C_VERSION: '5.0.0-rc'
+  OBX_C_SHA256: '280195f19594227068fcf389d32d5b315c9a6daabc3115cd3aac9c3cc8ad39a8'
+
+jobs:
+  test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Cache pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      - name: Create synthetic loopback .env
+        run: |
+          set -euo pipefail
+          printf 'SUPABASE_URL=%s\n' 'http://127.0.0.1:9' > .env
+          printf 'SUPABASE_ANON_KEY=%s\n' 'synthetic-qa-key-not-a-secret' >> .env
+
+      - name: Flutter pub get (locked)
+        run: flutter pub get --enforce-lockfile
+
+      - name: Install ObjectBox native library (host tests)
+        run: |
+          set -euo pipefail
+          archive="objectbox-linux-x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/objectbox/objectbox-c/releases/download/v$OBX_C_VERSION/$archive"
+          echo "$OBX_C_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/objectbox"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/objectbox"
+          cp "$RUNNER_TEMP/objectbox/lib/libobjectbox.so" lib/
+
+      - name: Analyze
+        run: flutter analyze --no-pub
+
+      - name: Test
+        run: flutter test --no-pub

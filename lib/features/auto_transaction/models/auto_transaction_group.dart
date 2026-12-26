@@ -1,5 +1,5 @@
 import 'package:objectbox/objectbox.dart';
-import 'package:ulid/ulid.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_frequency.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
@@ -56,9 +56,20 @@ class AutoTransactionGroup {
   @Property(type: PropertyType.date)
   DateTime? endDate;
 
+  /// Jadwal sebelum waktu lokal ini (`YYYY-MM-DDTHH:MM`) tidak dijalankan
+  String? effectiveFrom;
+
+  /// Ada jadwal lebih dari 7 hari yang terlewat saat menunggu migrasi;
+  /// grup tidak diproses sebelum pengguna memilih
+  bool? missedPending;
+
   // * Kunci scheduler — eksekusi saat nextExecutedAt ≤ now
   @Property(type: PropertyType.date)
   DateTime? nextExecutedAt;
+
+  /// [nextExecutedAt] sebagai tanggal dan jam lokal (`YYYY-MM-DDTHH:MM`), tetap
+  /// benar setelah zona waktu berubah
+  String? nextScheduledFor;
 
   @Property(type: PropertyType.date)
   DateTime? lastExecutedAt;
@@ -73,9 +84,20 @@ class AutoTransactionGroup {
   @Backlink('group')
   final items = ToMany<AutoTransactionItem>();
 
+  List<AutoTransactionItem> get liveItems => [
+    for (final item in items)
+      if (item.deletedAt == null) item,
+  ];
+
+  /// Ada item yang bisa dibukukan sekarang
+  bool get hasBookableItem => liveItems.any((item) => item.isBookable);
+
   // * Backlink — semua log eksekusi grup ini
   @Backlink('group')
   final logs = ToMany<AutoTransactionLog>();
+
+  @Property(type: PropertyType.date)
+  DateTime? deletedAt;
 
   AutoTransactionGroup({
     this.id = 0,
@@ -100,7 +122,11 @@ class AutoTransactionGroup {
     this.lastExecutedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
-  }) : ulid = ulid ?? Ulid().toString(),
+    this.deletedAt,
+    this.effectiveFrom,
+    this.missedPending,
+    this.nextScheduledFor,
+  }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 

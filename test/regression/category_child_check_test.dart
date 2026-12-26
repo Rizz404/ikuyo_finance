@@ -66,9 +66,16 @@ void main() {
     expect(blocked.isLeft(), isTrue);
     final deleted = await repo.deleteCategory(ulid: leafRoot.ulid).run();
     expect(deleted.isRight(), isTrue);
-    expect(store.storage.box<Category>().get(leafRoot.id), isNull);
-    expect(store.storage.box<Category>().get(withChild.id), isNotNull);
+    expect(
+      store.storage.box<Category>().get(leafRoot.id)!.deletedAt,
+      isNotNull,
+    );
+    expect(store.storage.box<Category>().get(withChild.id)!.deletedAt, isNull);
     expect(QueryStats.rowsOf<Category>(), lessThanOrEqualTo(rowBudget));
+    expect(
+      (await repo.getCategoryById(ulid: leafRoot.ulid).run()).isLeft(),
+      isTrue,
+    );
   });
 
   test(

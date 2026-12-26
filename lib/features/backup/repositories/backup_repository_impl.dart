@@ -1,9 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:ikuyo_finance/core/currency/models/currency.dart';
-import 'package:ikuyo_finance/core/currency/service/currency_migration_service.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
@@ -13,7 +12,12 @@ import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log_status.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_content.dart';
 import 'package:ikuyo_finance/features/backup/models/backup_data.dart';
+import 'package:ikuyo_finance/features/backup/models/backup_v3.dart';
+import 'package:ikuyo_finance/features/backup/services/backup_v3_store.dart';
+import 'package:ikuyo_finance/features/data_migration/models/migration_models.dart';
+import 'package:ikuyo_finance/features/data_migration/services/data_migration.dart';
 import 'package:ikuyo_finance/features/backup/repositories/backup_repository.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
@@ -34,119 +38,92 @@ class BackupRepositoryImpl implements BackupRepository {
   Box<AutoTransactionItem> get _autoItemBox =>
       _storage.box<AutoTransactionItem>();
   Box<AutoTransactionLog> get _autoLogBox => _storage.box<AutoTransactionLog>();
-  CurrencyMigrationService get _currencyService =>
-      CurrencyMigrationService(_storage);
 
   @override
-  TaskEither<Failure, Success<BackupData>> exportData() {
+  TaskEither<Failure, Success<BackupV3>> exportData() {
     return TaskEither.tryCatch(
       () async {
         logService('Ekspor data', 'Memulai ekspor cadangan');
-
-        // * Export order: categories → assets → transactions → budgets
-        // *               → autoGroups → autoItems → autoLogs
-        final categories = _categoryBox.getAll();
-        final assets = _assetBox.getAll();
-        final transactions = _transactionBox.getAll();
-        final budgets = _budgetBox.getAll();
-        final autoGroups = _autoGroupBox.getAll();
-        final autoItems = _autoItemBox.getAll();
-        final autoLogs = _autoLogBox.getAll();
-        // * Penanda mata uang DB (bukan preferensi tampilan); tanpa penanda
-        // *   tidak ditebak, backup ditandai tanpa mata uang
-        final marker = _currencyService.readMarker();
-
-        final backupData = BackupData(
-          version: BackupData.currentVersion,
-          createdAt: DateTime.now(),
-          appName: 'Ikuyo Finance',
-          currency: marker == null ? null : BackupCurrency.of(marker),
-          categories: categories.map(CategoryBackup.fromEntity).toList(),
-          assets: assets.map(AssetBackup.fromEntity).toList(),
-          transactions: transactions
-              .where((t) => t.asset.target != null)
-              .map(TransactionBackup.fromEntity)
-              .toList(),
-          budgets: budgets
-              .where((b) => b.category.target != null)
-              .map(BudgetBackup.fromEntity)
-              .toList(),
-          autoGroups: autoGroups.map(AutoGroupBackup.fromEntity).toList(),
-          autoItems: autoItems
-              .where(
-                (i) => i.group.target != null && i.transaction.target != null,
-              )
-              .map(AutoItemBackup.fromEntity)
-              .toList(),
-          autoLogs: autoLogs
-              .where((l) => l.group.target != null)
-              .map(AutoLogBackup.fromEntity)
-              .toList(),
+        final backup = exportBackupV3(_storage.store);
+        logInfo('Ekspor selesai: ${backup.totalItems} item');
+        return Success(
+          message: LocaleKeys.backupMessageExported.tr(),
+          data: backup,
         );
-
-        logInfo('Ekspor selesai: ${backupData.totalItems} item');
-
-        return Success(message: 'Data berhasil diekspor', data: backupData);
       },
       (error, stackTrace) {
         logError('Gagal mengekspor data', error, stackTrace);
-        return Failure(message: 'Gagal mengekspor data: ${error.toString()}');
+        return Failure(
+          message: LocaleKeys.backupMessageExportFailed.tr(
+            namedArgs: {'error': '$error'},
+          ),
+        );
       },
     );
   }
 
   @override
-  TaskEither<Failure, Success<void>> importData(BackupData backupData) {
+  TaskEither<Failure, Success<void>> importData(
+    BackupContent backup, {
+    bool roundingApproved = false,
+  }) {
     return TaskEither.tryCatch(
       () async {
         logService('Impor data', 'Memulai impor cadangan');
 
         // ! Validasi snapshot sebelum menyentuh data yang ada
-        _validateBackup(backupData);
+        if (backup is BackupData) _ensureCurrency(backup);
 
         // * Semua penghapusan dan penulisan dalam satu transaksi tulis:
         // * jika ada error, ObjectBox me-rollback sehingga data lama utuh
-        // * Penanda mata uang ditulis di transaksi yang sama dengan data
-        // *   (markStoredCurrency memakai ulang transaksi tulis yang aktif)
         // * Transaksi berjalan di isolate worker (F5) dengan store yang
         // *   di-attach ObjectBox; isolate UI tidak terblokir selama impor
-        final currency = backupData.currency!.currencyCode!;
         await _storage.store.runInTransactionAsync(
           TxMode.write,
           _importInTransaction,
-          (backupData, currency),
+          (backup, roundingApproved),
         );
 
-        logInfo('Impor selesai: ${backupData.totalItems} item');
+        logInfo('Impor selesai: ${backup.totalItems} item');
 
-        return const Success(message: 'Data berhasil diimpor');
+        return Success(message: LocaleKeys.backupMessageImported.tr());
       },
       (error, stackTrace) {
         logError('Gagal mengimpor data', error, stackTrace);
         if (error is BackupCurrencyException) {
           return Failure(message: error.message);
         }
-        return Failure(message: 'Gagal mengimpor data: ${error.toString()}');
+        return Failure(
+          message: LocaleKeys.backupMessageImportFailed.tr(
+            namedArgs: {'error': '$error'},
+          ),
+        );
       },
     );
   }
 
   /// Worker `runInTransactionAsync`: tanpa DI, tr() atau logger (talker hanya
   /// ada di isolate UI); store worker ditutup oleh ObjectBox, bukan di sini
-  static void _importInTransaction(
-    Store store,
-    (BackupData, CurrencyCode) param,
-  ) {
-    final (backupData, currency) = param;
-    final storage = ObjectBoxStorage.wrap(store);
-    BackupRepositoryImpl(storage)._replaceAllData(backupData);
-    CurrencyMigrationService(storage).markStoredCurrency(currency);
+  static void _importInTransaction(Store store, (BackupContent, bool) param) {
+    final (backup, roundingApproved) = param;
+    try {
+      switch (backup) {
+        case final BackupV3 v3:
+          importBackupV3(store, v3);
+        case final BackupData legacy:
+          importLegacyBackup(store, legacy, roundingApproved: roundingApproved);
+        default:
+          throw const FormatException('jenis backup tidak dikenal');
+      }
+    } on MigrationException catch (e) {
+      // * Baris di dalamnya memegang store dan tidak bisa dikirim antar isolate
+      throw FormatException('$e');
+    }
   }
 
-  /// Validasi struktur backup: ulid unik per entitas dan nilai enum valid
-  void _validateBackup(BackupData data) {
-    // * Mata uang divalidasi sebelum penghapusan; backup tanpa metadata tidak
-    // *   ditafsirkan ulang dalam mata uang DB tujuan (F3)
+  /// Mata uang divalidasi sebelum penghapusan; backup tanpa metadata tidak
+  /// ditafsirkan ulang dalam mata uang DB tujuan (F3)
+  void _ensureCurrency(BackupData data) {
     final currency = data.currency;
     if (currency == null) {
       throw BackupCurrencyException(
@@ -160,6 +137,11 @@ class BackupRepositoryImpl implements BackupRepository {
         ),
       );
     }
+  }
+
+  /// Validasi struktur backup: ulid unik per entitas dan nilai enum valid
+  void _validateBackup(BackupData data) {
+    _ensureCurrency(data);
 
     void checkUnique(String entity, Iterable<String> ulids) {
       final seen = <String>{};
@@ -248,6 +230,13 @@ class BackupRepositoryImpl implements BackupRepository {
         AutoTransactionLogStatus.values.length,
       );
     }
+  }
+
+  /// Validasi lalu ganti seluruh isi dengan backup 1.x/2.x. Dipakai impor ke
+  /// data format baru; panggil di dalam write transaction
+  void replaceAllFromLegacy(BackupData backupData) {
+    _validateBackup(backupData);
+    _replaceAllData(backupData);
   }
 
   /// Hapus semua data lalu tulis snapshot (dipanggil di dalam transaksi)
@@ -439,12 +428,22 @@ class BackupRepositoryImpl implements BackupRepository {
     return TaskEither.tryCatch(
       () async {
         final summary = {
-          'categories': _categoryBox.count(),
-          'assets': _assetBox.count(),
-          'transactions': _transactionBox.count(),
-          'budgets': _budgetBox.count(),
-          'autoGroups': _autoGroupBox.count(),
-          'autoItems': _autoItemBox.count(),
+          'categories': _categoryBox
+              .query(Category_.deletedAt.isNull())
+              .countAndClose(),
+          'assets': _assetBox.query(Asset_.deletedAt.isNull()).countAndClose(),
+          'transactions': _transactionBox
+              .query(Transaction_.deletedAt.isNull())
+              .countAndClose(),
+          'budgets': _budgetBox
+              .query(Budget_.deletedAt.isNull())
+              .countAndClose(),
+          'autoGroups': _autoGroupBox
+              .query(AutoTransactionGroup_.deletedAt.isNull())
+              .countAndClose(),
+          'autoItems': _autoItemBox
+              .query(AutoTransactionItem_.deletedAt.isNull())
+              .countAndClose(),
           'autoLogs': _autoLogBox.count(),
         };
 
@@ -452,7 +451,7 @@ class BackupRepositoryImpl implements BackupRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil ringkasan data', error, stackTrace);
-        return Failure(message: 'Gagal mengambil ringkasan data');
+        return Failure(message: LocaleKeys.backupMessageSummaryFailed.tr());
       },
     );
   }

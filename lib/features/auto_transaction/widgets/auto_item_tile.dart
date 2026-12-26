@@ -1,9 +1,10 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AutoItemTile extends StatelessWidget {
   final AutoTransactionItem item;
@@ -21,11 +22,10 @@ class AutoItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tx = item.transaction.target;
-    final description = tx?.description ?? 'Unnamed Transaction';
-    final category = tx?.category.target?.name;
-    final amount = tx?.amount ?? 0;
-    final currencySymbol = context.read<CurrencyCubit>().symbol;
+    final description = item.description ?? LocaleKeys.dataCheckUnnamed.tr();
+    final category = item.isComplete
+        ? item.category.target?.name
+        : LocaleKeys.autoTransactionItemUpsertIncomplete.tr();
 
     return ListTile(
       onTap: onTap,
@@ -45,16 +45,28 @@ class AutoItemTile extends StatelessWidget {
           ? AppText(
               category,
               style: AppTextStyle.bodySmall,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             )
           : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AppText(
-            '$currencySymbol${amount.toStringAsFixed(0)}',
-            style: AppTextStyle.bodySmall,
-            color: context.colorScheme.outline,
+          // * Dikecilkan, tidak dipotong, supaya tidak memakan seluruh ubin
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.35,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AppText(
+                context.formatMinor(
+                  item.amountMinor,
+                  context.currencyOf(item.asset.target?.currency),
+                ),
+                style: AppTextStyle.bodySmall,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           const SizedBox(width: 8),
           Switch(

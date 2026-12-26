@@ -88,8 +88,8 @@ void main() {
   late List<BudgetState> emitted;
   late StreamSubscription<BudgetState> sub;
 
-  final older = Budget(ulid: 'older', amountLimit: 1);
-  final newer = Budget(ulid: 'newer', amountLimit: 2);
+  final older = Budget(ulid: 'older', amountLimitMinor: 1);
+  final newer = Budget(ulid: 'newer', amountLimitMinor: 2);
 
   List<String> ulids() => bloc.state.budgets.map((b) => b.ulid).toList();
 
@@ -214,7 +214,7 @@ void main() {
 
       repo.calls[2].succeed([newer]);
       await pumpEventQueue();
-      repo.calls[1].succeed([Budget(ulid: 'page2', amountLimit: 3)]);
+      repo.calls[1].succeed([Budget(ulid: 'page2', amountLimitMinor: 3)]);
       await pumpEventQueue();
       expect(ulids(), ['newer']);
       expect(bloc.state.status, BudgetStatus.success);

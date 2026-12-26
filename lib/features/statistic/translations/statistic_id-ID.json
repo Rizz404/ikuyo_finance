@@ -2,13 +2,13 @@
   "statistic": {
     "screen": {
       "tabExpense": "Pengeluaran",
-      "tabIncome": "Pendapatan",
+      "tabIncome": "Pemasukan",
       "errorOccurred": "Terjadi kesalahan",
       "tryAgain": "Coba Lagi",
       "title": "Statistik"
     },
     "category": {
-      "income": "Pendapatan per Kategori",
+      "income": "Pemasukan per Kategori",
       "expense": "Pengeluaran per Kategori"
     },
     "common": {
@@ -16,16 +16,16 @@
       "categoryCount": "kategori"
     },
     "empty": {
-      "income": "Belum ada pendapatan",
+      "income": "Belum ada pemasukan",
       "expense": "Belum ada pengeluaran",
       "description": "Transaksi akan muncul di sini"
     },
     "chart": {
-      "totalIncome": "Total Pendapatan",
+      "totalIncome": "Total Pemasukan",
       "totalExpense": "Total Pengeluaran",
-      "pie": "Pie",
-      "bar": "Bar",
-      "line": "Line"
+      "pie": "Lingkaran",
+      "bar": "Batang",
+      "line": "Garis"
     },
     "period": {
       "selectTitle": "Pilih Periode",
@@ -37,5 +37,10 @@
       "yearly": "Tahunan",
       "custom": "Periode"
     }
+  },
+  "statisticEmpty": {
+    "noIncome": "Belum ada pemasukan",
+    "noExpense": "Belum ada pengeluaran",
+    "hint": "Transaksi akan muncul di sini"
   }
 }

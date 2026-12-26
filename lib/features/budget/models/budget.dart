@@ -1,5 +1,5 @@
 import 'package:objectbox/objectbox.dart';
-import 'package:ulid/ulid.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 
 enum BudgetPeriod { monthly, weekly, yearly, custom }
@@ -18,6 +18,10 @@ class Budget {
   double amountLimit;
   int period; // * Stored as int, mapped to BudgetPeriod enum
 
+  // * Kolom tahap 4; kosong sampai migrasi data. `amountLimit` lama dibekukan
+  int? amountLimitMinor;
+  String? currency;
+
   @Property(type: PropertyType.date)
   DateTime? startDate;
 
@@ -30,16 +34,22 @@ class Budget {
   @Property(type: PropertyType.date)
   DateTime updatedAt;
 
+  @Property(type: PropertyType.date)
+  DateTime? deletedAt;
+
   Budget({
     this.id = 0,
     String? ulid,
-    required this.amountLimit,
+    this.amountLimit = 0,
     this.period = 0, // * Default: monthly
     this.startDate,
     this.endDate,
     DateTime? createdAt,
     DateTime? updatedAt,
-  }) : ulid = ulid ?? Ulid().toString(),
+    this.deletedAt,
+    this.amountLimitMinor,
+    this.currency,
+  }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 

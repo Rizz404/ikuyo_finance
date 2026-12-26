@@ -1,7 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
+import 'package:ikuyo_finance/features/transaction/widgets/transaction_totals.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/transaction/bloc/transaction_bloc.dart';
@@ -202,12 +204,13 @@ class _CalendarDayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasTransactions = transactions.isNotEmpty;
-    final totalAmount = _calculateTotalAmount();
+    final totalAmount = context.totalOfTransactions(transactions, net: true);
 
     return GestureDetector(
       onTap: hasTransactions ? () => _showTransactionModal(context) : null,
       child: Container(
-        height: 80,
+        // * Ikut membesar bersama teks sistem
+        height: MediaQuery.textScalerOf(context).scale(80),
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: isToday
@@ -250,21 +253,41 @@ class _CalendarDayCell extends StatelessWidget {
     );
   }
 
-  Widget _buildAmountSummary(BuildContext context, _DayTotal total) {
+  Widget _buildAmountSummary(BuildContext context, MoneyTotal total) {
     // * Show net amount (income - expense)
-    final netAmount = total.income - total.expense;
-    final isPositive = netAmount >= 0;
+    final netAmount = total.amount;
+    // * Tanpa kurs, satu mata uang asing tetap punya angka sendiri
+    final only = netAmount == null && total.parts.length == 1
+        ? total.parts.entries.first
+        : null;
+    final isPositive = (netAmount ?? only?.value ?? 0) >= 0;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: AppText(
-        _formatCompactCurrency(context, netAmount.abs()),
-        style: AppTextStyle.labelSmall,
-        fontWeight: FontWeight.w600,
-        color: isPositive ? context.semantic.success : context.semantic.error,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: AppText(
+          // * Campuran tanpa kurs: rinciannya ada di lembar hari itu
+          netAmount != null
+              ? '${total.estimated ? '≈' : ''}'
+                    '${_formatCompactCurrency(context, netAmount.abs())}'
+              : only != null
+              ? context.formatMoney(
+                  context.amountOf(only.value, only.key).abs(),
+                  only.key,
+                  compact: true,
+                )
+              : LocaleKeys.currencyMixed.tr(),
+          style: AppTextStyle.labelSmall,
+          fontWeight: FontWeight.w600,
+          color: netAmount == null && only == null
+              ? context.colorScheme.onSurfaceVariant
+              : isPositive
+              ? context.semantic.success
+              : context.semantic.error,
+          maxLines: 1,
+          textAlign: TextAlign.center,
+        ),
       ),
     );
   }
@@ -307,22 +330,6 @@ class _CalendarDayCell extends StatelessWidget {
     );
   }
 
-  _DayTotal _calculateTotalAmount() {
-    double income = 0;
-    double expense = 0;
-
-    for (final transaction in transactions) {
-      final isExpense = transaction.isExpense;
-      if (isExpense) {
-        expense += transaction.amount;
-      } else {
-        income += transaction.amount;
-      }
-    }
-
-    return _DayTotal(income: income, expense: expense);
-  }
-
   String _formatCompactCurrency(BuildContext context, double amount) {
     return NumberFormat.compact(
       locale: context.locale.toString(),
@@ -349,13 +356,12 @@ class _TransactionDayModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totalIncome = transactions
-        .where((t) => t.direction == CategoryType.income)
-        .fold<double>(0, (sum, t) => sum + t.amount);
-
-    final totalExpense = transactions
-        .where((t) => t.direction == CategoryType.expense)
-        .fold<double>(0, (sum, t) => sum + t.amount);
+    final totalIncome = context.totalOfTransactions(
+      transactions.where((t) => t.direction == CategoryType.income),
+    );
+    final totalExpense = context.totalOfTransactions(
+      transactions.where((t) => t.direction == CategoryType.expense),
+    );
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -393,21 +399,20 @@ class _TransactionDayModal extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     // * Total summary
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 16,
                       children: [
-                        if (totalIncome > 0) ...[
+                        if (totalIncome.parts.isNotEmpty)
                           AppText(
-                            '+${context.formatMoney(totalIncome)}',
+                            context.formatTotal(totalIncome, sign: '+'),
                             style: AppTextStyle.labelMedium,
                             color: context.semantic.success,
                             fontWeight: FontWeight.w600,
                           ),
-                          const SizedBox(width: 16),
-                        ],
-                        if (totalExpense > 0)
+                        if (totalExpense.parts.isNotEmpty)
                           AppText(
-                            '-${context.formatMoney(totalExpense)}',
+                            context.formatTotal(totalExpense, sign: '-'),
                             style: AppTextStyle.labelMedium,
                             color: context.semantic.error,
                             fontWeight: FontWeight.w600,
@@ -439,9 +444,3 @@ class _TransactionDayModal extends StatelessWidget {
 }
 
 /// * Helper class for day totals
-class _DayTotal {
-  final double income;
-  final double expense;
-
-  const _DayTotal({required this.income, required this.expense});
-}

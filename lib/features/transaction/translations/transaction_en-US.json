@@ -123,11 +123,11 @@
       "yesterday": "Yesterday"
     },
     "common": {
-      "count": "transactions",
+      "count": "{} transactions",
       "income": "Income",
       "expense": "Expense",
       "noCategory": "No Category",
-      "unknownAsset": "Unknown Asset"
+      "unknownAsset": "No asset"
     },
     "empty": {
       "title": "No transactions yet",
@@ -136,5 +136,41 @@
     "summary": {
       "topExpense": "Top Expense"
     }
+  },
+  "transactionMessage": {
+    "kindMismatch": "The transaction type must match the category type",
+    "orphanCurrency": "A transaction without an asset can only move to an asset with the same currency",
+    "newAmount": "Enter the amount in the destination asset's currency",
+    "invalidAmount": "The transaction amount is invalid",
+    "createdMany": "{count} transactions created",
+    "createdPartly": "{success} succeeded, {failure} failed",
+    "assetNotFound": "Asset not found",
+    "categoryNotFound": "Category not found",
+    "created": "Transaction created",
+    "createFailed": "Could not create the transaction. Please try again.",
+    "loadFailed": "Could not load transactions. Please try again.",
+    "notFound": "Transaction not found",
+    "updated": "Transaction updated",
+    "updateFailed": "Could not update the transaction. Please try again.",
+    "deleted": "Transaction deleted",
+    "deleteFailed": "Could not delete the transaction. Please try again.",
+    "statisticFailed": "Could not load the statistics. Please try again.",
+    "deletedMany": "{count} transactions deleted"
+  },
+  "transactionBatch": {
+    "batchTitle": "Delete Transactions",
+    "batchSearch": "Search transactions..."
+  },
+  "transactionSort": {
+    "active": "Filter & sorting active",
+    "transactionDate": "Transaction Date",
+    "amount": "Amount",
+    "createdAt": "Date Created",
+    "date": "Date",
+    "created": "Created"
+  },
+  "transactionBulk": {
+    "andMore": "...and {count} more",
+    "needsFix": "Data to fix:"
   }
 }

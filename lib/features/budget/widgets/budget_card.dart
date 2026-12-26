@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
+import 'package:ikuyo_finance/shared/widgets/rate_note.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
@@ -80,7 +81,7 @@ class BudgetCard extends StatelessWidget {
             const SizedBox(height: 12),
             // * Amount Limit
             AppText(
-              context.formatMoney(budget.amountLimit),
+              context.formatMinor(budget.amountLimitMinor, _currency(context)),
               style: AppTextStyle.titleMedium,
               fontWeight: FontWeight.bold,
               color: context.colorScheme.primary,
@@ -99,13 +100,15 @@ class BudgetCard extends StatelessWidget {
                   Icon(
                     Icons.calendar_today_outlined,
                     size: 14,
-                    color: context.colorScheme.outline,
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 4),
-                  AppText(
-                    '${_formatDate(context, budget.startDate!)} - ${_formatDate(context, budget.endDate!)}',
-                    style: AppTextStyle.bodySmall,
-                    color: context.colorScheme.outline,
+                  Flexible(
+                    child: AppText(
+                      '${_formatDate(context, budget.startDate!)} - ${_formatDate(context, budget.endDate!)}',
+                      style: AppTextStyle.bodySmall,
+                      color: context.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -115,6 +118,9 @@ class BudgetCard extends StatelessWidget {
       ),
     );
   }
+
+  CurrencyCode _currency(BuildContext context) =>
+      CurrencyCode.values.asNameMap()[budget.currency] ?? context.mainCurrency;
 
   // * Realisasi: bar di-clamp, persen & sisa tidak (AAOB-5)
   Widget _buildProgress(BuildContext context, BudgetProgress p) {
@@ -141,12 +147,15 @@ class BudgetCard extends StatelessWidget {
               child: AppText(
                 LocaleKeys.budgetCardSpentOf.tr(
                   namedArgs: {
-                    'spent': context.formatMoney(p.spent),
-                    'limit': context.formatMoney(p.limit),
+                    // * Tanpa kurs, pengeluaran ditampilkan per mata uang
+                    'spent': p.isUnknown || p.spending.estimated
+                        ? context.formatTotal(p.spending)
+                        : context.formatMoney(p.spent, p.currency),
+                    'limit': context.formatMoney(p.limit, p.currency),
                   },
                 ),
                 style: AppTextStyle.bodySmall,
-                color: context.colorScheme.outline,
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
             if (ratio != null)
@@ -158,14 +167,19 @@ class BudgetCard extends StatelessWidget {
               ),
           ],
         ),
+        RateNote(p.spending),
         const SizedBox(height: 2),
         AppText(
-          p.isOverspent
-              ? LocaleKeys.budgetCardOverspent.tr(
-                  namedArgs: {'amount': context.formatMoney(-p.remaining)},
-                )
+          // * Tanpa kurs, bagian mata uang anggaran saja sudah bisa lewat batas
+          p.isUnknown && !p.isOverspent
+              ? LocaleKeys.currencyBudgetUnknown.tr()
+              : p.isOverspent
+              ? (p.isUnknown
+                        ? LocaleKeys.budgetCardOverspentAtLeast
+                        : LocaleKeys.budgetCardOverspent)
+                    .tr(namedArgs: {'amount': _amount(context, -p.remaining, p)})
               : LocaleKeys.budgetCardRemaining.tr(
-                  namedArgs: {'amount': context.formatMoney(p.remaining)},
+                  namedArgs: {'amount': _amount(context, p.remaining, p)},
                 ),
           style: AppTextStyle.bodySmall,
           fontWeight: FontWeight.w500,
@@ -174,6 +188,10 @@ class BudgetCard extends StatelessWidget {
       ],
     );
   }
+
+  String _amount(BuildContext context, double value, BudgetProgress p) =>
+      '${p.spending.estimated ? '≈ ' : ''}'
+      '${context.formatMoney(value, p.currency)}';
 
   String _getPeriodLabel() {
     return switch (budget.budgetPeriod) {

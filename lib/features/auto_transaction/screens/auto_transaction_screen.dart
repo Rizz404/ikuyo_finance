@@ -33,12 +33,12 @@ class _AutoTransactionScreenState extends State<AutoTransactionScreen> {
   ) {
     AppBatchDeleteDialog.show<AutoTransactionGroup>(
       context: context,
-      title: 'Hapus Auto Transaction',
+      title: LocaleKeys.autoGroupBatchBatchTitle.tr(),
       items: groups,
       getId: (g) => g.ulid,
       searchStringOf: (g) => g.name,
       initialSelectedId: initialSelected.ulid,
-      searchHint: 'Cari nama grup...',
+      searchHint: LocaleKeys.autoGroupBatchBatchSearch.tr(),
       itemBuilder: (group, isSelected, onToggle) => AutoGroupTile(
         group: group,
         onTap: onToggle,
@@ -67,7 +67,7 @@ class _AutoTransactionScreenState extends State<AutoTransactionScreen> {
     if (state.writeStatus == AutoTransactionWriteStatus.success) {
       ToastHelper.instance.showSuccess(
         context: context,
-        title: state.writeSuccessMessage ?? 'Done',
+        title: state.writeSuccessMessage ?? LocaleKeys.sharedMessageDone.tr(),
       );
       context.read<AutoTransactionBloc>().add(const AutoWriteStatusReset());
     } else if (state.writeStatus == AutoTransactionWriteStatus.failure) {
@@ -146,7 +146,7 @@ class _AutoTransactionScreenState extends State<AutoTransactionScreen> {
             AppText(
               LocaleKeys.autoTransactionScreenEmptySubtitle.tr(),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -161,7 +161,23 @@ class _AutoTransactionScreenState extends State<AutoTransactionScreen> {
       separatorBuilder: (_, index) =>
           index == 0 ? const SizedBox.shrink() : const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        if (index == 0) return _buildSchedulerNotice(context);
+        if (index == 0) {
+          return Column(
+            children: [
+              if (state.groups.any((g) => g.missedPending ?? false))
+                Card(
+                  child: ListTile(
+                    key: const Key('missed_schedules_tile'),
+                    leading: const Icon(Icons.history),
+                    title: Text(LocaleKeys.dataMigrationMissedTitle.tr()),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: context.pushToMissedSchedules,
+                  ),
+                ),
+              _buildSchedulerNotice(context),
+            ],
+          );
+        }
         final group = state.groups[index - 1];
         return AutoGroupTile(
           group: group,

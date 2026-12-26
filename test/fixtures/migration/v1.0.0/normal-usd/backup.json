@@ -1,0 +1,1089 @@
+{
+  "version": "1.0.0",
+  "createdAt": "2026-12-25T11:00:08.598590",
+  "appName": "Ikuyo Finance",
+  "categories": [
+    {
+      "ulid": "01mannpathr14bzjan421wphzt",
+      "parentUlid": null,
+      "name": "Gaji",
+      "type": 0,
+      "icon": "work_outline",
+      "color": "#4CAF50",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathwqf7z07zp7gzh7kh",
+      "parentUlid": null,
+      "name": "Bonus",
+      "type": 0,
+      "icon": "card_giftcard",
+      "color": "#8BC34A",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathxrvkjmrf43afzbdz",
+      "parentUlid": null,
+      "name": "Investasi",
+      "type": 0,
+      "icon": "trending_up",
+      "color": "#009688",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathw51w1a9g1gf4syyh",
+      "parentUlid": null,
+      "name": "Freelance",
+      "type": 0,
+      "icon": "laptop_mac",
+      "color": "#00BCD4",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpath9qmx81dcd4smdtnf",
+      "parentUlid": null,
+      "name": "Hadiah",
+      "type": 0,
+      "icon": "redeem",
+      "color": "#E91E63",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpath3shy2879sn3946hf",
+      "parentUlid": null,
+      "name": "Lainnya",
+      "type": 0,
+      "icon": "more_horiz",
+      "color": "#9E9E9E",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathhvaver7rghwtpcmf",
+      "parentUlid": null,
+      "name": "Makanan",
+      "type": 1,
+      "icon": "restaurant",
+      "color": "#FF5722",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathdw026tm5rafvz0dd",
+      "parentUlid": null,
+      "name": "Transportasi",
+      "type": 1,
+      "icon": "directions_car",
+      "color": "#795548",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpath1mtfsgafdjvkhf8p",
+      "parentUlid": null,
+      "name": "Belanja",
+      "type": 1,
+      "icon": "shopping_bag",
+      "color": "#F44336",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathhbeffyg9vyakmmpk",
+      "parentUlid": null,
+      "name": "Hiburan",
+      "type": 1,
+      "icon": "movie",
+      "color": "#9C27B0",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpath57ejf0ddxg20c2j1",
+      "parentUlid": null,
+      "name": "Kesehatan",
+      "type": 1,
+      "icon": "local_hospital",
+      "color": "#E91E63",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathvjrhrqmphps5m35z",
+      "parentUlid": null,
+      "name": "Pendidikan",
+      "type": 1,
+      "icon": "school",
+      "color": "#3F51B5",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathck8x1vsdrgn3vrwd",
+      "parentUlid": null,
+      "name": "Tagihan",
+      "type": 1,
+      "icon": "receipt_long",
+      "color": "#607D8B",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathbkktfddc5rnxarvr",
+      "parentUlid": null,
+      "name": "Rumah Tangga",
+      "type": 1,
+      "icon": "home",
+      "color": "#FF9800",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpath5qq0eweem6redccf",
+      "parentUlid": null,
+      "name": "Pakaian",
+      "type": 1,
+      "icon": "checkroom",
+      "color": "#673AB7",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpath6cctn6zhdafexqxb",
+      "parentUlid": null,
+      "name": "Olahraga",
+      "type": 1,
+      "icon": "fitness_center",
+      "color": "#4CAF50",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathztg1hjpeg88arw19",
+      "parentUlid": null,
+      "name": "Kecantikan",
+      "type": 1,
+      "icon": "face_retouching_natural",
+      "color": "#E91E63",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpathfaqzpgrha4kg9hkb",
+      "parentUlid": null,
+      "name": "Pengeluaran Lainnya",
+      "type": 1,
+      "icon": "more_horiz",
+      "color": "#9E9E9E",
+      "createdAt": "2026-12-25T11:00:08.529",
+      "updatedAt": "2026-12-25T11:00:08.529"
+    },
+    {
+      "ulid": "01mannpatjv9p7wgde26by2rjv",
+      "parentUlid": "01mannpathhvaver7rghwtpcmf",
+      "name": "Kopi",
+      "type": 1,
+      "icon": null,
+      "color": null,
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.530"
+    }
+  ],
+  "assets": [
+    {
+      "ulid": "01mannpatjnqf9kww6zygctjxh",
+      "name": "Dompet",
+      "type": 0,
+      "balance": -505.41999999999996,
+      "icon": "wallet",
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.587"
+    },
+    {
+      "ulid": "01mannpatjsdzt9y8x04qrj45t",
+      "name": "SeaBank",
+      "type": 1,
+      "balance": 2369.8500000000004,
+      "icon": "account_balance",
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.591"
+    },
+    {
+      "ulid": "01mannpatjk31mmb924a3ze12p",
+      "name": "NeoBank",
+      "type": 1,
+      "balance": 0.0,
+      "icon": "account_balance",
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.530"
+    },
+    {
+      "ulid": "01mannpatjbhmamf6jqxacdd3e",
+      "name": "BNI",
+      "type": 1,
+      "balance": 0.0,
+      "icon": "account_balance",
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.530"
+    },
+    {
+      "ulid": "01mannpatj3mr5h2bbn6rdd4j6",
+      "name": "Mandiri",
+      "type": 1,
+      "balance": 0.0,
+      "icon": "account_balance",
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.530"
+    },
+    {
+      "ulid": "01mannpatj9cabpc9yqajgykgq",
+      "name": "Jago",
+      "type": 1,
+      "balance": 0.0,
+      "icon": "account_balance",
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.530"
+    },
+    {
+      "ulid": "01mannpatjmje0jtxygqrbdn7k",
+      "name": "Dana",
+      "type": 2,
+      "balance": 0.0,
+      "icon": "account_balance_wallet",
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.530"
+    },
+    {
+      "ulid": "01mannpatjwwe1s7f5zf45pa5f",
+      "name": "Shopeepay",
+      "type": 2,
+      "balance": 0.0,
+      "icon": "account_balance_wallet",
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.530"
+    },
+    {
+      "ulid": "01mannpatj2q7snps5bsj7c6t4",
+      "name": "GoPay",
+      "type": 2,
+      "balance": 0.0,
+      "icon": "account_balance_wallet",
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.530"
+    },
+    {
+      "ulid": "01mannpatj2ahzfsf2fy4d32mv",
+      "name": "Tabungan Uji",
+      "type": 1,
+      "balance": 739.63,
+      "icon": null,
+      "createdAt": "2026-12-25T11:00:08.530",
+      "updatedAt": "2026-12-25T11:00:08.589"
+    }
+  ],
+  "transactions": [
+    {
+      "ulid": "01mannpatmp2zc01k77wha7cw2",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathr14bzjan421wphzt",
+      "amount": 2960.0,
+      "transactionDate": "2026-01-25T09:00:00.000",
+      "description": null,
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.532",
+      "updatedAt": "2026-12-25T11:00:08.532"
+    },
+    {
+      "ulid": "01mannpatpyztmyfj06vdv7v7h",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 4.625,
+      "transactionDate": "2026-01-01T00:30:00.000",
+      "description": "Uji 0",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.534",
+      "updatedAt": "2026-12-25T11:00:08.534"
+    },
+    {
+      "ulid": "01mannpatpmw2s2zz1j7fmkbs7",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 4.995,
+      "transactionDate": "2026-02-02T01:30:00.000",
+      "description": "Uji 1",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.534",
+      "updatedAt": "2026-12-25T11:00:08.534"
+    },
+    {
+      "ulid": "01mannpatr65byn8a4he65bx3v",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 5.365,
+      "transactionDate": "2026-03-03T02:30:00.000",
+      "description": "Uji 2",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.536",
+      "updatedAt": "2026-12-25T11:00:08.536"
+    },
+    {
+      "ulid": "01mannpatrgjbxsyv8dtx9n4s5",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 5.735,
+      "transactionDate": "2026-04-04T03:30:00.000",
+      "description": "Uji 3",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.536",
+      "updatedAt": "2026-12-25T11:00:08.536"
+    },
+    {
+      "ulid": "01mannpats1mntqrwsnyez5zbp",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 6.1049999999999995,
+      "transactionDate": "2026-05-05T04:30:00.000",
+      "description": "Uji 4",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.537",
+      "updatedAt": "2026-12-25T11:00:08.537"
+    },
+    {
+      "ulid": "01mannpattytertbk4nemtf820",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 6.475,
+      "transactionDate": "2026-06-06T05:30:00.000",
+      "description": "Uji 5",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.538",
+      "updatedAt": "2026-12-25T11:00:08.538"
+    },
+    {
+      "ulid": "01mannpatveg1n3c7ne9eddghy",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 6.845,
+      "transactionDate": "2026-07-07T06:30:00.000",
+      "description": "Uji 6",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.539",
+      "updatedAt": "2026-12-25T11:00:08.539"
+    },
+    {
+      "ulid": "01mannpatwr2r53ma52wc3skkc",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 7.215,
+      "transactionDate": "2026-08-08T07:30:00.000",
+      "description": "Uji 7",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.540",
+      "updatedAt": "2026-12-25T11:00:08.540"
+    },
+    {
+      "ulid": "01mannpatxd7cvgkmpyjzp1szr",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 7.585,
+      "transactionDate": "2026-09-09T08:30:00.000",
+      "description": "Uji 8",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.541",
+      "updatedAt": "2026-12-25T11:00:08.541"
+    },
+    {
+      "ulid": "01mannpaty0739nhq0af0m892k",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 7.955,
+      "transactionDate": "2026-10-10T09:30:00.000",
+      "description": "Uji 9",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.542",
+      "updatedAt": "2026-12-25T11:00:08.542"
+    },
+    {
+      "ulid": "01mannpatz9ra0wa4tdhm3hv48",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 8.325,
+      "transactionDate": "2026-11-11T10:30:00.000",
+      "description": "Uji 10",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.543",
+      "updatedAt": "2026-12-25T11:00:08.543"
+    },
+    {
+      "ulid": "01mannpav0wc9yy4rht74w3qes",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 8.695,
+      "transactionDate": "2026-12-12T11:30:00.000",
+      "description": "Uji 11",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.544",
+      "updatedAt": "2026-12-25T11:00:08.544"
+    },
+    {
+      "ulid": "01mannpav0br67e90vd33g1bt4",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 9.065,
+      "transactionDate": "2026-01-13T12:30:00.000",
+      "description": "Uji 12",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.544",
+      "updatedAt": "2026-12-25T11:00:08.544"
+    },
+    {
+      "ulid": "01mannpav1y20q0rk1r0beq223",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 9.435,
+      "transactionDate": "2026-02-14T13:30:00.000",
+      "description": "Uji 13",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.545",
+      "updatedAt": "2026-12-25T11:00:08.545"
+    },
+    {
+      "ulid": "01mannpav2dz5ktvrsdrbqhq0c",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 9.805,
+      "transactionDate": "2026-03-15T14:30:00.000",
+      "description": "Uji 14",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.546",
+      "updatedAt": "2026-12-25T11:00:08.546"
+    },
+    {
+      "ulid": "01mannpav3wgjkeg2x71gax8tk",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 10.175,
+      "transactionDate": "2026-04-16T15:30:00.000",
+      "description": "Uji 15",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.547",
+      "updatedAt": "2026-12-25T11:00:08.547"
+    },
+    {
+      "ulid": "01mannpav43z7ff7mp7yvwwx8g",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 10.545,
+      "transactionDate": "2026-05-17T16:30:00.000",
+      "description": "Uji 16",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.548",
+      "updatedAt": "2026-12-25T11:00:08.548"
+    },
+    {
+      "ulid": "01mannpav40d7rpg72qt7xwghj",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 10.915,
+      "transactionDate": "2026-06-18T17:30:00.000",
+      "description": "Uji 17",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.548",
+      "updatedAt": "2026-12-25T11:00:08.548"
+    },
+    {
+      "ulid": "01mannpav557fk5nay1gn1h48p",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 11.285,
+      "transactionDate": "2026-07-19T18:30:00.000",
+      "description": "Uji 18",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.549",
+      "updatedAt": "2026-12-25T11:00:08.549"
+    },
+    {
+      "ulid": "01mannpav6xg8de3caya8z13ay",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 11.655,
+      "transactionDate": "2026-08-20T19:30:00.000",
+      "description": "Uji 19",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.550",
+      "updatedAt": "2026-12-25T11:00:08.550"
+    },
+    {
+      "ulid": "01mannpav6k03ejdkwsntmrw74",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 12.025,
+      "transactionDate": "2026-09-21T20:30:00.000",
+      "description": "Uji 20",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.550",
+      "updatedAt": "2026-12-25T11:00:08.550"
+    },
+    {
+      "ulid": "01mannpav7czpdf9d21vb3jgjt",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 12.395,
+      "transactionDate": "2026-10-22T21:30:00.000",
+      "description": "Uji 21",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.551",
+      "updatedAt": "2026-12-25T11:00:08.551"
+    },
+    {
+      "ulid": "01mannpav8daj9jsjw30t8y3xf",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 12.765,
+      "transactionDate": "2026-11-23T22:30:00.000",
+      "description": "Uji 22",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.552",
+      "updatedAt": "2026-12-25T11:00:08.552"
+    },
+    {
+      "ulid": "01mannpav9mh9esd4dqdk3tktg",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 13.135,
+      "transactionDate": "2026-12-24T23:30:00.000",
+      "description": "Uji 23",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.553",
+      "updatedAt": "2026-12-25T11:00:08.553"
+    },
+    {
+      "ulid": "01mannpav90828kqq3pnxm6ce4",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 13.504999999999999,
+      "transactionDate": "2026-01-25T00:30:00.000",
+      "description": "Uji 24",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.553",
+      "updatedAt": "2026-12-25T11:00:08.553"
+    },
+    {
+      "ulid": "01mannpavat086q7w2zpvh93dn",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 13.875,
+      "transactionDate": "2026-02-26T01:30:00.000",
+      "description": "Uji 25",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.554",
+      "updatedAt": "2026-12-25T11:00:08.554"
+    },
+    {
+      "ulid": "01mannpavba5ya31m9gfxjwnv0",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 14.245,
+      "transactionDate": "2026-03-27T02:30:00.000",
+      "description": "Uji 26",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.555",
+      "updatedAt": "2026-12-25T11:00:08.555"
+    },
+    {
+      "ulid": "01mannpavc2ewkj266fvbpcnvp",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 14.615,
+      "transactionDate": "2026-04-28T03:30:00.000",
+      "description": "Uji 27",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.556",
+      "updatedAt": "2026-12-25T11:00:08.556"
+    },
+    {
+      "ulid": "01mannpavc64rzt0p5kcff0v6r",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 14.985,
+      "transactionDate": "2026-05-01T04:30:00.000",
+      "description": "Uji 28",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.556",
+      "updatedAt": "2026-12-25T11:00:08.556"
+    },
+    {
+      "ulid": "01mannpavd3zrxsyj75j8p6sy6",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 15.355,
+      "transactionDate": "2026-06-02T05:30:00.000",
+      "description": "Uji 29",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.557",
+      "updatedAt": "2026-12-25T11:00:08.557"
+    },
+    {
+      "ulid": "01mannpavekam6mbwth8q96tgk",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 15.725,
+      "transactionDate": "2026-07-03T06:30:00.000",
+      "description": "Uji 30",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.558",
+      "updatedAt": "2026-12-25T11:00:08.558"
+    },
+    {
+      "ulid": "01mannpavfbt8m2wfss8y52w7y",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 16.095,
+      "transactionDate": "2026-08-04T07:30:00.000",
+      "description": "Uji 31",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.559",
+      "updatedAt": "2026-12-25T11:00:08.559"
+    },
+    {
+      "ulid": "01mannpavf05zjfmv4w5x008y3",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 16.465,
+      "transactionDate": "2026-09-05T08:30:00.000",
+      "description": "Uji 32",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.559",
+      "updatedAt": "2026-12-25T11:00:08.559"
+    },
+    {
+      "ulid": "01mannpavhnc5dj10yxh5ad2p5",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 16.835,
+      "transactionDate": "2026-10-06T09:30:00.000",
+      "description": "Uji 33",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.561",
+      "updatedAt": "2026-12-25T11:00:08.561"
+    },
+    {
+      "ulid": "01mannpavh9649qtydcjns3jmg",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 17.205,
+      "transactionDate": "2026-11-07T10:30:00.000",
+      "description": "Uji 34",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.561",
+      "updatedAt": "2026-12-25T11:00:08.561"
+    },
+    {
+      "ulid": "01mannpavjkgcnq830902pat57",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 17.575,
+      "transactionDate": "2026-12-08T11:30:00.000",
+      "description": "Uji 35",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.562",
+      "updatedAt": "2026-12-25T11:00:08.562"
+    },
+    {
+      "ulid": "01mannpavj5v50qsz52xr8qagy",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 17.945,
+      "transactionDate": "2026-01-09T12:30:00.000",
+      "description": "Uji 36",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.562",
+      "updatedAt": "2026-12-25T11:00:08.562"
+    },
+    {
+      "ulid": "01mannpavknf7te290787yfdbb",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 18.315,
+      "transactionDate": "2026-02-10T13:30:00.000",
+      "description": "Uji 37",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.563",
+      "updatedAt": "2026-12-25T11:00:08.563"
+    },
+    {
+      "ulid": "01mannpavm76c2napjn8yg9fjr",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 18.685,
+      "transactionDate": "2026-03-11T14:30:00.000",
+      "description": "Uji 38",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.564",
+      "updatedAt": "2026-12-25T11:00:08.564"
+    },
+    {
+      "ulid": "01mannpavnajf7k50j0fpcw1tx",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 19.055,
+      "transactionDate": "2026-04-12T15:30:00.000",
+      "description": "Uji 39",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.565",
+      "updatedAt": "2026-12-25T11:00:08.565"
+    },
+    {
+      "ulid": "01mannpavpthht0pctktetnj7p",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 19.425,
+      "transactionDate": "2026-05-13T16:30:00.000",
+      "description": "Uji 40",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.566",
+      "updatedAt": "2026-12-25T11:00:08.566"
+    },
+    {
+      "ulid": "01mannpavqefz4jr3vdbnvhftw",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 19.794999999999998,
+      "transactionDate": "2026-06-14T17:30:00.000",
+      "description": "Uji 41",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.567",
+      "updatedAt": "2026-12-25T11:00:08.567"
+    },
+    {
+      "ulid": "01mannpavr7s22dr87j7z1p8hd",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 20.165,
+      "transactionDate": "2026-07-15T18:30:00.000",
+      "description": "Uji 42",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.568",
+      "updatedAt": "2026-12-25T11:00:08.568"
+    },
+    {
+      "ulid": "01mannpavszs3akvxf19txcn2g",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 20.535,
+      "transactionDate": "2026-08-16T19:30:00.000",
+      "description": "Uji 43",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.569",
+      "updatedAt": "2026-12-25T11:00:08.569"
+    },
+    {
+      "ulid": "01mannpavs2aw1qxz6d0dr7gcd",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 20.905,
+      "transactionDate": "2026-09-17T20:30:00.000",
+      "description": "Uji 44",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.569",
+      "updatedAt": "2026-12-25T11:00:08.569"
+    },
+    {
+      "ulid": "01mannpavv8fz23b3w5wyjxt31",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 21.275,
+      "transactionDate": "2026-10-18T21:30:00.000",
+      "description": "Uji 45",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.571",
+      "updatedAt": "2026-12-25T11:00:08.571"
+    },
+    {
+      "ulid": "01mannpavwj10nynqnhhfqdqwx",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 21.645,
+      "transactionDate": "2026-11-19T22:30:00.000",
+      "description": "Uji 46",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.572",
+      "updatedAt": "2026-12-25T11:00:08.572"
+    },
+    {
+      "ulid": "01mannpavxv7yd3ej0xpb4wpa6",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 22.015,
+      "transactionDate": "2026-12-20T23:30:00.000",
+      "description": "Uji 47",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.573",
+      "updatedAt": "2026-12-25T11:00:08.573"
+    },
+    {
+      "ulid": "01mannpavx4vs4spnf6ydgdz3v",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 22.384999999999998,
+      "transactionDate": "2026-01-21T00:30:00.000",
+      "description": "Uji 48",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.573",
+      "updatedAt": "2026-12-25T11:00:08.573"
+    },
+    {
+      "ulid": "01mannpavyqvrnqcvahp4x17bg",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 22.755,
+      "transactionDate": "2026-02-22T01:30:00.000",
+      "description": "Uji 49",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.574",
+      "updatedAt": "2026-12-25T11:00:08.574"
+    },
+    {
+      "ulid": "01mannpavyt2v9kfpet3b4y7gz",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 23.125,
+      "transactionDate": "2026-03-23T02:30:00.000",
+      "description": "Uji 50",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.574",
+      "updatedAt": "2026-12-25T11:00:08.574"
+    },
+    {
+      "ulid": "01mannpaw038qarjxkgwjea2c3",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 23.495,
+      "transactionDate": "2026-04-24T03:30:00.000",
+      "description": "Uji 51",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.576",
+      "updatedAt": "2026-12-25T11:00:08.576"
+    },
+    {
+      "ulid": "01mannpaw1w64s8zsq0bq24fnc",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 23.865,
+      "transactionDate": "2026-05-25T04:30:00.000",
+      "description": "Uji 52",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.577",
+      "updatedAt": "2026-12-25T11:00:08.577"
+    },
+    {
+      "ulid": "01mannpaw29e19zwymbjzte88f",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 24.235,
+      "transactionDate": "2026-06-26T05:30:00.000",
+      "description": "Uji 53",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.578",
+      "updatedAt": "2026-12-25T11:00:08.578"
+    },
+    {
+      "ulid": "01mannpaw2at03je1jtbkcy480",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 24.605,
+      "transactionDate": "2026-07-27T06:30:00.000",
+      "description": "Uji 54",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.578",
+      "updatedAt": "2026-12-25T11:00:08.578"
+    },
+    {
+      "ulid": "01mannpaw3q9523assdrrpyse0",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 24.975,
+      "transactionDate": "2026-08-28T07:30:00.000",
+      "description": "Uji 55",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.579",
+      "updatedAt": "2026-12-25T11:00:08.579"
+    },
+    {
+      "ulid": "01mannpaw4wyeqwseg5295fxs2",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 25.345,
+      "transactionDate": "2026-09-01T08:30:00.000",
+      "description": "Uji 56",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.580",
+      "updatedAt": "2026-12-25T11:00:08.580"
+    },
+    {
+      "ulid": "01mannpaw5svp0gxw4s2g6hpfx",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathdw026tm5rafvz0dd",
+      "amount": 25.715,
+      "transactionDate": "2026-10-02T09:30:00.000",
+      "description": "Uji 57",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.581",
+      "updatedAt": "2026-12-25T11:00:08.581"
+    },
+    {
+      "ulid": "01mannpaw6r174r4e8faac4wa8",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpatjv9p7wgde26by2rjv",
+      "amount": 26.085,
+      "transactionDate": "2026-11-03T10:30:00.000",
+      "description": "Uji 58",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.582",
+      "updatedAt": "2026-12-25T11:00:08.582"
+    },
+    {
+      "ulid": "01mannpaw7wzmw9xe0n2gwcpnx",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 26.455,
+      "transactionDate": "2026-12-04T11:30:00.000",
+      "description": "Uji 59",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.583",
+      "updatedAt": "2026-12-25T11:00:08.583"
+    },
+    {
+      "ulid": "01mannpaw8e36wq88cs00thh25",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": null,
+      "amount": 18.5,
+      "transactionDate": "2026-03-03T00:00:00.000",
+      "description": null,
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.584",
+      "updatedAt": "2026-12-25T11:00:08.584"
+    },
+    {
+      "ulid": "01mannpaw8fz26pq348z5rzp2c",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 2.59,
+      "transactionDate": null,
+      "description": null,
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.584",
+      "updatedAt": "2026-12-25T11:00:08.584"
+    },
+    {
+      "ulid": "01mannpaw9xnyyj49xn9vr71cz",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amount": 3.33,
+      "transactionDate": "2026-06-30T23:59:00.000",
+      "description": null,
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.585",
+      "updatedAt": "2026-12-25T11:00:08.585"
+    },
+    {
+      "ulid": "01mannpawabzrn4kpstq6s2z9c",
+      "assetUlid": "01mannpatjnqf9kww6zygctjxh",
+      "categoryUlid": "01mannpath1mtfsgafdjvkhf8p",
+      "amount": 46.25,
+      "transactionDate": "2026-04-01T00:00:00.000",
+      "description": null,
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.586",
+      "updatedAt": "2026-12-25T11:00:08.587"
+    },
+    {
+      "ulid": "01mannpawfw1zgyr77rn6egm8j",
+      "assetUlid": "01mannpatjsdzt9y8x04qrj45t",
+      "categoryUlid": "01mannpathck8x1vsdrgn3vrwd",
+      "amount": 129.5,
+      "transactionDate": "2026-05-05T08:00:00.000",
+      "description": "Internet",
+      "imagePath": null,
+      "createdAt": "2026-12-25T11:00:08.591",
+      "updatedAt": "2026-12-25T11:00:08.591"
+    }
+  ],
+  "budgets": [
+    {
+      "ulid": "01mannpawex1a7zn9cv74a5gxy",
+      "categoryUlid": "01mannpathhvaver7rghwtpcmf",
+      "amountLimit": 555.0,
+      "period": 0,
+      "startDate": null,
+      "endDate": null,
+      "createdAt": "2026-12-25T11:00:08.590",
+      "updatedAt": "2026-12-25T11:00:08.590"
+    },
+    {
+      "ulid": "01mannpawetxzn5ygrm9q8n7hn",
+      "categoryUlid": "01mannpathhbeffyg9vyakmmpk",
+      "amountLimit": 222.0,
+      "period": 3,
+      "startDate": "2026-02-01T00:00:00.000",
+      "endDate": "2026-05-31T00:00:00.000",
+      "createdAt": "2026-12-25T11:00:08.590",
+      "updatedAt": "2026-12-25T11:00:08.590"
+    }
+  ],
+  "autoGroups": [
+    {
+      "ulid": "01mannpawfvtnxq20f3pqtg104",
+      "name": "Bulanan",
+      "description": null,
+      "isActive": true,
+      "isPaused": false,
+      "pauseStartAt": null,
+      "pauseEndAt": null,
+      "frequency": 3,
+      "scheduleHour": 8,
+      "scheduleMinute": 0,
+      "dayOfWeek": null,
+      "dayOfMonth": 5,
+      "monthOfYear": null,
+      "intervalDays": 1,
+      "activeDaysMask": 0,
+      "startDate": "2026-05-05T00:00:00.000",
+      "endDate": null,
+      "nextExecutedAt": "2027-01-05T08:00:00.000",
+      "lastExecutedAt": null,
+      "createdAt": "2026-12-25T11:00:08.591",
+      "updatedAt": "2026-12-25T11:00:08.591"
+    }
+  ],
+  "autoItems": [
+    {
+      "ulid": "01mannpawhvzswg69ag8a09w01",
+      "groupUlid": "01mannpawfvtnxq20f3pqtg104",
+      "transactionUlid": "01mannpawfw1zgyr77rn6egm8j",
+      "isActive": true,
+      "sortOrder": 0,
+      "createdAt": "2026-12-25T11:00:08.593",
+      "updatedAt": "2026-12-25T11:00:08.593"
+    }
+  ],
+  "autoLogs": [
+    {
+      "ulid": "01mannpawhmzbn32seh589p4j3",
+      "groupUlid": "01mannpawfvtnxq20f3pqtg104",
+      "scheduledAt": "2026-06-05T08:00:00.000",
+      "executedAt": "2026-06-05T08:01:00.000",
+      "status": 0,
+      "successCount": 1,
+      "failureCount": 0,
+      "errorMessage": null,
+      "createdAt": "2026-12-25T11:00:08.593",
+      "updatedAt": "2026-12-25T11:00:08.593"
+    }
+  ]
+}

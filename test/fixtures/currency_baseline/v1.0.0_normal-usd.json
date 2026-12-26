@@ -1,0 +1,489 @@
+{
+ "assetsByBalanceAsc": [
+  [
+   "01MANNPATJNQF9KWW6ZYGCTJXH",
+   -50542
+  ],
+  [
+   "01MANNPATJK31MMB924A3ZE12P",
+   0
+  ],
+  [
+   "01MANNPATJBHMAMF6JQXACDD3E",
+   0
+  ],
+  [
+   "01MANNPATJ3MR5H2BBN6RDD4J6",
+   0
+  ],
+  [
+   "01MANNPATJ9CABPC9YQAJGYKGQ",
+   0
+  ],
+  [
+   "01MANNPATJMJE0JTXYGQRBDN7K",
+   0
+  ],
+  [
+   "01MANNPATJWWE1S7F5ZF45PA5F",
+   0
+  ],
+  [
+   "01MANNPATJ2Q7SNPS5BSJ7C6T4",
+   0
+  ],
+  [
+   "01MANNPATJ2AHZFSF2FY4D32MV",
+   73963
+  ],
+  [
+   "01MANNPATJSDZT9Y8X04QRJ45T",
+   236985
+  ]
+ ],
+ "assetsByBalanceDesc": [
+  [
+   "01MANNPATJSDZT9Y8X04QRJ45T",
+   236985
+  ],
+  [
+   "01MANNPATJ2AHZFSF2FY4D32MV",
+   73963
+  ],
+  [
+   "01MANNPATJK31MMB924A3ZE12P",
+   0
+  ],
+  [
+   "01MANNPATJBHMAMF6JQXACDD3E",
+   0
+  ],
+  [
+   "01MANNPATJ3MR5H2BBN6RDD4J6",
+   0
+  ],
+  [
+   "01MANNPATJ9CABPC9YQAJGYKGQ",
+   0
+  ],
+  [
+   "01MANNPATJMJE0JTXYGQRBDN7K",
+   0
+  ],
+  [
+   "01MANNPATJWWE1S7F5ZF45PA5F",
+   0
+  ],
+  [
+   "01MANNPATJ2Q7SNPS5BSJ7C6T4",
+   0
+  ],
+  [
+   "01MANNPATJNQF9KWW6ZYGCTJXH",
+   -50542
+  ]
+ ],
+ "assetsFiltered": [
+  [
+   "01MANNPATJ2AHZFSF2FY4D32MV",
+   73963
+  ],
+  [
+   "01MANNPATJSDZT9Y8X04QRJ45T",
+   236985
+  ]
+ ],
+ "txByAmountAsc": {
+  "count": 66,
+  "sha256": "e09d32b618674695aa354d6464fe0123338351141b8174b05401906a99d90111"
+ },
+ "txByAmountDesc": {
+  "count": 66,
+  "sha256": "b44b6d6f79fd3ea943a97b5fe984071de400f6cafbb6655da88dc347b6e942b6"
+ },
+ "txFiltered": [
+  [
+   "01MANNPATMP2ZC01K77WHA7CW2",
+   296000
+  ],
+  [
+   "01MANNPAWFW1ZGYR77RN6EGM8J",
+   12950
+  ],
+  [
+   "01MANNPAWABZRN4KPSTQ6S2Z9C",
+   4625
+  ],
+  [
+   "01MANNPAW7WZMW9XE0N2GWCPNX",
+   2645
+  ],
+  [
+   "01MANNPAW6R174R4E8FAAC4WA8",
+   2609
+  ],
+  [
+   "01MANNPAW5SVP0GXW4S2G6HPFX",
+   2571
+  ],
+  [
+   "01MANNPAW4WYEQWSEG5295FXS2",
+   2534
+  ],
+  [
+   "01MANNPAW3Q9523ASSDRRPYSE0",
+   2498
+  ],
+  [
+   "01MANNPAW2AT03JE1JTBKCY480",
+   2461
+  ],
+  [
+   "01MANNPAW29E19ZWYMBJZTE88F",
+   2423
+  ],
+  [
+   "01MANNPAW1W64S8ZSQ0BQ24FNC",
+   2386
+  ],
+  [
+   "01MANNPAW038QARJXKGWJEA2C3",
+   2350
+  ],
+  [
+   "01MANNPAVYT2V9KFPET3B4Y7GZ",
+   2313
+  ],
+  [
+   "01MANNPAVYQVRNQCVAHP4X17BG",
+   2275
+  ],
+  [
+   "01MANNPAVX4VS4SPNF6YDGDZ3V",
+   2238
+  ],
+  [
+   "01MANNPAVXV7YD3EJ0XPB4WPA6",
+   2202
+  ],
+  [
+   "01MANNPAVWJ10NYNQNHHFQDQWX",
+   2164
+  ],
+  [
+   "01MANNPAVV8FZ23B3W5WYJXT31",
+   2127
+  ],
+  [
+   "01MANNPAVS2AW1QXZ6D0DR7GCD",
+   2091
+  ],
+  [
+   "01MANNPAVSZS3AKVXF19TXCN2G",
+   2054
+  ],
+  [
+   "01MANNPAVR7S22DR87J7Z1P8HD",
+   2016
+  ],
+  [
+   "01MANNPAVQEFZ4JR3VDBNVHFTW",
+   1979
+  ],
+  [
+   "01MANNPAVPTHHT0PCTKTETNJ7P",
+   1943
+  ],
+  [
+   "01MANNPAVNAJF7K50J0FPCW1TX",
+   1905
+  ],
+  [
+   "01MANNPAVM76C2NAPJN8YG9FJR",
+   1868
+  ],
+  [
+   "01MANNPAW8E36WQ88CS00THH25",
+   1850
+  ],
+  [
+   "01MANNPAVKNF7TE290787YFDBB",
+   1832
+  ],
+  [
+   "01MANNPAVJ5V50QSZ52XR8QAGY",
+   1795
+  ],
+  [
+   "01MANNPAVJKGCNQ830902PAT57",
+   1757
+  ],
+  [
+   "01MANNPAVH9649QTYDCJNS3JMG",
+   1720
+  ],
+  [
+   "01MANNPAVHNC5DJ10YXH5AD2P5",
+   1684
+  ],
+  [
+   "01MANNPAVF05ZJFMV4W5X008Y3",
+   1646
+  ],
+  [
+   "01MANNPAVFBT8M2WFSS8Y52W7Y",
+   1609
+  ],
+  [
+   "01MANNPAVEKAM6MBWTH8Q96TGK",
+   1572
+  ],
+  [
+   "01MANNPAVD3ZRXSYJ75J8P6SY6",
+   1536
+  ],
+  [
+   "01MANNPAVC64RZT0P5KCFF0V6R",
+   1498
+  ],
+  [
+   "01MANNPAVC2EWKJ266FVBPCNVP",
+   1462
+  ],
+  [
+   "01MANNPAVBA5YA31M9GFXJWNV0",
+   1424
+  ],
+  [
+   "01MANNPAVAT086Q7W2ZPVH93DN",
+   1388
+  ],
+  [
+   "01MANNPAV90828KQQ3PNXM6CE4",
+   1350
+  ],
+  [
+   "01MANNPAV9MH9ESD4DQDK3TKTG",
+   1313
+  ],
+  [
+   "01MANNPAV8DAJ9JSJW30T8Y3XF",
+   1277
+  ],
+  [
+   "01MANNPAV7CZPDF9D21VB3JGJT",
+   1239
+  ],
+  [
+   "01MANNPAV6K03EJDKWSNTMRW74",
+   1203
+  ],
+  [
+   "01MANNPAV6XG8DE3CAYA8Z13AY",
+   1165
+  ],
+  [
+   "01MANNPAV557FK5NAY1GN1H48P",
+   1129
+  ],
+  [
+   "01MANNPAV40D7RPG72QT7XWGHJ",
+   1091
+  ],
+  [
+   "01MANNPAV43Z7FF7MP7YVWWX8G",
+   1054
+  ],
+  [
+   "01MANNPAV3WGJKEG2X71GAX8TK",
+   1018
+  ]
+ ],
+ "statisticAll": {
+  "income": 2978.5,
+  "expense": 1114.03,
+  "incomeCategories": [
+   [
+    null,
+    18.5,
+    1,
+    0.6211180124223602
+   ],
+   [
+    "01MANNPATHR14BZJAN421WPHZT",
+    2960.0,
+    1,
+    99.37888198757764
+   ]
+  ],
+  "expenseCategories": [
+   [
+    "01MANNPATH1MTFSGAFDJVKHF8P",
+    46.25,
+    1,
+    4.151593763184115
+   ],
+   [
+    "01MANNPATHCK8X1VSDRGN3VRWD",
+    370.93,
+    16,
+    33.296230801683976
+   ],
+   [
+    "01MANNPATHDW026TM5RAFVZ0DD",
+    230.32,
+    15,
+    20.674488119709522
+   ],
+   [
+    "01MANNPATHHVAVER7RGHWTPCMF",
+    230.67,
+    17,
+    20.705905586025512
+   ],
+   [
+    "01MANNPATJV9P7WGDE26BY2RJV",
+    235.86,
+    15,
+    21.171781729396876
+   ]
+  ]
+ },
+ "statistic2026_9": {
+  "income": 0.0,
+  "expense": 82.32,
+  "incomeCategories": [],
+  "expenseCategories": [
+   [
+    "01MANNPATHHVAVER7RGHWTPCMF",
+    82.32,
+    5,
+    100.0
+   ]
+  ]
+ },
+ "statistic2026_10": {
+  "income": 0.0,
+  "expense": 84.17,
+  "incomeCategories": [],
+  "expenseCategories": [
+   [
+    "01MANNPATHDW026TM5RAFVZ0DD",
+    84.17,
+    5,
+    100.0
+   ]
+  ]
+ },
+ "statistic2026_11": {
+  "income": 0.0,
+  "expense": 86.02,
+  "incomeCategories": [],
+  "expenseCategories": [
+   [
+    "01MANNPATJV9P7WGDE26BY2RJV",
+    86.02,
+    5,
+    100.0
+   ]
+  ]
+ },
+ "statistic2026_12": {
+  "income": 0.0,
+  "expense": 90.46,
+  "incomeCategories": [],
+  "expenseCategories": [
+   [
+    "01MANNPATHCK8X1VSDRGN3VRWD",
+    87.87,
+    5,
+    97.13685606898078
+   ],
+   [
+    "01MANNPATHHVAVER7RGHWTPCMF",
+    2.59,
+    1,
+    2.863143931019235
+   ]
+  ]
+ },
+ "budgetsByLimitAsc": [
+  [
+   "01MANNPAWETXZN5YGRM9Q8N7HN",
+   22200,
+   0,
+   22200
+  ],
+  [
+   "01MANNPAWEX1A7ZN9CV74A5GXY",
+   55500,
+   259,
+   55500
+  ]
+ ],
+ "budgetsByLimitDesc": [
+  [
+   "01MANNPAWEX1A7ZN9CV74A5GXY",
+   55500,
+   259,
+   55500
+  ],
+  [
+   "01MANNPAWETXZN5YGRM9Q8N7HN",
+   22200,
+   0,
+   22200
+  ]
+ ],
+ "budgetsFiltered": [
+  [
+   "01MANNPAWETXZN5YGRM9Q8N7HN",
+   22200,
+   0,
+   22200
+  ],
+  [
+   "01MANNPAWEX1A7ZN9CV74A5GXY",
+   55500,
+   259,
+   55500
+  ]
+ ],
+ "exportTransactions": {
+  "count": 69,
+  "sha256": "5623359c314f409781ecc9bd02ab660fe506e87804c116bbe0d601d37246bbdc"
+ },
+ "exportAssets": [
+  "$ -505.42",
+  "$ 0",
+  "$ 0",
+  "$ 0",
+  "$ 0",
+  "$ 0",
+  "$ 0",
+  "$ 0",
+  "$ 2,369.85",
+  "$ 2,604.06",
+  "$ 739.63"
+ ],
+ "screenAssetList": [
+  "$ -505.42",
+  "$ 2,369.85",
+  "$ 0.00",
+  "$ 0.00",
+  "$ 0.00",
+  "$ 0.00",
+  "$ 0.00",
+  "$ 0.00",
+  "$ 0.00",
+  "$ 739.63"
+ ],
+ "screenAssetStatistic": [
+  "$ 2,604.06",
+  "$ 3,109.48"
+ ],
+ "screenDataCheck": [
+  "Uncategorized income, check whether it is really an expense · $ 18.50"
+ ],
+ "screenOrphans": []
+}

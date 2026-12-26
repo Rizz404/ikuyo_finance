@@ -40,6 +40,13 @@
       "subtitle": "Type to search by asset name",
       "title": "Search Assets"
     },
+    "statistic": {
+      "assetCount": "assets",
+      "byType": "By Type",
+      "noData": "No data yet",
+      "noDataSubtitle": "Add an asset to see statistics",
+      "totalBalance": "Total Balance"
+    },
     "types": {
       "bank": "Bank",
       "cash": "Cash",
@@ -51,6 +58,7 @@
       "addAsset": "Add Asset",
       "addTitle": "Add Asset",
       "balanceLabel": "Initial Balance",
+      "currentBalanceLabel": "Current Balance",
       "cancel": "Cancel",
       "changeIcon": "Change Icon",
       "copyAsset": "Copy Asset",
@@ -76,12 +84,33 @@
     "validator": {
       "balanceInvalid": "Balance is not valid",
       "balanceNegative": "Balance cannot be negative",
+      "balanceRequired": "Balance is required",
       "nameMaxLength": "Name must be at most 50 characters",
       "nameMinLength": "Name must be at least 2 characters",
       "nameRequired": "Asset name is required",
       "typeRequired": "Asset type is required",
       "ulidRequired": "ULID is required"
     }
+  },
+  "assetBatch": {
+    "batchSearch": "Search assets...",
+    "batchTitle": "Delete Assets"
+  },
+  "assetMessage": {
+    "createFailed": "Could not create the asset. Please try again.",
+    "created": "Asset created",
+    "currencyLocked": "The currency of an asset that has had transactions or auto items cannot be changed",
+    "deleteFailed": "Could not delete the asset. Please try again.",
+    "deleted": "Asset deleted",
+    "deletedMany": "{count} assets deleted",
+    "loadFailed": "Could not load assets. Please try again.",
+    "newBalance": "Enter the balance in the new currency",
+    "notFound": "Asset not found",
+    "updateFailed": "Could not update the asset. Please try again.",
+    "updated": "Asset updated"
+  },
+  "assetUpsert": {
+    "inUseByAutoBlocked": "This asset is used by {count} automatic item(s). Change or delete them first."
   },
   "auth": {
     "signIn": {
@@ -90,6 +119,72 @@
     "signUp": {
       "title": "Sign Up"
     }
+  },
+  "autoGroupBatch": {
+    "batchSearch": "Search group names...",
+    "batchTitle": "Delete Auto Transactions"
+  },
+  "autoItemBatch": {
+    "batchSearch": "Search items...",
+    "batchTitle": "Delete Auto Items"
+  },
+  "autoLogBatch": {
+    "batchSearch": "Search logs...",
+    "batchTitle": "Delete Logs"
+  },
+  "autoMessage": {
+    "activated": "Group activated",
+    "assetNotFound": "Asset not found",
+    "categoryNotFound": "Category not found",
+    "chooseMissed": "Decide on the missed schedules first",
+    "deactivated": "Group deactivated",
+    "failed": "The action failed. Please try again.",
+    "fixSchedule": "Fix the group schedule before activating it",
+    "groupCreated": "Group created",
+    "groupDeleted": "Group deleted",
+    "groupNotFound": "Group not found",
+    "groupUpdated": "Group updated",
+    "groupsDeletedMany": "{count} groups deleted",
+    "groupsFailed": "Could not load the groups",
+    "invalidAmount": "The item amount is invalid",
+    "itemAdded": "Item added",
+    "itemDeleted": "Item deleted",
+    "itemLimit": "A group can have at most 20 active items",
+    "itemNotFound": "Item not found",
+    "itemUpdated": "Item updated",
+    "itemsDeletedMany": "{count} items deleted",
+    "kindMismatch": "The transaction type must match the category type",
+    "logDeleted": "Log deleted",
+    "logNotFound": "Log not found",
+    "logSaveFailed": "Could not save the log",
+    "logsDeletedMany": "{count} logs deleted",
+    "nameTooLong": "The group name can be at most {max} characters",
+    "newAmount": "Enter the amount in the destination asset's currency",
+    "orderSaved": "Item order saved",
+    "paused": "Group paused",
+    "pendingFailed": "Could not load the groups waiting to run",
+    "resumed": "Group resumed",
+    "sameTimeLimit": "At most 10 groups can share the {time} schedule"
+  },
+  "autoNotification": {
+    "channel": "Auto Transaction",
+    "channelAbout": "Successful auto transactions",
+    "errorAbout": "Auto transaction errors",
+    "errorChannel": "Auto Transaction Errors",
+    "failedBody": "{name}: {count} transactions failed",
+    "failedTitle": "Auto Transaction Failed",
+    "partialBody": "{name}: {success} succeeded, {failure} failed",
+    "partialTitle": "Auto Transaction Partly Succeeded",
+    "skippedBody": "{name}: schedule skipped ({count} times)",
+    "skippedTitle": "Auto Transaction Skipped",
+    "successBody": "{name}: {count} transactions created",
+    "successTitle": "Auto Transaction Succeeded",
+    "warningAbout": "Auto transaction warnings",
+    "warningChannel": "Auto Transaction Warnings"
+  },
+  "autoTile": {
+    "items": "Items",
+    "log": "Log"
   },
   "autoTransaction": {
     "frequency": {
@@ -129,31 +224,31 @@
       "resumeButton": "Resume",
       "save": "Save",
       "scheduleTimeLabel": "Schedule Time",
-      "singleItemModeHint": "Directly link a transaction, no need to manage items",
+      "singleItemModeHint": "Fill in one item here, no need to manage items",
       "singleItemModeLabel": "Quick single item",
-      "singleItemNameHint": "Leave blank to use transaction name",
+      "singleItemNameHint": "Leave blank to use the item description",
       "startDateLabel": "Start Date",
-      "syncWithItemHint": "Auto-fill name & description from the linked transaction",
+      "syncWithItemHint": "Fill the name from the item description",
       "syncWithItemLabel": "Same as item",
       "upsertError": "Failed to save group",
       "upsertSuccess": "Group saved"
     },
     "itemList": {
-      "emptySubtitle": "Press + to add a transaction template",
+      "emptySubtitle": "Press + to add an item",
       "emptyTitle": "No items yet",
       "reorderHint": "Hold and drag to reorder",
       "title": "Group Items"
     },
     "itemUpsert": {
       "addTitle": "Add Item",
-      "createNewTransaction": "Create new transaction",
       "delete": "Delete",
       "deleteConfirm": "Are you sure you want to remove this item?",
       "deleteTitle": "Remove Item",
       "editTitle": "Edit Item",
+      "incomplete": "Incomplete: tap to fill in",
       "save": "Save",
-      "transactionHint": "Select a transaction as template",
-      "transactionLabel": "Transaction Template",
+      "transactionHint": "Optional: fill the form from a transaction",
+      "transactionLabel": "Copy from a transaction",
       "upsertError": "Failed to save item",
       "upsertSuccess": "Item saved"
     },
@@ -184,22 +279,24 @@
       "nextRun": "Next: {time}",
       "pausedManually": "Paused manually",
       "pausedUntil": "Paused until {date}",
-      "running": "Running",
+      "paused": "Paused",
       "singleItem": "Solo"
     },
     "validator": {
+      "amountTooLarge": "The amount is too large",
       "dayOfMonthInvalid": "Day must be between 1 and 28",
       "dayOfMonthRequired": "Day of month is required",
       "dayOfWeekRequired": "Day of week is required",
+      "descriptionMaxLength": "Description must be at most 500 characters",
       "frequencyRequired": "Frequency is required",
       "intervalDaysInvalid": "Interval must be at least 1 day",
       "intervalDaysRequired": "Interval is required",
       "monthOfYearRequired": "Month is required",
+      "nameMaxLength": "Group name must be at most 100 characters",
       "nameRequired": "Group name is required",
       "scheduleHourInvalid": "Hour must be 0–23",
       "scheduleMinuteInvalid": "Minute must be 0–59",
-      "startDateRequired": "Start date is required",
-      "transactionRequired": "Please select a transaction"
+      "startDateRequired": "Start date is required"
     }
   },
   "backup": {
@@ -287,9 +384,38 @@
       "transactions": "Transactions"
     }
   },
+  "backupDirectory": {
+    "deniedBody": "This folder cannot be written to. Choose another one.",
+    "deniedTitle": "Cannot be accessed",
+    "permissionBody": "All files access is needed to save to the chosen folder.",
+    "permissionTitle": "Permission needed",
+    "pick": "Choose a folder...",
+    "pickTitle": "Choose an export folder",
+    "saveTo": "Save to a folder"
+  },
+  "backupMessage": {
+    "exportFailed": "Could not export the data: {error}",
+    "exported": "Data exported",
+    "importFailed": "Could not import the data: {error}",
+    "imported": "Data imported",
+    "summaryFailed": "Could not load the data summary"
+  },
+  "backupNotification": {
+    "busyReason": "Automatic backup postponed.",
+    "failureBody": "Could not back up data: {error}",
+    "failureTitle": "Auto Backup Failed",
+    "keyMissingReason": "Set a backup passphrase in the app to resume encrypted automatic backups. No file was written.",
+    "keyUnreadableReason": "The backup key cannot be read. Open the app and set the backup passphrase again. No file was written.",
+    "notMigratedReason": "Open the app to finish updating your data. Automatic backup is paused until then.",
+    "otherReason": "Automatic backup failed. Older backups are kept.",
+    "successBody": "Data backed up to: {path}",
+    "successTitle": "Auto Backup Succeeded",
+    "tooLargeReason": "The data is over the backup size limit. No file was written."
+  },
   "budget": {
     "card": {
       "overspent": "Over budget by {amount}",
+      "overspentAtLeast": "Over budget by at least {amount}",
       "remaining": "{amount} left",
       "spentOf": "{spent} of {limit}"
     },
@@ -381,6 +507,22 @@
       "ulidRequired": "ULID is required"
     }
   },
+  "budgetMessage": {
+    "categoryNotFound": "Category not found",
+    "createFailed": "Could not create the budget. Please try again.",
+    "created": "Budget created",
+    "customDates": "A custom period needs a start and end date",
+    "deleteFailed": "Could not delete the budget. Please try again.",
+    "deleted": "Budget deleted",
+    "endBeforeStart": "The end date must be on or after the start date",
+    "limitPositive": "The budget limit must be greater than 0",
+    "loadFailed": "Could not load budgets. Please try again.",
+    "newLimit": "Enter the budget limit in the new currency",
+    "notFound": "Budget not found",
+    "spentFailed": "Could not calculate the budget spending.",
+    "updateFailed": "Could not update the budget. Please try again.",
+    "updated": "Budget updated"
+  },
   "category": {
     "filter": {
       "apply": "Apply Filter",
@@ -431,7 +573,7 @@
       "iconHint": "Choose icon image (optional)",
       "iconLabel": "Category Icon",
       "inUseDeleteBlocked": "This category is used by {transactions} transaction(s) and {budgets} budget(s). Move or delete them first.",
-      "inUseTypeChangeBlocked": "The type of a category that is already used by transactions cannot be changed.",
+      "inUseTypeChangeBlocked": "The type of a category that is already used by transactions or budgets cannot be changed.",
       "mainCategoryDesc": "Make it a main category without parent",
       "nameLabel": "Category Name",
       "namePlaceholder": "Example: Food & Drink",
@@ -455,6 +597,170 @@
       "ulidRequired": "ULID is required"
     }
   },
+  "categoryBatch": {
+    "batchSearch": "Search categories...",
+    "batchTitle": "Delete Categories"
+  },
+  "categoryMessage": {
+    "childCheckFailed": "Could not check sub-categories.",
+    "createFailed": "Could not create the category. Please try again.",
+    "created": "Category created",
+    "deleteFailed": "Could not delete the category. Please try again.",
+    "deleted": "Category deleted",
+    "deletedMany": "{count} categories deleted",
+    "hasChildrenCannotDelete": "A category with sub-categories cannot be deleted",
+    "hasChildrenCannotNest": "A category with sub-categories cannot become a sub-category",
+    "loadFailed": "Could not load categories. Please try again.",
+    "nestedSub": "A sub-category cannot have its own sub-categories",
+    "notFound": "Category not found",
+    "parentNotFound": "Parent category not found",
+    "parentsFailed": "Could not load parent categories. Please try again.",
+    "selfParent": "A category cannot be its own parent",
+    "typeMismatch": "The category type must match its parent or sub-categories",
+    "updateFailed": "Could not update the category. Please try again.",
+    "updated": "Category updated"
+  },
+  "categoryUpsert": {
+    "inUseByAutoBlocked": "This category is used by {count} automatic item(s). Change or delete them first.",
+    "inUseTypeChangeBlocked": "The type of a category that is already used by transactions, budgets or automatic items cannot be changed."
+  },
+  "currency": {
+    "assetLocked": "The currency cannot be changed once the asset has had transactions or automatic items.",
+    "budgetUnknown": "No exchange rates yet, so progress cannot be calculated.",
+    "changeFailed": "The main currency could not be changed",
+    "emptyAssetsAsk": "Also switch {count} empty asset(s), with no history and a zero balance, to {code}?",
+    "emptyAssetsChange": "Switch them",
+    "emptyAssetsKeep": "Keep as they are",
+    "estimate": "Estimate, rates from {date}",
+    "label": "Currency",
+    "listNotFiltered": "No exchange rates yet: the list is grouped by currency, and the amount range applies to {code} only.",
+    "mainChanged": "Main currency changed. Amounts stay as they are.",
+    "mixed": "Mixed",
+    "newAmountNeeded": "Enter the amount in {to}. The {from} figure is not converted.",
+    "orphanOnly": "Only assets in {code} are listed, because these amounts are in {code}.",
+    "ratesMissing": "No exchange rates yet, so each currency is shown on its own."
+  },
+  "currencyShort": {
+    "billion": "{value}B",
+    "million": "{value}M",
+    "thousand": "{value}K"
+  },
+  "dataCheck": {
+    "empty": "Nothing needs fixing",
+    "entity": {
+      "asset": "Asset",
+      "autoGroup": "Auto group",
+      "autoItem": "Auto item",
+      "autoLog": "Auto log",
+      "budget": "Budget",
+      "category": "Category",
+      "transaction": "Transaction"
+    },
+    "fixExpenseTitle": "What should the balance be?",
+    "fixIncomeTitle": "Was this really income?",
+    "fixIsExpense": "It is an expense",
+    "fixIsIncome": "It is income",
+    "fixKeepBalance": "{asset} stays {balance}",
+    "fixLater": "Later",
+    "fixReduceBalance": "{asset} becomes {balance}",
+    "intro": "These records would be rejected when syncing later. Nothing is changed or deleted automatically.",
+    "issue": {
+      "amountNotConvertible": "Amount cannot be read",
+      "amountNotPositive": "Amount is zero or negative",
+      "amountOverLimit": "Amount exceeds the limit",
+      "budgetOnIncomeCategory": "Budget on an income category",
+      "categoryTooDeep": "Sub-category under a sub-category",
+      "colorInvalid": "Invalid colour",
+      "customWithoutDates": "Custom period without dates",
+      "descriptionTooLong": "Description is over 500 characters",
+      "endBeforeStart": "End date is before start date",
+      "idCollision": "Same ID as another record",
+      "idInvalid": "Invalid ID",
+      "intervalTooLong": "Interval is over 365 days",
+      "kindDiffersFromParent": "Type differs from its parent",
+      "kindMismatch": "Type differs from its category",
+      "missingAsset": "No asset",
+      "missingCategory": "Its category no longer exists",
+      "missingParent": "Its parent category no longer exists",
+      "nameEmpty": "Name is empty",
+      "nameTooLong": "Name is over 100 characters",
+      "scheduleInvalid": "Schedule is out of range, group is turned off",
+      "templateMissing": "Its contents are incomplete",
+      "uncategorizedIncome": "Uncategorized income, check whether it is really an expense"
+    },
+    "orphanAsset": "Move to asset",
+    "orphanDelete": "Delete",
+    "orphanDeleteConfirm": "Delete {count} transactions?",
+    "orphanEmpty": "Every transaction has an asset",
+    "orphanMove": "Move",
+    "orphanNote": "These count in statistics and budgets but in no balance, and will not be synced until they have an asset. Moving them keeps the asset balance.",
+    "orphanSelectAll": "Select all",
+    "orphanTitle": "No asset",
+    "title": "Data Check",
+    "unnamed": "Unnamed"
+  },
+  "dataCheckIssue": {},
+  "dataMigration": {
+    "amounts": "Sample amounts",
+    "balances": "Sample balances",
+    "cancel": "Cancel",
+    "copiesEmpty": "No copies",
+    "copiesTitle": "Data copies",
+    "copiesTotal": "Total size: {size}",
+    "copyBeforeRestore": "Before a restore",
+    "copyBeforeUpdate": "Before the update",
+    "currencyHint": "Pick a currency",
+    "currencyIntro": "Amounts are not converted. Check that the samples below look right in the currency you pick.",
+    "currencyTitle": "Which currency is your data in?",
+    "currencyWarning": "Some amounts have decimals, so the currency cannot be guessed. Pick it yourself.",
+    "delete": "Delete",
+    "deleteCopy": "Delete this copy? It cannot be restored.",
+    "failedTitle": "Data was not updated",
+    "failureAmountNotConvertible": "Some amounts cannot be read.",
+    "failureBusy": "Another process is updating the data. Wait a moment and try again.",
+    "failureCurrencyNotChosen": "No currency was picked.",
+    "failureIdCollision": "Some records have the same ID.",
+    "failureRoundingDeclined": "Rounding was not approved.",
+    "failureUnknown": "Something went wrong. Check that the device has free space.",
+    "failureVerificationFailed": "The result did not match the original data, so everything was cancelled.",
+    "launchFailed": "The data is updated, but the app could not open. Close it and open it again.",
+    "missedCount": "{count} schedules, {from} to {to}",
+    "missedDone": "Nothing is waiting",
+    "missedFailed": "Could not save. Try again.",
+    "missedIncomplete": "No item in this group can be recorded. Complete and turn on an item first, or skip.",
+    "missedIntro": "These ran past due for more than 7 days. Record them or skip them; the group waits until you choose.",
+    "missedOpenItems": "Complete items",
+    "missedRecord": "Record",
+    "missedSkip": "Skip",
+    "missedTitle": "Missed schedules",
+    "open": "Open the app",
+    "openingShift": "{asset}: opening balance absorbs {amount}",
+    "reopenFailed": "The app could not be opened. Try again, or close it and open it again.",
+    "proceed": "Continue",
+    "reportCopy": "A copy of the old data is kept (Data Check). If the currency is wrong, restore it and pick again.",
+    "reportIssues": "Records to fix",
+    "reportOpening": "Opening balance per asset",
+    "reportRounding": "Rounded amounts",
+    "reportTitle": "Data updated",
+    "restore": "Restore",
+    "restoreBusy": "The data is still in use, so nothing was restored. Try again in a moment.",
+    "restoreTitle": "Restore this copy?",
+    "restoreUnreadable": "This copy cannot be read, so nothing was restored.",
+    "restoreWarning": "Changes made after this copy are removed from the app. The current data is saved as a copy first, so you can undo this.",
+    "restoring": "Restoring. Do not close the app.",
+    "retry": "Try again",
+    "roundingApprove": "Round them",
+    "roundingIntro": "These amounts have more decimals than the currency allows. Asset balances stay the same; the difference moves into the opening balance.",
+    "roundingRow": "Stored {stored}, shown {shown}, becomes {next}",
+    "roundingTitle": "Amounts will be rounded",
+    "share": "Share",
+    "shareCopy": "Share a copy",
+    "shareFailed": "Could not share the file",
+    "unchanged": "Your data is unchanged. The app cannot open it until the update succeeds.",
+    "unencryptedTitle": "The file is not encrypted",
+    "unencryptedWarning": "Anyone who gets this file can read all your financial data.",
+    "working": "Updating your data. Do not close the app."
+  },
   "export": {
     "excel": {
       "assetType": {
@@ -477,6 +783,7 @@
         "categoryType": "Category Type",
         "color": "Color",
         "createdAt": "Created At",
+        "currency": "Currency",
         "date": "Date",
         "description": "Description",
         "icon": "Icon",
@@ -522,6 +829,13 @@
       "title": "Export to Excel"
     }
   },
+  "exportMessage": {
+    "assetsFailed": "Could not load assets: {error}",
+    "categoriesFailed": "Could not load categories: {error}",
+    "done": "Export finished",
+    "encodeFailed": "Could not build the Excel file",
+    "failed": "Could not export: {error}"
+  },
   "other": {
     "screen": {
       "autoTransaction": "Auto Transaction",
@@ -541,10 +855,9 @@
     "setting": {
       "appearance": "APPEARANCE",
       "currency": "CURRENCY",
-      "currencyChangeSuccess": "Currency changed successfully",
-      "currencyLabel": "Currency",
-      "currencySubtitle": "All values will be converted",
-      "currencyTitle": "Currency",
+      "currencyLabel": "Main currency",
+      "currencySubtitle": "Used for totals. Assets keep their own currency.",
+      "currencyTitle": "Main currency",
       "language": "Language",
       "languageSubtitle": "Choose app language",
       "languageTitle": "Language",
@@ -645,6 +958,12 @@
       "screenOff": "When Screen Turned Off"
     }
   },
+  "sharedMessage": {
+    "cancel": "Cancel",
+    "deleteFailed": "Delete failed",
+    "deleted": "Deleted",
+    "done": "Done"
+  },
   "sharedWidgets": {
     "batchDelete": {
       "cancel": "Cancel",
@@ -659,26 +978,6 @@
     },
     "colorPicker": {
       "customColorLabel": "Custom Color (Hex)"
-    },
-    "currencyMigration": {
-      "assets": "Assets",
-      "budgets": "Budgets",
-      "cancel": "Cancel",
-      "close": "Close",
-      "confirmTitle": "Confirm Changes",
-      "duration": "Completed in {ms}ms",
-      "errorDesc": "An error occurred during migration: {error}",
-      "failed": "Migration Failed",
-      "irreversibleWarning": "This process cannot be undone. Make sure you are certain.",
-      "proceed": "Proceed",
-      "records": "{count} records",
-      "starting": "Starting migration...",
-      "success": "Migration Successful",
-      "successDesc": "All financial data has been successfully converted from {from} to {to}.",
-      "title": "Currency Migration",
-      "total": "Total",
-      "transactions": "Transactions",
-      "warningDesc": "All asset values, transactions, and budgets will be converted to the new currency."
     },
     "detailActions": {
       "delete": "Delete",
@@ -781,6 +1080,11 @@
       "tryAgain": "Try Again"
     }
   },
+  "statisticEmpty": {
+    "hint": "Transactions will appear here",
+    "noExpense": "No expenses yet",
+    "noIncome": "No income yet"
+  },
   "transaction": {
     "bulkCopy": {
       "amountLabel": "Amount",
@@ -817,11 +1121,11 @@
       "typeIncome": "Income"
     },
     "common": {
-      "count": "transactions",
+      "count": "{} transactions",
       "expense": "Expense",
       "income": "Income",
       "noCategory": "No Category",
-      "unknownAsset": "Unknown Asset"
+      "unknownAsset": "No asset"
     },
     "date": {
       "today": "Today",
@@ -918,5 +1222,41 @@
       "descriptionMaxLength": "Description must be at most 500 characters",
       "ulidRequired": "ULID is required"
     }
+  },
+  "transactionBatch": {
+    "batchSearch": "Search transactions...",
+    "batchTitle": "Delete Transactions"
+  },
+  "transactionBulk": {
+    "andMore": "...and {count} more",
+    "needsFix": "Data to fix:"
+  },
+  "transactionMessage": {
+    "assetNotFound": "Asset not found",
+    "categoryNotFound": "Category not found",
+    "createFailed": "Could not create the transaction. Please try again.",
+    "created": "Transaction created",
+    "createdMany": "{count} transactions created",
+    "createdPartly": "{success} succeeded, {failure} failed",
+    "deleteFailed": "Could not delete the transaction. Please try again.",
+    "deleted": "Transaction deleted",
+    "deletedMany": "{count} transactions deleted",
+    "invalidAmount": "The transaction amount is invalid",
+    "kindMismatch": "The transaction type must match the category type",
+    "loadFailed": "Could not load transactions. Please try again.",
+    "newAmount": "Enter the amount in the destination asset's currency",
+    "notFound": "Transaction not found",
+    "orphanCurrency": "A transaction without an asset can only move to an asset with the same currency",
+    "statisticFailed": "Could not load the statistics. Please try again.",
+    "updateFailed": "Could not update the transaction. Please try again.",
+    "updated": "Transaction updated"
+  },
+  "transactionSort": {
+    "active": "Filter & sorting active",
+    "amount": "Amount",
+    "created": "Created",
+    "createdAt": "Date Created",
+    "date": "Date",
+    "transactionDate": "Transaction Date"
   }
 }

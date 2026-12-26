@@ -87,7 +87,7 @@ void main() {
     store.storage.box<Transaction>().putMany([
       for (var i = 0; i < 240; i++)
         Transaction(
-            amount: 0.01 * (i % 7 + 1),
+            amountMinor: i % 7 + 1,
             type:
                 (i % 5 == 0 ? CategoryType.income : CategoryType.expense).index,
             // * every 4th one is undated and falls back to createdAt (F6)
@@ -103,7 +103,7 @@ void main() {
     final budgets = <Budget>[
       for (var i = 0; i < 18; i++)
         Budget(
-          amountLimit: 1,
+          amountLimitMinor: 100,
           period: [
             BudgetPeriod.monthly,
             BudgetPeriod.weekly,
@@ -144,7 +144,7 @@ void main() {
       if (!t.isExpense) continue;
       if (!range.contains(t.transactionDate ?? t.createdAt)) continue;
       if (!under(t.category.targetId)) continue;
-      sum += BudgetProgress.toMinor(t.amount, 2);
+      sum += t.amountMinor!;
     }
     return sum;
   }
@@ -207,7 +207,7 @@ void main() {
       // * new expense in a grandchild of R0
       store.storage.box<Transaction>().put(
         Transaction(
-            amount: 1.25,
+            amountMinor: 125,
             type: CategoryType.expense.index,
             transactionDate: inMonth(3),
           )

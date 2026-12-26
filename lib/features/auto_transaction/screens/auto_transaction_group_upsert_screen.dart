@@ -3,24 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ikuyo_finance/core/constants/server_limits.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
-import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/utils/toast_helper.dart';
 import 'package:ikuyo_finance/features/auto_transaction/bloc/auto_transaction_bloc.dart';
+import 'package:ikuyo_finance/features/auto_transaction/widgets/auto_item_fields.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_frequency.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/create_auto_group_params.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/update_auto_group_params.dart';
 import 'package:ikuyo_finance/features/auto_transaction/validators/create_auto_group_validator.dart';
-import 'package:ikuyo_finance/features/auto_transaction/validators/create_auto_item_validator.dart';
 import 'package:ikuyo_finance/features/auto_transaction/widgets/pause_form_section.dart';
 import 'package:ikuyo_finance/features/auto_transaction/widgets/schedule_form_section.dart';
-import 'package:ikuyo_finance/features/transaction/bloc/transaction_bloc.dart';
-import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/shared/widgets/app_button.dart';
 import 'package:ikuyo_finance/shared/widgets/app_date_time_picker.dart';
-import 'package:ikuyo_finance/shared/widgets/app_searchable_dropdown.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text_field.dart';
 import 'package:ikuyo_finance/shared/widgets/screen_wrapper.dart';
@@ -40,18 +37,9 @@ class AutoTransactionGroupUpsertScreen extends StatefulWidget {
 class _AutoTransactionGroupUpsertScreenState
     extends State<AutoTransactionGroupUpsertScreen> {
   final _formKey = GlobalKey<FormBuilderState>();
+  final _itemFields = GlobalKey<AutoItemFieldsState>();
   bool _syncWithItem = false;
   bool _isSingleMode = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.isEdit) {
-      context.read<TransactionBloc>().add(
-        TransactionFetched(startDate: DateTime(2000), endDate: DateTime(2099)),
-      );
-    }
-  }
 
   static List<int> _maskToDays(int mask) {
     if (mask == 0) return [];
@@ -147,18 +135,11 @@ class _AutoTransactionGroupUpsertScreenState
       if (startDate == null) return;
 
       if (_isSingleMode) {
-        final txUlid = values['transactionUlid'] as String?;
-        if (txUlid == null) return;
-
-        final txState = context.read<TransactionBloc>().state;
-        String txName = '';
-        for (final t in txState.transactions) {
-          if (t.ulid == txUlid) {
-            txName = t.description?.trim() ?? '';
-            break;
-          }
-        }
+        final item = _itemFields.currentState!.template(values);
+        var txName = item.description?.trim() ?? '';
         final customName = (values['name'] as String?)?.trim();
+        // * Nama turunan dari deskripsi dipendekkan ke batas server
+        txName = String.fromCharCodes(txName.runes.take(maxNameLength));
         context.read<AutoTransactionBloc>().add(
           AutoGroupWithItemCreated(
             groupParams: CreateAutoGroupParams(
@@ -177,7 +158,7 @@ class _AutoTransactionGroupUpsertScreenState
               startDate: startDate,
               endDate: endDate,
             ),
-            transactionUlid: txUlid,
+            template: item,
           ),
         );
       } else {
@@ -221,7 +202,7 @@ class _AutoTransactionGroupUpsertScreenState
             onPressed: () => Navigator.of(ctx).pop(),
             child: AppText(
               LocaleKeys.autoTransactionGroupUpsertCancel.tr(),
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
           TextButton(
@@ -362,7 +343,7 @@ class _AutoTransactionGroupUpsertScreenState
                         initialValue: group?.name,
                         prefixIcon: const Icon(Icons.group_outlined),
                         validator: (_isSingleMode && !widget.isEdit)
-                            ? null
+                            ? CreateAutoGroupValidator.nameLength
                             : CreateAutoGroupValidator.name,
                       ),
                       const SizedBox(height: 16),
@@ -377,17 +358,16 @@ class _AutoTransactionGroupUpsertScreenState
                         initialValue: group?.description,
                         prefixIcon: const Icon(Icons.notes_outlined),
                         maxLines: 2,
+                        validator: CreateAutoGroupValidator.description,
                       ),
-                      if (widget.isEdit && (group?.items.length ?? 0) == 1) ...[
+                      if (widget.isEdit &&
+                          (group?.liveItems.length ?? 0) == 1) ...[
                         const SizedBox(height: 8),
                         _buildSyncToggle(group!),
                       ],
                       if (_isSingleMode && !widget.isEdit) ...[
                         const SizedBox(height: 16),
-                        BlocBuilder<TransactionBloc, TransactionState>(
-                          builder: (_, txState) =>
-                              _buildTransactionSection(txState),
-                        ),
+                        AutoItemFields(key: _itemFields),
                       ],
                       const SizedBox(height: 16),
                       ScheduleFormSection(
@@ -462,12 +442,7 @@ class _AutoTransactionGroupUpsertScreenState
         color: Colors.transparent,
         child: SwitchListTile(
           value: _isSingleMode,
-          onChanged: (val) => setState(() {
-            _isSingleMode = val;
-            if (!val) {
-              _formKey.currentState?.fields['transactionUlid']?.reset();
-            }
-          }),
+          onChanged: (val) => setState(() => _isSingleMode = val),
           title: AppText(
             LocaleKeys.autoTransactionGroupUpsertSingleItemModeLabel.tr(),
             style: AppTextStyle.bodyMedium,
@@ -476,7 +451,7 @@ class _AutoTransactionGroupUpsertScreenState
           subtitle: AppText(
             LocaleKeys.autoTransactionGroupUpsertSingleItemModeHint.tr(),
             style: AppTextStyle.bodySmall,
-            color: context.colorScheme.outline,
+            color: context.colorScheme.onSurfaceVariant,
           ),
           secondary: Icon(
             Icons.looks_one_outlined,
@@ -496,63 +471,9 @@ class _AutoTransactionGroupUpsertScreenState
     );
   }
 
-  Widget _buildTransactionSection(TransactionState txState) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppSearchableDropdown<Transaction>(
-          name: 'transactionUlid',
-          label: LocaleKeys.autoTransactionItemUpsertTransactionLabel.tr(),
-          hintText: LocaleKeys.autoTransactionItemUpsertTransactionHint.tr(),
-          items: txState.transactions,
-          isLoading: txState.status == TransactionStatus.loading,
-          isLoadingMore: txState.status == TransactionStatus.loadingMore,
-          hasMore: !txState.hasReachedMax,
-          onSearch: (query) => context.read<TransactionBloc>().add(
-            TransactionSearched(query: query),
-          ),
-          onLoadMore: () => context.read<TransactionBloc>().add(
-            const TransactionFetchedMore(),
-          ),
-          itemDisplayMapper: (tx) => tx.description ?? 'Unnamed',
-          itemValueMapper: (tx) => tx.ulid,
-          itemSubtitleMapper: (tx) {
-            final date = tx.transactionDate != null
-                ? DateFormat('dd MMM yyyy').format(tx.transactionDate!)
-                : null;
-            final cat = tx.category.target?.name;
-            final parts = [cat, date].whereType<String>().toList();
-            return parts.isEmpty ? null : parts.join(' · ');
-          },
-          validator: (value) => CreateAutoItemValidator.transactionUlid(value),
-          prefixIcon: const Icon(Icons.receipt_outlined),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: _onCreateNewTransaction,
-            icon: const Icon(Icons.add, size: 16),
-            label: AppText(
-              LocaleKeys.autoTransactionItemUpsertCreateNewTransaction.tr(),
-              style: AppTextStyle.bodySmall,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _onCreateNewTransaction() async {
-    await context.pushToAddTransaction();
-    if (!mounted) return;
-    context.read<TransactionBloc>().add(
-      TransactionFetched(startDate: DateTime(2000), endDate: DateTime(2099)),
-    );
-  }
-
   Widget _buildSyncToggle(AutoTransactionGroup group) {
-    final singleItem = group.items.first;
-    final txName = singleItem.transaction.target?.description ?? '';
+    final singleItem = group.liveItems.first;
+    final txName = singleItem.description ?? '';
 
     return Container(
       decoration: BoxDecoration(
@@ -581,7 +502,7 @@ class _AutoTransactionGroupUpsertScreenState
           subtitle: AppText(
             LocaleKeys.autoTransactionGroupUpsertSyncWithItemHint.tr(),
             style: AppTextStyle.bodySmall,
-            color: context.colorScheme.outline,
+            color: context.colorScheme.onSurfaceVariant,
           ),
           secondary: Icon(
             Icons.link,

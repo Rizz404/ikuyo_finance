@@ -53,6 +53,9 @@ abstract class TransactionRepository {
     List<CreateTransactionParams> paramsList,
   );
 
+  /// Termasuk yang sudah dihapus
+  bool transactionExistsSync(String ulid);
+
   TaskEither<Failure, SuccessCursor<Transaction>> getTransactions(
     GetTransactionsParams params,
   );

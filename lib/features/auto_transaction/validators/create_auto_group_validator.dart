@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:ikuyo_finance/core/constants/server_limits.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_frequency.dart';
 
@@ -8,6 +9,20 @@ class CreateAutoGroupValidator {
   static String? name(String? value) {
     if (value == null || value.trim().isEmpty) {
       return LocaleKeys.autoTransactionValidatorNameRequired.tr();
+    }
+    return nameLength(value);
+  }
+
+  static String? nameLength(String? value) {
+    if ((value?.trim().runes.length ?? 0) > maxNameLength) {
+      return LocaleKeys.autoTransactionValidatorNameMaxLength.tr();
+    }
+    return null;
+  }
+
+  static String? description(String? value) {
+    if ((value?.trim().runes.length ?? 0) > maxDescriptionLength) {
+      return LocaleKeys.autoTransactionValidatorDescriptionMaxLength.tr();
     }
     return null;
   }

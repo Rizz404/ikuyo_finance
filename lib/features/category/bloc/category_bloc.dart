@@ -1,3 +1,6 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
@@ -54,6 +57,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
       state.copyWith(
         status: CategoryStatus.loading,
         currentTypeFilter: () => event.type,
+        currentTabType: () => event.type,
         currentSearchQuery: () => event.searchQuery,
         currentSortBy: event.sortBy ?? state.currentSortBy,
         currentSortOrder: event.sortOrder ?? state.currentSortOrder,
@@ -333,6 +337,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
       state.copyWith(
         status: CategoryStatus.loading,
         currentTypeFilter: () => null,
+        currentTabType: () => null,
         currentSearchQuery: () => null,
         currentSortBy: CategorySortBy.createdAt,
         currentSortOrder: CategorySortOrder.descending,
@@ -509,7 +514,9 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
             : CategoryWriteStatus.failure,
         writeAction: CategoryWriteAction.batchDelete,
         writeSuccessMessage: deleted.isNotEmpty
-            ? () => '${deleted.length} kategori berhasil dihapus'
+            ? () => LocaleKeys.categoryMessageDeletedMany.tr(
+                namedArgs: {'count': '${deleted.length}'},
+              )
             : null,
         writeErrorMessage: errorMsg != null ? () => errorMsg : null,
         categories: state.categories

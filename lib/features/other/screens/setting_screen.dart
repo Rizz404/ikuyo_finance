@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/features/statistic/bloc/statistic_bloc.dart';
+import 'package:ikuyo_finance/features/transaction/bloc/transaction_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/cubit/locale_cubit.dart';
@@ -10,9 +12,7 @@ import 'package:ikuyo_finance/features/asset/bloc/asset_bloc.dart';
 import 'package:ikuyo_finance/features/budget/bloc/budget_bloc.dart';
 import 'package:ikuyo_finance/features/other/widgets/setting_group.dart';
 import 'package:ikuyo_finance/features/other/widgets/setting_tile.dart';
-import 'package:ikuyo_finance/features/transaction/bloc/transaction_bloc.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
-import 'package:ikuyo_finance/shared/widgets/currency_migration_dialog.dart';
 import 'package:ikuyo_finance/shared/widgets/screen_wrapper.dart';
 
 class SettingScreen extends StatelessWidget {
@@ -110,23 +110,56 @@ class SettingScreen extends StatelessWidget {
   ) async {
     if (newCurrency == currentState.currentCurrency) return;
 
-    // * Show confirmation & migration dialog
-    final success = await CurrencyMigrationDialog.show(
-      context,
-      from: currentState.currentCurrency,
-      to: newCurrency,
-    );
-
-    if (success && context.mounted) {
-      // * Refresh all blocs to reload migrated data
-      context.read<AssetBloc>().add(const AssetRefreshed());
-      context.read<TransactionBloc>().add(const TransactionRefreshed());
-      context.read<BudgetBloc>().add(const BudgetRefreshed());
-
-      ToastHelper.instance.showSuccess(
+    final cubit = context.read<CurrencyCubit>();
+    final changed = await cubit.setCurrency(newCurrency);
+    if (!context.mounted) return;
+    if (!changed) {
+      ToastHelper.instance.showWarning(
         context: context,
-        title: LocaleKeys.otherSettingCurrencyChangeSuccess.tr(),
+        title: LocaleKeys.currencyChangeFailed.tr(),
       );
+      return;
     }
+    await _offerEmptyAssets(context, cubit, newCurrency);
+    if (!context.mounted) return;
+    // * Total, progres anggaran, dan statistik dihitung ulang
+    context.read<AssetBloc>().add(const AssetRefreshed());
+    context.read<BudgetBloc>().add(const BudgetRefreshed());
+    context.read<TransactionBloc>().add(const TransactionRefreshed());
+    context.read<StatisticBloc>().add(const StatisticRefreshed());
+
+    ToastHelper.instance.showSuccess(
+      context: context,
+      title: LocaleKeys.currencyMainChanged.tr(),
+    );
+  }
+
+  // * Aset tanpa riwayat dan bersaldo nol tidak berubah tanpa persetujuan
+  Future<void> _offerEmptyAssets(
+    BuildContext context,
+    CurrencyCubit cubit,
+    CurrencyCode code,
+  ) async {
+    final count = cubit.emptyAssetsNotIn(code);
+    if (count == 0) return;
+    final args = {'count': '$count', 'code': code.name.toUpperCase()};
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(LocaleKeys.currencyEmptyAssetsAsk.tr(namedArgs: args)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(LocaleKeys.currencyEmptyAssetsKeep.tr()),
+          ),
+          FilledButton(
+            key: const Key('empty_assets_change'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(LocaleKeys.currencyEmptyAssetsChange.tr()),
+          ),
+        ],
+      ),
+    );
+    if (agreed == true) cubit.useCurrencyForEmptyAssets(code);
   }
 }

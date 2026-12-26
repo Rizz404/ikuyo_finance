@@ -39,6 +39,7 @@ extension AppNavigator on BuildContext {
   // * Asset Child Routes (push - add to stack)
   void pushToAddAsset() =>
       push('${AppRoutes.assetPath}/${AppRoutes.assetAddPath}');
+  void pushToNewAsset() => push(AppRoutes.assetNewPath);
   void pushToEditAsset(Asset asset) =>
       push('${AppRoutes.assetPath}/${AppRoutes.assetEditPath}', extra: asset);
   void pushToSearchAsset() =>
@@ -74,7 +75,7 @@ extension AppNavigator on BuildContext {
     '${AppRoutes.autoTransactionPath}/${AppRoutes.autoGroupEditPath}',
     extra: group,
   );
-  void pushToAutoItemList(AutoTransactionGroup group) => push(
+  Future<void> pushToAutoItemList(AutoTransactionGroup group) => push(
     '${AppRoutes.autoTransactionPath}/${AppRoutes.autoItemListPath}',
     extra: group,
   );
@@ -93,6 +94,13 @@ extension AppNavigator on BuildContext {
     '${AppRoutes.autoTransactionPath}/${AppRoutes.autoLogPath}',
     extra: group,
   );
+
+  // * Data Check Navigation
+  void pushToDataCheck() => push(AppRoutes.dataCheckPath);
+
+  // * Data Migration Navigation
+  void pushToMissedSchedules() => push(AppRoutes.missedSchedulesPath);
+  void pushToDatabaseCopies() => push(AppRoutes.databaseCopiesPath);
 
   // * Export Navigation
   void pushToExport() => push(AppRoutes.exportPath);

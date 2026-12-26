@@ -46,6 +46,11 @@ final class TransactionState extends Equatable {
   // * Year navigation state (for monthly view)
   final int currentYear;
 
+  // * Semua transaksi setahun, terpisah dari daftar harian yang berhalaman.
+  // * initial berarti basi: tab Bulanan memuatnya lagi saat tampil
+  final TransactionStatus yearStatus;
+  final List<Transaction> yearTransactions;
+
   // * Filter state
   final String? currentAssetFilter;
   final String? currentCategoryFilter;
@@ -75,6 +80,8 @@ final class TransactionState extends Equatable {
     this.nextCursor,
     DateTime? currentMonth,
     int? currentYear,
+    this.yearStatus = TransactionStatus.initial,
+    this.yearTransactions = const [],
     this.currentAssetFilter,
     this.currentCategoryFilter,
     this.currentStartDateFilter,
@@ -101,15 +108,31 @@ final class TransactionState extends Equatable {
   bool get isLoadingMore => status == TransactionStatus.loadingMore;
   bool get isWriting => writeStatus == TransactionWriteStatus.loading;
 
-  // * Check if any filter is active
+  // * Ada filter atau urutan yang berbeda dari bawaan
   bool get hasActiveFilters =>
       currentAssetFilter != null ||
       currentCategoryFilter != null ||
-      currentStartDateFilter != null ||
-      currentEndDateFilter != null ||
+      _hasCustomDateRange ||
       currentSearchQuery != null ||
       currentMinAmount != null ||
-      currentMaxAmount != null;
+      currentMaxAmount != null ||
+      currentSortBy != TransactionSortBy.transactionDate ||
+      currentSortOrder != SortOrder.descending;
+
+  // * Rentang bulan atau tahun yang sedang dibuka bukan filter
+  bool get _hasCustomDateRange {
+    final start = currentStartDateFilter, end = currentEndDateFilter;
+    // * Di luar state awal, tanggal yang dikosongkan berarti dipilih pengguna
+    if (start == null || end == null) return status != TransactionStatus.initial;
+    bool isRange(DateTime first, DateTime last) =>
+        DateUtils.isSameDay(start, first) && DateUtils.isSameDay(end, last);
+    final month = currentMonth;
+    return !isRange(
+          DateTime(month.year, month.month),
+          DateTime(month.year, month.month + 1, 0),
+        ) &&
+        !isRange(DateTime(currentYear), DateTime(currentYear, 12, 31));
+  }
 
   // * Get current params for refetching (useful for pagination)
   GetTransactionsParams get currentParams => GetTransactionsParams(
@@ -133,6 +156,8 @@ final class TransactionState extends Equatable {
     String? Function()? nextCursor,
     DateTime? currentMonth,
     int? currentYear,
+    TransactionStatus? yearStatus,
+    List<Transaction>? yearTransactions,
     String? Function()? currentAssetFilter,
     String? Function()? currentCategoryFilter,
     DateTime? Function()? currentStartDateFilter,
@@ -157,6 +182,11 @@ final class TransactionState extends Equatable {
       nextCursor: nextCursor != null ? nextCursor() : this.nextCursor,
       currentMonth: currentMonth ?? this.currentMonth,
       currentYear: currentYear ?? this.currentYear,
+      // * Daftar harian berganti: data atau filternya berubah
+      yearStatus:
+          yearStatus ??
+          (transactions == null ? this.yearStatus : TransactionStatus.initial),
+      yearTransactions: yearTransactions ?? this.yearTransactions,
       currentAssetFilter: currentAssetFilter != null
           ? currentAssetFilter()
           : this.currentAssetFilter,
@@ -206,6 +236,8 @@ final class TransactionState extends Equatable {
     nextCursor,
     currentMonth,
     currentYear,
+    yearStatus,
+    yearTransactions,
     currentAssetFilter,
     currentCategoryFilter,
     currentStartDateFilter,

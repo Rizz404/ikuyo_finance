@@ -2,7 +2,7 @@
   "other": {
     "screen": {
       "title": "Lainnya",
-      "comingSoon": "Coming Soon",
+      "comingSoon": "Segera Hadir",
       "featureInDevelopment": "Fitur ini sedang dalam pengembangan",
       "settings": "Pengaturan",
       "manageAssets": "Kelola Aset",
@@ -19,19 +19,24 @@
       "title": "Pengaturan",
       "appearance": "TAMPILAN",
       "currency": "MATA UANG",
-      "currencyChangeSuccess": "Mata uang berhasil diubah",
       "theme": "Tema",
       "themeTitle": "Tema Aplikasi",
       "themeSubtitle": "Pilih tampilan sesuai preferensi",
       "themeLight": "Terang",
       "themeDark": "Gelap",
       "themeSystem": "Sistem",
-      "currencyLabel": "Mata Uang",
-      "currencyTitle": "Mata Uang",
-      "currencySubtitle": "Semua nilai akan dikonversi",
+      "currencyLabel": "Mata uang utama",
+      "currencyTitle": "Mata uang utama",
+      "currencySubtitle": "Dipakai untuk total. Aset tetap dengan mata uangnya.",
       "language": "Bahasa",
       "languageTitle": "Bahasa",
       "languageSubtitle": "Pilih bahasa aplikasi"
     }
+  },
+  "sharedMessage": {
+    "deleted": "Berhasil dihapus",
+    "deleteFailed": "Gagal menghapus",
+    "done": "Selesai",
+    "cancel": "Batal"
   }
 }

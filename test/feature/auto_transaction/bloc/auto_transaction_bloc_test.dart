@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ikuyo_finance/features/auto_transaction/bloc/auto_transaction_bloc.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_frequency.dart';
@@ -16,6 +17,10 @@ import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 
 import '../../../support/objectbox_test_store.dart';
 import '../../../support/test_logger.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_item_template.dart';
+import 'package:ikuyo_finance/features/category/models/category.dart'
+    show CategoryType;
+import '../../../support/item_template.dart';
 
 class MockAutoTransactionAlarmService extends Mock
     implements AutoTransactionAlarmService {}
@@ -46,7 +51,9 @@ void main() {
   tearDown(() => testStore.close());
 
   Transaction createTransactionFixture() {
-    final tx = Transaction(amount: 5000);
+    final asset = Asset(name: 'Dompet', type: 0);
+    testStore.storage.box<Asset>().put(asset);
+    final tx = Transaction(amountMinor: 5000)..asset.target = asset;
     testStore.storage.box<Transaction>().put(tx);
     return tx;
   }
@@ -79,7 +86,7 @@ void main() {
         .createItem(
           CreateAutoItemParams(
             groupUlid: group.ulid,
-            transactionUlid: transaction.ulid,
+            template: templateOf(transaction),
             sortOrder: sortOrder,
           ),
         )
@@ -202,10 +209,14 @@ void main() {
       build: () => AutoTransactionBloc(repository, alarmService),
       act: (bloc) async {
         bloc.add(const AutoGroupFetched());
-        await bloc.stream.firstWhere((s) => s.status == AutoTransactionStatus.success);
+        await bloc.stream.firstWhere(
+          (s) => s.status == AutoTransactionStatus.success,
+        );
         final ulid = bloc.state.groups.single.ulid;
         bloc.add(
-          AutoGroupUpdated(params: UpdateAutoGroupParams(ulid: ulid, name: 'Renamed')),
+          AutoGroupUpdated(
+            params: UpdateAutoGroupParams(ulid: ulid, name: 'Renamed'),
+          ),
         );
       },
       skip: 2,
@@ -367,9 +378,8 @@ void main() {
     blocTest<AutoTransactionBloc, AutoTransactionState>(
       'emits writeFailure for an unknown ulid',
       build: () => AutoTransactionBloc(repository, alarmService),
-      act: (bloc) => bloc.add(
-        const AutoGroupToggled(ulid: 'unknown', isActive: true),
-      ),
+      act: (bloc) =>
+          bloc.add(const AutoGroupToggled(ulid: 'unknown', isActive: true)),
       expect: () => [
         predicate<AutoTransactionState>(
           (s) => s.writeStatus == AutoTransactionWriteStatus.loading,
@@ -469,7 +479,7 @@ void main() {
               scheduleMinute: 0,
               startDate: DateTime.now(),
             ),
-            transactionUlid: transaction.ulid,
+            template: templateOf(transaction),
           ),
         );
       },
@@ -501,7 +511,11 @@ void main() {
             scheduleMinute: 0,
             startDate: DateTime.now(),
           ),
-          transactionUlid: 'unknown',
+          template: const AutoItemTemplate(
+            assetUlid: 'unknown',
+            type: CategoryType.expense,
+            amountMinor: 1,
+          ),
         ),
       ),
       expect: () => [
@@ -554,7 +568,7 @@ void main() {
           AutoItemCreated(
             params: CreateAutoItemParams(
               groupUlid: group.ulid,
-              transactionUlid: transaction.ulid,
+              template: templateOf(transaction),
               sortOrder: 0,
             ),
           ),
@@ -573,7 +587,7 @@ void main() {
     );
 
     blocTest<AutoTransactionBloc, AutoTransactionState>(
-      'transitioning from 1 item to 2 clears the group name/description',
+      'transitioning from 1 item to 2 keeps the group name/description',
       build: () => AutoTransactionBloc(repository, alarmService),
       skip: 1,
       act: (bloc) async {
@@ -587,7 +601,7 @@ void main() {
           AutoItemCreated(
             params: CreateAutoItemParams(
               groupUlid: group.ulid,
-              transactionUlid: transaction.ulid,
+              template: templateOf(transaction),
               sortOrder: 1,
             ),
           ),
@@ -602,10 +616,14 @@ void main() {
               s.writeStatus == AutoTransactionWriteStatus.success &&
               s.currentItems.length == 2,
         ),
-        predicate<AutoTransactionState>(
-          (s) => s.groups.single.name == '',
-        ),
       ],
+      verify: (_) async {
+        final stored = await repository.getGroups().run();
+        expect(
+          stored.getOrElse((_) => throw Exception()).data!.single.name,
+          'Solo item group',
+        );
+      },
     );
 
     blocTest<AutoTransactionBloc, AutoTransactionState>(
@@ -617,7 +635,7 @@ void main() {
           AutoItemCreated(
             params: CreateAutoItemParams(
               groupUlid: 'unknown',
-              transactionUlid: transaction.ulid,
+              template: templateOf(transaction),
               sortOrder: 0,
             ),
           ),

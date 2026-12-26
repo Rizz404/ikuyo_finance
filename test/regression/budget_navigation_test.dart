@@ -97,13 +97,13 @@ void main() {
     tester,
   ) async {
     final app = await boot(tester);
-    final cash = Asset(name: 'Cash', type: 0, balance: 0);
+    final cash = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
     app.storage.box<Asset>().put(cash);
     final food = Category(name: 'Groceries', type: CategoryType.expense.index);
     app.storage.box<Category>().put(food);
     app.storage.box<Transaction>().put(
       Transaction(
-          amount: 50000,
+          amountMinor: 50000,
           type: CategoryType.expense.index,
           transactionDate: DateTime.now(),
         )
@@ -156,7 +156,7 @@ void main() {
     await tester.tap(find.byType(AppButton).first);
     await tester.pumpAndSettle();
 
-    expect(app.storage.box<Budget>().getAll().single.amountLimit, 100000);
+    expect(app.storage.box<Budget>().getAll().single.amountLimitMinor, 100000);
     expect(find.textContaining('50%'), findsOneWidget);
   });
 }

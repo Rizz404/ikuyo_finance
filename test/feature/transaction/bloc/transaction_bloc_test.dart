@@ -259,7 +259,7 @@ void main() {
         final asset = (await repository.getTransactions(const GetTransactionsParams()).run())
             .getOrElse((_) => throw Exception())
             .data!
-            .firstWhere((t) => t.amount == 100)
+            .firstWhere((t) => t.amountMinor == 100)
             .asset
             .target!;
         bloc.add(TransactionFiltered(assetUlid: asset.ulid));
@@ -305,7 +305,7 @@ void main() {
           (s) =>
               s.status == TransactionStatus.success &&
               s.transactions.length == 1 &&
-              s.transactions.single.amount == 30,
+              s.transactions.single.amountMinor == 30,
         ),
       ],
     );
@@ -332,7 +332,7 @@ void main() {
         predicate<TransactionState>(
           (s) =>
               s.status == TransactionStatus.success &&
-              s.transactions.map((t) => t.amount).toList().first == 100,
+              s.transactions.map((t) => t.amountMinor).toList().first == 100,
         ),
       ],
     );
@@ -410,11 +410,12 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) => bloc.add(const TransactionYearChanged(year: 2024)),
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
+        predicate<TransactionState>((s) => s.yearStatus == TransactionStatus.loading),
         predicate<TransactionState>(
           (s) =>
-              s.status == TransactionStatus.success &&
-              s.transactions.length == 1 &&
+              s.yearStatus == TransactionStatus.success &&
+              s.yearTransactions.length == 1 &&
+              s.transactions.isEmpty &&
               s.currentYear == 2024,
         ),
       ],
@@ -439,7 +440,7 @@ void main() {
           (s) =>
               s.writeStatus == TransactionWriteStatus.success &&
               s.transactions.length == 1 &&
-              s.transactions.first.amount == 42,
+              s.transactions.first.amountMinor == 42,
         ),
       ],
     );
@@ -541,7 +542,7 @@ void main() {
         predicate<TransactionState>(
           (s) =>
               s.writeStatus == TransactionWriteStatus.success &&
-              s.transactions.single.amount == 250,
+              s.transactions.single.amountMinor == 250,
         ),
       ],
     );

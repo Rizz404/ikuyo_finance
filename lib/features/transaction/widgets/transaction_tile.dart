@@ -62,7 +62,7 @@ class TransactionTile extends StatelessWidget {
                       Icon(
                         Icons.account_balance_wallet_outlined,
                         size: 14,
-                        color: context.colorScheme.outline,
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -70,7 +70,7 @@ class TransactionTile extends StatelessWidget {
                           asset?.name ??
                               LocaleKeys.transactionUnknownAsset.tr(),
                           style: AppTextStyle.labelSmall,
-                          color: context.colorScheme.outline,
+                          color: context.colorScheme.onSurfaceVariant,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -90,27 +90,35 @@ class TransactionTile extends StatelessWidget {
                 ],
               ),
             ),
-            // * Amount
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                AppText(
-                  '${isExpense ? '-' : '+'}${context.formatMoney(transaction.amount)}',
-                  style: AppTextStyle.bodyMedium,
-                  fontWeight: FontWeight.bold,
-                  color: isExpense
-                      ? context.semantic.error
-                      : context.semantic.success,
-                ),
-                const SizedBox(height: 4),
-                AppText(
-                  DateFormat('HH:mm').format(
-                    transaction.transactionDate ?? transaction.createdAt,
+            // * Amount: dikecilkan, tidak dipotong, di layar sempit
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * 0.45,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: AppText(
+                      '${isExpense ? '-' : '+'}${context.formatMinor(transaction.amountMinor, context.currencyOf(transaction.asset.target?.currency))}',
+                      style: AppTextStyle.bodyMedium,
+                      fontWeight: FontWeight.bold,
+                      color: isExpense
+                          ? context.semantic.error
+                          : context.semantic.success,
+                    ),
                   ),
-                  style: AppTextStyle.labelSmall,
-                  color: context.colorScheme.outline,
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  AppText(
+                    DateFormat('HH:mm').format(
+                      transaction.transactionDate ?? transaction.createdAt,
+                    ),
+                    style: AppTextStyle.labelSmall,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           ],
         ),

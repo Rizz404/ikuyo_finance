@@ -39,30 +39,22 @@ class ScheduleFormSection extends StatefulWidget {
 class _ScheduleFormSectionState extends State<ScheduleFormSection> {
   late AutoScheduleFrequency _frequency;
 
-  static const _weekDays = [
-    (value: 1, label: 'Mon'),
-    (value: 2, label: 'Tue'),
-    (value: 3, label: 'Wed'),
-    (value: 4, label: 'Thu'),
-    (value: 5, label: 'Fri'),
-    (value: 6, label: 'Sat'),
-    (value: 7, label: 'Sun'),
-  ];
+  // * 1 Januari 2024 hari Senin
+  List<({int value, String label})> get _weekDays {
+    final format = DateFormat.E(context.locale.toString());
+    return [
+      for (var day = 1; day <= 7; day++)
+        (value: day, label: format.format(DateTime(2024, 1, day))),
+    ];
+  }
 
-  static const _months = [
-    (value: 1, label: 'Jan'),
-    (value: 2, label: 'Feb'),
-    (value: 3, label: 'Mar'),
-    (value: 4, label: 'Apr'),
-    (value: 5, label: 'May'),
-    (value: 6, label: 'Jun'),
-    (value: 7, label: 'Jul'),
-    (value: 8, label: 'Aug'),
-    (value: 9, label: 'Sep'),
-    (value: 10, label: 'Oct'),
-    (value: 11, label: 'Nov'),
-    (value: 12, label: 'Dec'),
-  ];
+  List<({int value, String label})> get _months {
+    final format = DateFormat.MMM(context.locale.toString());
+    return [
+      for (var month = 1; month <= 12; month++)
+        (value: month, label: format.format(DateTime(2024, month))),
+    ];
+  }
 
   @override
   void initState() {

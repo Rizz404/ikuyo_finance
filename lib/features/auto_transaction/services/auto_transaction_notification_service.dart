@@ -1,3 +1,5 @@
+import 'package:ikuyo_finance/core/locale/translator.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
@@ -64,34 +66,48 @@ class AutoTransactionNotificationService {
   ) async {
     final status = _resolveStatus(totalSuccess, totalFailure, totalSkipped);
     final notifId = group.id % 2000000000;
+    final t = await loadTranslator();
 
     final (title, body, channelId, channelName, importance) = switch (status) {
       AutoTransactionLogStatus.success => (
-        'Auto Transaksi Berhasil',
-        '${group.name}: $totalSuccess transaksi berhasil dibuat',
+        t(LocaleKeys.autoNotificationSuccessTitle),
+        t(LocaleKeys.autoNotificationSuccessBody, {
+          'name': group.name,
+          'count': '$totalSuccess',
+        }),
         _channelSuccess,
-        'Auto Transaction',
+        t(LocaleKeys.autoNotificationChannel),
         Importance.defaultImportance,
       ),
       AutoTransactionLogStatus.partial => (
-        'Auto Transaksi Sebagian Berhasil',
-        '${group.name}: $totalSuccess berhasil, $totalFailure gagal',
+        t(LocaleKeys.autoNotificationPartialTitle),
+        t(LocaleKeys.autoNotificationPartialBody, {
+          'name': group.name,
+          'success': '$totalSuccess',
+          'failure': '$totalFailure',
+        }),
         _channelWarning,
-        'Auto Transaction Peringatan',
+        t(LocaleKeys.autoNotificationWarningChannel),
         Importance.high,
       ),
       AutoTransactionLogStatus.failed => (
-        'Auto Transaksi Gagal',
-        '${group.name}: $totalFailure transaksi gagal dieksekusi',
+        t(LocaleKeys.autoNotificationFailedTitle),
+        t(LocaleKeys.autoNotificationFailedBody, {
+          'name': group.name,
+          'count': '$totalFailure',
+        }),
         _channelError,
-        'Auto Transaction Error',
+        t(LocaleKeys.autoNotificationErrorChannel),
         Importance.high,
       ),
       AutoTransactionLogStatus.skipped => (
-        'Auto Transaksi Dilewati',
-        '${group.name}: jadwal dilewati ($totalSkipped kali)',
+        t(LocaleKeys.autoNotificationSkippedTitle),
+        t(LocaleKeys.autoNotificationSkippedBody, {
+          'name': group.name,
+          'count': '$totalSkipped',
+        }),
         _channelWarning,
-        'Auto Transaction Peringatan',
+        t(LocaleKeys.autoNotificationWarningChannel),
         Importance.defaultImportance,
       ),
     };
@@ -128,28 +144,29 @@ class AutoTransactionNotificationService {
           AndroidFlutterLocalNotificationsPlugin
         >();
     if (androidPlugin == null) return;
+    final t = await loadTranslator();
 
     await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _channelSuccess,
-        'Auto Transaction',
-        description: 'Notifikasi keberhasilan eksekusi auto transaksi',
+        t(LocaleKeys.autoNotificationChannel),
+        description: t(LocaleKeys.autoNotificationChannelAbout),
         importance: Importance.defaultImportance,
       ),
     );
     await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _channelWarning,
-        'Auto Transaction Peringatan',
-        description: 'Notifikasi peringatan eksekusi auto transaksi',
+        t(LocaleKeys.autoNotificationWarningChannel),
+        description: t(LocaleKeys.autoNotificationWarningAbout),
         importance: Importance.high,
       ),
     );
     await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _channelError,
-        'Auto Transaction Error',
-        description: 'Notifikasi error eksekusi auto transaksi',
+        t(LocaleKeys.autoNotificationErrorChannel),
+        description: t(LocaleKeys.autoNotificationErrorAbout),
         importance: Importance.high,
       ),
     );

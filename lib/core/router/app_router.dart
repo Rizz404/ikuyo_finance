@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ikuyo_finance/core/router/app_page_transitions.dart';
 import 'package:ikuyo_finance/core/router/app_routes.dart';
 import 'package:ikuyo_finance/core/router/router_listenables.dart';
+import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/asset/screens/asset_screen.dart';
 import 'package:ikuyo_finance/features/asset/screens/asset_search_screen.dart';
@@ -26,6 +27,13 @@ import 'package:ikuyo_finance/features/category/screens/category_upsert_screen.d
 import 'package:ikuyo_finance/features/other/screens/other_screen.dart';
 import 'package:ikuyo_finance/features/other/screens/setting_screen.dart';
 import 'package:ikuyo_finance/features/backup/screens/backup_screen.dart';
+import 'package:ikuyo_finance/features/data_check/screens/data_check_screen.dart';
+import 'package:ikuyo_finance/features/data_check/screens/orphan_transactions_screen.dart';
+import 'package:ikuyo_finance/di/service_locator.dart';
+import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_scheduler.dart';
+import 'package:ikuyo_finance/features/data_migration/screens/database_copies_screen.dart';
+import 'package:ikuyo_finance/features/data_migration/services/database_restore.dart';
+import 'package:ikuyo_finance/features/data_migration/screens/missed_schedules_screen.dart';
 import 'package:ikuyo_finance/features/export/screens/export_screen.dart';
 import 'package:ikuyo_finance/features/security/screens/security_settings_screen.dart';
 import 'package:ikuyo_finance/features/statistic/screens/statistic_screen.dart';
@@ -37,7 +45,11 @@ import 'package:ikuyo_finance/features/transaction/screens/transaction_upsert_sc
 import 'package:ikuyo_finance/shared/widgets/user_shell.dart';
 
 // * Router instance
-GoRouter createAppRouter(SupabaseAuthListenable authListenable) {
+GoRouter createAppRouter(
+  SupabaseAuthListenable authListenable, {
+  required ObjectBoxStorage Function() storage,
+  Future<bool> Function(String ulid, {required bool record})? resolveMissed,
+}) {
   return GoRouter(
     navigatorKey: AppRoutes.rootNavigatorKey,
     initialLocation: AppRoutes.transactionPath,
@@ -222,6 +234,15 @@ GoRouter createAppRouter(SupabaseAuthListenable authListenable) {
           ),
         ],
       ),
+      // * Add asset from a form - outside shell (fullscreen)
+      GoRoute(
+        name: AppRoutes.assetNewName,
+        path: AppRoutes.assetNewPath,
+        pageBuilder: (context, state) => AppPageTransitions.slideBottom(
+          key: state.pageKey,
+          child: const AssetUpsertScreen(),
+        ),
+      ),
       // * Category routes - outside shell (fullscreen)
       GoRoute(
         name: AppRoutes.categoryName,
@@ -338,6 +359,50 @@ GoRouter createAppRouter(SupabaseAuthListenable authListenable) {
         pageBuilder: (context, state) => AppPageTransitions.slideRight(
           key: state.pageKey,
           child: const SecuritySettingsScreen(),
+        ),
+      ),
+      // * Data check route - outside shell (fullscreen)
+      GoRoute(
+        name: AppRoutes.dataCheckName,
+        path: AppRoutes.dataCheckPath,
+        pageBuilder: (context, state) => AppPageTransitions.slideRight(
+          key: state.pageKey,
+          child: DataCheckScreen(storage: storage()),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.missedSchedulesName,
+        path: AppRoutes.missedSchedulesPath,
+        pageBuilder: (context, state) => AppPageTransitions.slideRight(
+          key: state.pageKey,
+          child: MissedSchedulesScreen(
+            storage: storage(),
+            // * Scheduler baru diambil saat tombol ditekan
+            resolve:
+                resolveMissed ??
+                (ulid, {required record}) => getIt<AutoTransactionScheduler>()
+                    .resolveMissed(ulid, record: record),
+          ),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.orphanTransactionsName,
+        path: AppRoutes.orphanTransactionsPath,
+        pageBuilder: (context, state) => AppPageTransitions.slideRight(
+          key: state.pageKey,
+          child: OrphanTransactionsScreen(storage: storage()),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.databaseCopiesName,
+        path: AppRoutes.databaseCopiesPath,
+        pageBuilder: (context, state) => AppPageTransitions.slideRight(
+          key: state.pageKey,
+          child: DatabaseCopiesScreen(
+            onRestore: getIt.isRegistered<RestoreCopy>()
+                ? getIt<RestoreCopy>()
+                : null,
+          ),
         ),
       ),
       // * Auto Transaction routes - outside shell (fullscreen)

@@ -19,6 +19,7 @@ import 'package:ikuyo_finance/features/transaction/repositories/transaction_repo
 
 import '../support/objectbox_test_store.dart';
 import '../support/test_logger.dart';
+import '../support/money.dart';
 
 class _FakeNotif extends Fake implements AutoTransactionNotificationService {
   @override
@@ -55,13 +56,14 @@ void main() {
 
   setUp(() async {
     store = await ObjectBoxTestStore.open();
-    asset = Asset(name: 'Cash', type: 0, balance: 1000);
+    asset = Asset(name: 'Cash', type: 0, openingBalanceMinor: 1000);
     store.storage.box<Asset>().put(asset);
     final cat = Category(name: 'Food', type: CategoryType.expense.index);
     store.storage.box<Category>().put(cat);
-    template = Transaction(amount: 10, transactionDate: DateTime(2026, 1, 1))
-      ..asset.target = asset
-      ..category.target = cat;
+    template =
+        Transaction(amountMinor: 10, transactionDate: DateTime(2026, 1, 1))
+          ..asset.target = asset
+          ..category.target = cat;
     store.storage.box<Transaction>().put(template);
   });
   tearDown(() => store.close());
@@ -99,7 +101,8 @@ void main() {
     store.storage.box<AutoTransactionItem>().put(
       AutoTransactionItem()
         ..group.target = g
-        ..transaction.target = template,
+        ..transaction.target = template
+        ..copyTemplate(template),
     );
     return g;
   }
@@ -118,42 +121,48 @@ void main() {
     expect(generated(), 1);
   });
 
-  test('A05/AUTO-1/CORE-3 overlapping runs on one scheduler book a tick once',
-      () async {
-    seedGroup(next: today());
-    final s = scheduler();
-    await Future.wait([
-      s.runPendingExecutions(),
-      s.runPendingExecutions(),
-      s.runPendingExecutions(),
-    ]);
-    await pumpEventQueue(times: 200);
-    expect(generated(), 1);
-  });
+  test(
+    'A05/AUTO-1/CORE-3 overlapping runs on one scheduler book a tick once',
+    () async {
+      seedGroup(next: today());
+      final s = scheduler();
+      await Future.wait([
+        s.runPendingExecutions(),
+        s.runPendingExecutions(),
+        s.runPendingExecutions(),
+      ]);
+      await pumpEventQueue(times: 200);
+      expect(generated(), 1);
+    },
+  );
 
-  test('two scheduler instances (e.g. UI + background isolate) book once',
-      () async {
-    seedGroup(next: today());
-    await Future.wait([
-      scheduler().runPendingExecutions(),
-      scheduler().runPendingExecutions(),
-    ]);
-    await pumpEventQueue(times: 200);
-    expect(generated(), 1);
-    expect(store.storage.box<Asset>().get(asset.id)!.balance, 990);
-  });
+  test(
+    'two scheduler instances (e.g. UI + background isolate) book once',
+    () async {
+      seedGroup(next: today());
+      await Future.wait([
+        scheduler().runPendingExecutions(),
+        scheduler().runPendingExecutions(),
+      ]);
+      await pumpEventQueue(times: 200);
+      expect(generated(), 1);
+      expect(balanceOf(store.storage, asset), 990);
+    },
+  );
 
-  test('AUTO-3 the tick is claimed (nextExecutedAt advanced) before booking',
-      () async {
-    final g = seedGroup(next: today());
-    DateTime? persistedAtCreate;
-    final spy = _SpyTxRepo(store.storage, () {
-      persistedAtCreate = reload(g).nextExecutedAt;
-    });
-    await scheduler(txRepo: spy).runPendingExecutions();
-    expect(persistedAtCreate, isNotNull);
-    expect(persistedAtCreate!.isAfter(DateTime.now()), isTrue);
-  });
+  test(
+    'AUTO-3 the tick is claimed (nextExecutedAt advanced) before booking',
+    () async {
+      final g = seedGroup(next: today());
+      DateTime? persistedAtCreate;
+      final spy = _SpyTxRepo(store.storage, () {
+        persistedAtCreate = reload(g).nextExecutedAt;
+      });
+      await scheduler(txRepo: spy).runPendingExecutions();
+      expect(persistedAtCreate, isNotNull);
+      expect(persistedAtCreate!.isAfter(DateTime.now()), isTrue);
+    },
+  );
 
   test('R02 a booking crash after the claim rolls the claim back; the retry '
       'books the tick exactly once with one log', () async {
@@ -176,7 +185,7 @@ void main() {
 
     await scheduler(txRepo: flaky).runPendingExecutions();
     expect(generated(), 1);
-    expect(store.storage.box<Asset>().get(asset.id)!.balance, 990);
+    expect(balanceOf(store.storage, asset), 990);
     expect(store.storage.box<AutoTransactionLog>().count(), 1);
     expect(reload(g).nextExecutedAt!.isAfter(DateTime.now()), isTrue);
   });
@@ -208,40 +217,45 @@ void main() {
     expect(stored.isActive, isTrue);
   });
 
-  test('R02 a post-execution update loses the CAS when the schedule moved',
-      () async {
-    final repo = AutoTransactionRepositoryImpl(store.storage);
-    final g = seedGroup(next: today());
-    final moved = today().add(const Duration(days: 9));
-    store.storage.box<AutoTransactionGroup>().put(
-      reload(g)..nextExecutedAt = moved,
-    );
-    await repo
-        .updateGroupAfterExecution(
-          ulid: g.ulid,
-          expectedNext: today().add(const Duration(days: 1)),
-          nextExecutedAt: today().add(const Duration(days: 1)),
-          lastExecutedAt: DateTime.now(),
-          isActive: true,
-        )
-        .run();
-    expect(
-      reload(g).nextExecutedAt!.millisecondsSinceEpoch,
-      moved.millisecondsSinceEpoch,
-    );
-  });
+  test(
+    'R02 a post-execution update loses the CAS when the schedule moved',
+    () async {
+      final repo = AutoTransactionRepositoryImpl(store.storage);
+      final g = seedGroup(next: today());
+      final moved = today().add(const Duration(days: 9));
+      store.storage.box<AutoTransactionGroup>().put(
+        reload(g)..nextExecutedAt = moved,
+      );
+      await repo
+          .updateGroupAfterExecution(
+            ulid: g.ulid,
+            expectedNext: today().add(const Duration(days: 1)),
+            nextExecutedAt: today().add(const Duration(days: 1)),
+            lastExecutedAt: DateTime.now(),
+            isActive: true,
+          )
+          .run();
+      expect(
+        reload(g).nextExecutedAt!.millisecondsSinceEpoch,
+        moved.millisecondsSinceEpoch,
+      );
+    },
+  );
 
-  test('AUTO-6 endDate is enforced per tick and its day is inclusive', () async {
-    final d = today();
-    final g = seedGroup(
-      next: d.subtract(const Duration(days: 3)),
-      endDate: d.subtract(const Duration(days: 2)),
-    );
-    await scheduler().runPendingExecutions();
-    // * Tick d-3 dan d-2 (hari endDate) dieksekusi; d-1 dan d tidak
-    expect(generated(), 2);
-    expect(reload(g).isActive, isFalse);
-  });
+  test(
+    'AUTO-6 endDate is enforced per tick and its day is inclusive',
+    () async {
+      final d = today();
+      final g = seedGroup(
+        next: d.subtract(const Duration(days: 3)),
+        endDate: d.subtract(const Duration(days: 2)),
+      );
+      await scheduler().runPendingExecutions();
+      // * Tick d-3 dan d-2 (hari endDate) dieksekusi; d-1 dan d tidak
+      expect(generated(), 2);
+      expect(reload(g).isActive, isFalse);
+    },
+  );
 
   test('AUTO-6 a paused group past its endDate is deactivated', () async {
     final d = today();
@@ -267,19 +281,21 @@ void main() {
     expect(stored.pauseEndAt, isNull);
   });
 
-  test('AUTO-5 re-enabling a disabled group does not backfill the off period',
-      () async {
-    final repo = AutoTransactionRepositoryImpl(store.storage);
-    final g = seedGroup(
-      next: today().subtract(const Duration(days: 3)),
-      isActive: false,
-    );
-    final r = await repo.toggleGroup(ulid: g.ulid, isActive: true).run();
-    expect(r.isRight(), isTrue);
-    expect(reload(g).nextExecutedAt!.isAfter(DateTime.now()), isTrue);
-    await scheduler().runPendingExecutions();
-    expect(generated(), 0);
-  });
+  test(
+    'AUTO-5 re-enabling a disabled group does not backfill the off period',
+    () async {
+      final repo = AutoTransactionRepositoryImpl(store.storage);
+      final g = seedGroup(
+        next: today().subtract(const Duration(days: 3)),
+        isActive: false,
+      );
+      final r = await repo.toggleGroup(ulid: g.ulid, isActive: true).run();
+      expect(r.isRight(), isTrue);
+      expect(reload(g).nextExecutedAt!.isAfter(DateTime.now()), isTrue);
+      await scheduler().runPendingExecutions();
+      expect(generated(), 0);
+    },
+  );
 
   group('AUTO-7 calculateFirst respects startDate', () {
     test('monthly', () {

@@ -1,5 +1,9 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ikuyo_finance/features/auto_transaction/models/auto_item_template.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
@@ -395,7 +399,7 @@ class AutoTransactionBloc
         .createItem(
           CreateAutoItemParams(
             groupUlid: createdGroup!.ulid,
-            transactionUlid: event.transactionUlid,
+            template: event.template,
             sortOrder: 0,
           ),
         )
@@ -416,7 +420,7 @@ class AutoTransactionBloc
           state.copyWith(
             writeStatus: AutoTransactionWriteStatus.success,
             writeAction: AutoTransactionWriteAction.groupWithItemCreate,
-            writeSuccessMessage: () => 'Grup berhasil dibuat',
+            writeSuccessMessage: () => LocaleKeys.autoMessageGroupCreated.tr(),
             groups: [createdGroup!, ...state.groups],
             currentItems: [success.data!],
           ),
@@ -468,12 +472,8 @@ class AutoTransactionBloc
       ),
     );
 
-    // * Capture count before creation to detect 1→2 transition
-    final wasOnlyItem = state.currentItems.length == 1;
-
     final result = await _repo.createItem(event.params).run();
 
-    bool creationSucceeded = false;
     result.fold(
       (failure) => emit(
         state.copyWith(
@@ -482,41 +482,15 @@ class AutoTransactionBloc
           writeErrorMessage: () => failure.message,
         ),
       ),
-      (success) {
-        creationSucceeded = true;
-        emit(
-          state.copyWith(
-            writeStatus: AutoTransactionWriteStatus.success,
-            writeAction: AutoTransactionWriteAction.itemCreate,
-            writeSuccessMessage: () => success.message,
-            currentItems: [...state.currentItems, success.data!],
-          ),
-        );
-      },
-    );
-
-    // * Auto-clear group name & description when transitioning from 1 item → 2 items
-    if (creationSucceeded && wasOnlyItem) {
-      final groupUpdateResult = await _repo
-          .updateGroup(
-            UpdateAutoGroupParams(
-              ulid: event.params.groupUlid,
-              name: '',
-              description: () => null,
-            ),
-          )
-          .run();
-      groupUpdateResult.fold(
-        (f) => null,
-        (s) => emit(
-          state.copyWith(
-            groups: state.groups
-                .map((g) => g.ulid == event.params.groupUlid ? s.data! : g)
-                .toList(),
-          ),
+      (success) => emit(
+        state.copyWith(
+          writeStatus: AutoTransactionWriteStatus.success,
+          writeAction: AutoTransactionWriteAction.itemCreate,
+          writeSuccessMessage: () => success.message,
+          currentItems: [...state.currentItems, success.data!],
         ),
-      );
-    }
+      ),
+    );
   }
 
   Future<void> _onItemUpdated(
@@ -694,7 +668,9 @@ class AutoTransactionBloc
             : AutoTransactionWriteStatus.failure,
         writeAction: AutoTransactionWriteAction.groupBatchDelete,
         writeSuccessMessage: deleted.isNotEmpty
-            ? () => '${deleted.length} group berhasil dihapus'
+            ? () => LocaleKeys.autoMessageGroupsDeletedMany.tr(
+                namedArgs: {'count': '${deleted.length}'},
+              )
             : null,
         writeErrorMessage: errorMsg != null ? () => errorMsg : null,
         groups: state.groups.where((g) => !deleted.contains(g.ulid)).toList(),
@@ -736,7 +712,9 @@ class AutoTransactionBloc
             : AutoTransactionWriteStatus.failure,
         writeAction: AutoTransactionWriteAction.itemBatchDelete,
         writeSuccessMessage: deleted.isNotEmpty
-            ? () => '${deleted.length} item berhasil dihapus'
+            ? () => LocaleKeys.autoMessageItemsDeletedMany.tr(
+                namedArgs: {'count': '${deleted.length}'},
+              )
             : null,
         writeErrorMessage: errorMsg != null ? () => errorMsg : null,
         currentItems: state.currentItems
@@ -777,7 +755,9 @@ class AutoTransactionBloc
             : AutoTransactionWriteStatus.failure,
         writeAction: AutoTransactionWriteAction.logBatchDelete,
         writeSuccessMessage: deleted.isNotEmpty
-            ? () => '${deleted.length} log berhasil dihapus'
+            ? () => LocaleKeys.autoMessageLogsDeletedMany.tr(
+                namedArgs: {'count': '${deleted.length}'},
+              )
             : null,
         writeErrorMessage: errorMsg != null ? () => errorMsg : null,
         currentLogs: state.currentLogs

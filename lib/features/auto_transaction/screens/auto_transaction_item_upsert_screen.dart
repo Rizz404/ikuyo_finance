@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
-import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/utils/toast_helper.dart';
 import 'package:ikuyo_finance/features/auto_transaction/bloc/auto_transaction_bloc.dart';
@@ -12,11 +11,8 @@ import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/create_auto_item_params.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/update_auto_item_params.dart';
-import 'package:ikuyo_finance/features/auto_transaction/validators/create_auto_item_validator.dart';
-import 'package:ikuyo_finance/features/transaction/bloc/transaction_bloc.dart';
-import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
+import 'package:ikuyo_finance/features/auto_transaction/widgets/auto_item_fields.dart';
 import 'package:ikuyo_finance/shared/widgets/app_button.dart';
-import 'package:ikuyo_finance/shared/widgets/app_searchable_dropdown.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
 import 'package:ikuyo_finance/shared/widgets/screen_wrapper.dart';
 
@@ -40,16 +36,7 @@ class AutoTransactionItemUpsertScreen extends StatefulWidget {
 class _AutoTransactionItemUpsertScreenState
     extends State<AutoTransactionItemUpsertScreen> {
   final _formKey = GlobalKey<FormBuilderState>();
-
-  @override
-  void initState() {
-    super.initState();
-    // * Load all transactions with a broad date range for picking
-    context.read<TransactionBloc>().add(
-      TransactionFetched(startDate: DateTime(2000), endDate: DateTime(2099)),
-    );
-  }
-
+  final _fields = GlobalKey<AutoItemFieldsState>();
   void _handleWriteStatus(BuildContext context, AutoTransactionState state) {
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final action = state.writeAction;
@@ -81,42 +68,32 @@ class _AutoTransactionItemUpsertScreenState
   void _onSubmit() {
     if (!(_formKey.currentState?.saveAndValidate() ?? false)) return;
 
-    final values = _formKey.currentState!.value;
-    final transactionUlid = values['transactionUlid'] as String?;
-    if (transactionUlid == null) return;
+    final template = _fields.currentState!.template(
+      _formKey.currentState!.value,
+    );
+    final bloc = context.read<AutoTransactionBloc>();
 
     // * Mode edit memperbarui item yang ada, bukan membuat duplikat (AUTO-4)
     if (widget.isEdit) {
-      context.read<AutoTransactionBloc>().add(
+      bloc.add(
         AutoItemUpdated(
           params: UpdateAutoItemParams(
             ulid: widget.item!.ulid,
-            transactionUlid: transactionUlid,
+            template: template,
           ),
         ),
       );
       return;
     }
 
-    final autoState = context.read<AutoTransactionBloc>().state;
-    final nextSortOrder = autoState.currentItems.length;
-
-    context.read<AutoTransactionBloc>().add(
+    bloc.add(
       AutoItemCreated(
         params: CreateAutoItemParams(
           groupUlid: widget.group.ulid,
-          transactionUlid: transactionUlid,
-          sortOrder: nextSortOrder,
+          template: template,
+          sortOrder: bloc.state.currentItems.length,
         ),
       ),
-    );
-  }
-
-  Future<void> _onCreateNewTransaction() async {
-    await context.pushToAddTransaction();
-    if (!mounted) return;
-    context.read<TransactionBloc>().add(
-      TransactionFetched(startDate: DateTime(2000), endDate: DateTime(2099)),
     );
   }
 
@@ -136,7 +113,10 @@ class _AutoTransactionItemUpsertScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: AppText('Cancel', color: context.colorScheme.outline),
+            child: AppText(
+              LocaleKeys.sharedMessageCancel.tr(),
+              color: context.colorScheme.onSurfaceVariant,
+            ),
           ),
           TextButton(
             onPressed: () {
@@ -186,81 +166,24 @@ class _AutoTransactionItemUpsertScreenState
         body: BlocBuilder<AutoTransactionBloc, AutoTransactionState>(
           buildWhen: (prev, curr) => prev.isWriting != curr.isWriting,
           builder: (context, autoState) {
-            return BlocBuilder<TransactionBloc, TransactionState>(
-              builder: (context, txState) {
-                final initialTx = widget.item?.transaction.target;
-                return ScreenWrapper(
-                  child: FormBuilder(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        AppSearchableDropdown<Transaction>(
-                          name: 'transactionUlid',
-                          label: LocaleKeys
-                              .autoTransactionItemUpsertTransactionLabel
-                              .tr(),
-                          hintText: LocaleKeys
-                              .autoTransactionItemUpsertTransactionHint
-                              .tr(),
-                          initialValue: initialTx,
-                          items: txState.transactions,
-                          isLoading:
-                              txState.status == TransactionStatus.loading,
-                          isLoadingMore:
-                              txState.status == TransactionStatus.loadingMore,
-                          hasMore: !txState.hasReachedMax,
-                          onSearch: (query) => context
-                              .read<TransactionBloc>()
-                              .add(TransactionSearched(query: query)),
-                          onLoadMore: () => context.read<TransactionBloc>().add(
-                            const TransactionFetchedMore(),
-                          ),
-                          itemDisplayMapper: (tx) =>
-                              tx.description ?? 'Unnamed',
-                          itemValueMapper: (tx) => tx.ulid,
-                          itemSubtitleMapper: (tx) {
-                            final date = tx.transactionDate != null
-                                ? DateFormat(
-                                    'dd MMM yyyy',
-                                  ).format(tx.transactionDate!)
-                                : null;
-                            final cat = tx.category.target?.name;
-                            final parts = [
-                              cat,
-                              date,
-                            ].whereType<String>().toList();
-                            return parts.isEmpty ? null : parts.join(' · ');
-                          },
-                          validator: (value) =>
-                              CreateAutoItemValidator.transactionUlid(value),
-                          prefixIcon: const Icon(Icons.receipt_outlined),
-                        ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton.icon(
-                            onPressed: _onCreateNewTransaction,
-                            icon: const Icon(Icons.add, size: 16),
-                            label: AppText(
-                              LocaleKeys
-                                  .autoTransactionItemUpsertCreateNewTransaction
-                                  .tr(),
-                              style: AppTextStyle.bodySmall,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        AppButton(
-                          text: LocaleKeys.autoTransactionItemUpsertSave.tr(),
-                          isLoading: autoState.isWriting,
-                          onPressed: _onSubmit,
-                        ),
-                      ],
-                    ),
+            return ScreenWrapper(
+              child: FormBuilder(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AutoItemFields(key: _fields, item: widget.item),
+                      const SizedBox(height: 24),
+                      AppButton(
+                        text: LocaleKeys.autoTransactionItemUpsertSave.tr(),
+                        isLoading: autoState.isWriting,
+                        onPressed: _onSubmit,
+                      ),
+                    ],
                   ),
-                );
-              },
+                ),
+              ),
             );
           },
         ),

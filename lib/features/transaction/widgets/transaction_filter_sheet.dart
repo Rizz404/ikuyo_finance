@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
@@ -168,10 +169,12 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      AppText(
-                        LocaleKeys.transactionFilterTitle.tr(),
-                        style: AppTextStyle.titleLarge,
-                        fontWeight: FontWeight.bold,
+                      Flexible(
+                        child: AppText(
+                          LocaleKeys.transactionFilterTitle.tr(),
+                          style: AppTextStyle.titleLarge,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       TextButton(
                         onPressed: _clearAllFilters,
@@ -227,7 +230,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
                             child: AppTextField(
                               name: 'min_amount',
                               label: LocaleKeys.transactionFilterMin.tr(),
-                              type: AppTextFieldType.number,
+                              type: AppTextFieldType.currency,
                               initialValue: _minAmount?.toString(),
                             ),
                           ),
@@ -236,7 +239,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
                             child: AppTextField(
                               name: 'max_amount',
                               label: LocaleKeys.transactionFilterMax.tr(),
-                              type: AppTextFieldType.number,
+                              type: AppTextFieldType.currency,
                               initialValue: _maxAmount?.toString(),
                             ),
                           ),
@@ -374,6 +377,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
 
   void _applyFilters() {
     final formValues = _formKey.currentState?.instantValue ?? {};
+    final currency = Currency.getByCode(context.mainCurrency);
 
     widget.onApplyFilter(
       TransactionFilterData(
@@ -381,8 +385,8 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
         categoryUlid: _selectedCategoryUlid,
         startDate: formValues['start_date'] as DateTime?,
         endDate: formValues['end_date'] as DateTime?,
-        minAmount: double.tryParse(formValues['min_amount'] ?? ''),
-        maxAmount: double.tryParse(formValues['max_amount'] ?? ''),
+        minAmount: CurrencyInput.parse(formValues['min_amount'], currency),
+        maxAmount: CurrencyInput.parse(formValues['max_amount'], currency),
         sortBy: _sortBy,
         sortOrder: _sortOrder,
       ),

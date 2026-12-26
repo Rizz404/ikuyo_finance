@@ -6,6 +6,7 @@ import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/transaction/bloc/transaction_bloc.dart';
 import 'package:ikuyo_finance/features/transaction/widgets/transaction_tile.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
+import 'package:ikuyo_finance/shared/widgets/load_more_listener.dart';
 
 /// * Dedicated search screen for transactions
 class TransactionSearchScreen extends StatefulWidget {
@@ -96,7 +97,7 @@ class _TransactionSearchScreenState extends State<TransactionSearchScreen> {
       onChanged: _onSearch,
       decoration: InputDecoration(
         hintText: LocaleKeys.transactionSearchHint.tr(),
-        hintStyle: TextStyle(color: context.colorScheme.outline),
+        hintStyle: TextStyle(color: context.colorScheme.onSurfaceVariant),
         border: InputBorder.none,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
@@ -121,13 +122,13 @@ class _TransactionSearchScreenState extends State<TransactionSearchScreen> {
             AppText(
               LocaleKeys.transactionSearchTitle.tr(),
               style: AppTextStyle.titleMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.transactionSearchSubtitle.tr(),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
           ],
@@ -152,7 +153,7 @@ class _TransactionSearchScreenState extends State<TransactionSearchScreen> {
             AppText(
               LocaleKeys.transactionSearchNoResults.tr(),
               style: AppTextStyle.titleMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
@@ -160,7 +161,7 @@ class _TransactionSearchScreenState extends State<TransactionSearchScreen> {
                 namedArgs: {'query': query},
               ),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
           ],
@@ -170,13 +171,17 @@ class _TransactionSearchScreenState extends State<TransactionSearchScreen> {
   }
 
   Widget _buildSearchResults(BuildContext context, TransactionState state) {
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: state.transactions.length,
-      itemBuilder: (context, index) {
-        final transaction = state.transactions[index];
-        return TransactionTile(transaction: transaction);
-      },
+    return LoadMoreListener(
+      canLoadMore: !state.hasReachedMax && !state.isLoadingMore,
+      onLoadMore: () => _bloc.add(const TransactionFetchedMore()),
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        itemCount: state.transactions.length,
+        itemBuilder: (context, index) {
+          final transaction = state.transactions[index];
+          return TransactionTile(transaction: transaction);
+        },
+      ),
     );
   }
 }

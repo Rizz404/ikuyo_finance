@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
 import 'package:ikuyo_finance/core/currency/service/currency_migration_service.dart';
 import 'package:ikuyo_finance/core/currency/service/exchange_rate_service.dart';
+import 'package:ikuyo_finance/core/currency/utils/money.dart';
 import 'package:ikuyo_finance/core/locale/cubit/locale_cubit.dart';
 import 'package:ikuyo_finance/core/router/app_router.dart';
 import 'package:ikuyo_finance/core/router/router_listenables.dart';
@@ -46,6 +49,7 @@ import 'package:ikuyo_finance/main.dart'
     show AppDataSyncListener, AppSecurityWrapper;
 
 import 'fake_app_file_storage.dart';
+import 'translations.dart';
 import 'objectbox_test_store.dart';
 import 'test_logger.dart';
 
@@ -118,18 +122,19 @@ class TestApp {
     _fallbackValuesRegistered = true;
   }
 
-  static Future<TestApp> boot() async {
+  /// [directory]: database yang sudah ada (mis. hasil migrasi), ikut dihapus
+  static Future<TestApp> boot({Directory? directory, RateReader? rates}) async {
     bootstrapTestLogger();
     _registerFallbackValues();
 
-    final testStore = await ObjectBoxTestStore.open();
+    final testStore = await ObjectBoxTestStore.open(directory: directory);
     final storage = testStore.storage;
     final fileStorage = FakeAppFileStorage();
 
     final categoryRepository = CategoryRepositoryImpl(storage, fileStorage);
-    final assetRepository = AssetRepositoryImpl(storage, fileStorage);
-    final budgetRepository = BudgetRepositoryImpl(storage);
-    final transactionRepository = TransactionRepositoryImpl(storage);
+    final assetRepository = AssetRepositoryImpl(storage, fileStorage, rates);
+    final budgetRepository = BudgetRepositoryImpl(storage, rates);
+    final transactionRepository = TransactionRepositoryImpl(storage, rates);
     final autoTransactionRepository = AutoTransactionRepositoryImpl(storage);
     final backupRepository = BackupRepositoryImpl(storage);
     final exportRepository = ExportRepositoryImpl(storage);
@@ -140,21 +145,23 @@ class TestApp {
     when(() => alarmService.cancelById(any())).thenAnswer((_) async {});
 
     final securityStorageService = MockSecurityStorageService();
-    when(() => securityStorageService.load())
-        .thenAnswer((_) async => const SecuritySettings());
+    when(
+      () => securityStorageService.load(),
+    ).thenAnswer((_) async => const SecuritySettings());
     when(() => securityStorageService.save(any())).thenAnswer((_) async {});
     when(() => securityStorageService.lockEnabledHint).thenReturn(null);
 
     final biometricService = MockBiometricService();
     when(() => biometricService.isAvailable).thenAnswer((_) async => false);
-    when(() => biometricService.isDeviceSupported)
-        .thenAnswer((_) async => false);
+    when(
+      () => biometricService.isDeviceSupported,
+    ).thenAnswer((_) async => false);
 
     // * SupabaseStatusService(null) -> no session -> auth-gated redirects
     // * never fire; the app's own redirect logic only kicks people OUT of
     // * the sign-in screens when authenticated, it never forces sign-in.
     final authListenable = SupabaseAuthListenable(SupabaseStatusService(null));
-    final router = createAppRouter(authListenable);
+    final router = createAppRouter(authListenable, storage: () => storage);
 
     return TestApp._(
       testStore,
@@ -182,10 +189,12 @@ class TestApp {
     BackupScheduleSettings autoBackupSettings = const BackupScheduleSettings(),
     AutoBackupKeyState autoBackupKeyState = AutoBackupKeyState.missing,
     MockAutoBackupService? autoBackupServiceOverride,
+    Locale locale = const Locale('en', 'US'),
   }) {
     final authRepository = MockAuthRepository();
-    when(() => authRepository.authStateChanges)
-        .thenAnswer((_) => const Stream.empty());
+    when(
+      () => authRepository.authStateChanges,
+    ).thenAnswer((_) => const Stream.empty());
     when(() => authRepository.getCurrentUser()).thenAnswer(
       (_) => TaskEither.left(const Failure(message: 'Not authenticated')),
     );
@@ -193,17 +202,20 @@ class TestApp {
     final autoBackupService =
         autoBackupServiceOverride ?? MockAutoBackupService();
     if (autoBackupServiceOverride == null) {
-      when(() => autoBackupService.loadSettings())
-          .thenReturn(autoBackupSettings);
-      when(() => autoBackupService.keyState())
-          .thenAnswer((_) async => autoBackupKeyState);
+      when(
+        () => autoBackupService.loadSettings(),
+      ).thenReturn(autoBackupSettings);
+      when(
+        () => autoBackupService.keyState(),
+      ).thenAnswer((_) async => autoBackupKeyState);
     }
 
     return EasyLocalization(
       supportedLocales: const [Locale('en', 'US'), Locale('id', 'ID')],
       path: 'assets/translations',
+      assetLoader: const TestTranslations(),
       fallbackLocale: const Locale('en', 'US'),
-      startLocale: const Locale('en', 'US'),
+      startLocale: locale,
       child: MultiBlocProvider(
         providers: [
           BlocProvider<AuthBloc>(
@@ -215,21 +227,25 @@ class TestApp {
                 CategoryBloc(categoryRepository)..add(const CategoryFetched()),
           ),
           BlocProvider<AssetBloc>(
-            create: (_) => AssetBloc(assetRepository)..add(const AssetFetched()),
+            create: (_) =>
+                AssetBloc(assetRepository)..add(const AssetFetched()),
           ),
           BlocProvider<BudgetBloc>(
-            create: (_) => BudgetBloc(budgetRepository)..add(const BudgetFetched()),
+            create: (_) =>
+                BudgetBloc(budgetRepository)..add(const BudgetFetched()),
           ),
           BlocProvider<TransactionBloc>(
-            create: (_) => TransactionBloc(transactionRepository)
-              ..add(const TransactionFetched()),
+            create: (_) =>
+                TransactionBloc(transactionRepository)
+                  ..add(const TransactionFetched()),
           ),
           BlocProvider<StatisticBloc>(
             create: (_) => StatisticBloc(transactionRepository),
           ),
           BlocProvider<BackupBloc>(
-            create: (_) => BackupBloc(backupRepository, autoBackupService)
-              ..add(BackupScheduleLoaded()),
+            create: (_) =>
+                BackupBloc(backupRepository, autoBackupService)
+                  ..add(BackupScheduleLoaded()),
           ),
           BlocProvider<ExportBloc>(create: (_) => ExportBloc(exportRepository)),
           BlocProvider<AutoTransactionBloc>(
@@ -238,7 +254,8 @@ class TestApp {
                   ..add(const AutoGroupFetched()),
           ),
           BlocProvider<SecurityCubit>(
-            create: (_) => SecurityCubit(securityStorageService, biometricService),
+            create: (_) =>
+                SecurityCubit(securityStorageService, biometricService),
           ),
         ],
         child: Builder(
@@ -248,14 +265,18 @@ class TestApp {
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const MaterialApp(
-                    home: Scaffold(body: Center(child: CircularProgressIndicator())),
+                    home: Scaffold(
+                      body: Center(child: CircularProgressIndicator()),
+                    ),
                   );
                 }
                 final prefs = snapshot.data!;
                 return MultiBlocProvider(
                   providers: [
                     BlocProvider<ThemeCubit>(create: (_) => ThemeCubit(prefs)),
-                    BlocProvider<LocaleCubit>(create: (_) => LocaleCubit(prefs)),
+                    BlocProvider<LocaleCubit>(
+                      create: (_) => LocaleCubit(prefs),
+                    ),
                     BlocProvider<CurrencyCubit>(
                       create: (_) => CurrencyCubit(
                         prefs,

@@ -38,7 +38,10 @@ final class BudgetFetchedMore extends BudgetEvent {
 }
 
 final class BudgetRefreshed extends BudgetEvent {
-  const BudgetRefreshed();
+  const BudgetRefreshed({this.clearAmounts = false});
+
+  /// Buang batas nominal: angkanya milik mata uang utama yang lama
+  final bool clearAmounts;
 }
 
 // * Search event - dedicated for search functionality

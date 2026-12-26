@@ -143,6 +143,15 @@ class OtherScreen extends StatelessWidget {
                     onTap: () => context.pushToExport(),
                   ),
                   OtherCard(
+                    icon: Icons.fact_check_outlined,
+                    text: LocaleKeys.dataCheckTitle.tr(),
+                    iconColor: colors.secondary,
+                    iconBackgroundColor: colors.secondaryContainer.withValues(
+                      alpha: 0.5,
+                    ),
+                    onTap: () => context.pushToDataCheck(),
+                  ),
+                  OtherCard(
                     icon: Icons.help_outline,
                     text: LocaleKeys.otherScreenHelp.tr(),
                     iconColor: colors.secondary,

@@ -22,6 +22,7 @@ import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 
+import '../support/locale_test_helper.dart';
 import '../support/objectbox_test_store.dart';
 import '../support/test_logger.dart';
 
@@ -53,6 +54,7 @@ class _FailOffTestIsolate<E> extends ListBase<E> {
 }
 
 void main() {
+  setUpAll(() => loadAssetTranslations('id-ID'));
   setUpAll(() {
     bootstrapTestLogger();
     _onTestIsolate = true;
@@ -77,9 +79,9 @@ void main() {
           ..asset.target = a
           ..category.target = c,
       );
-      CurrencyMigrationService(store.storage).markStoredCurrency(
-        CurrencyCode.usd,
-      );
+      CurrencyMigrationService(
+        store.storage,
+      ).markStoredCurrency(CurrencyCode.usd);
     });
     tearDown(() => store.close());
 
@@ -232,7 +234,7 @@ void main() {
       expectLiveIntact();
       final result = await pending;
       expect(result.isRight(), isTrue, reason: '$result');
-      expect(store.storage.box<Asset>().getAll().single.ulid, 'a1');
+      expect(store.storage.box<Asset>().getAll().single.ulid, 'A1');
       expect(
         CurrencyMigrationService(store.storage).readMarker(),
         CurrencyCode.idr,
@@ -245,21 +247,24 @@ void main() {
         final result = await repo.importData(snapshot()).run();
         expect(result.isRight(), isTrue, reason: '$result');
         final t = store.storage.box<Transaction>().getAll().single;
-        expect(t.ulid, 't1');
-        expect(t.amount, 168000);
-        expect(t.asset.target!.ulid, 'a1');
-        expect(t.category.target!.ulid, 'c1');
+        expect(t.ulid, 'T1');
+        expect(t.amountMinor, 168000);
+        expect(t.asset.target!.ulid, 'A1');
+        expect(t.category.target!.ulid, 'C1');
         final c = store.storage.box<Category>().getAll().firstWhere(
-          (c) => c.ulid == 'c1',
+          (c) => c.ulid == 'C1',
         );
-        expect(c.parent.target!.ulid, 'p1');
+        expect(c.parent.target!.ulid, 'P1');
         expect(
           store.storage.box<Budget>().getAll().single.category.target!.ulid,
-          'c1',
+          'C1',
         );
         final item = store.storage.box<AutoTransactionItem>().getAll().single;
-        expect(item.group.target!.ulid, 'g1');
-        expect(item.transaction.target!.ulid, 't1');
+        expect(item.group.target!.ulid, 'G1');
+        // * Isinya disalin, lalu dilepas dari transaksi asal
+        expect(item.transaction.targetId, 0);
+        expect(item.asset.target!.ulid, 'A1');
+        expect(item.isComplete, isTrue);
         expect(
           store.storage
               .box<AutoTransactionLog>()
@@ -268,7 +273,7 @@ void main() {
               .group
               .target!
               .ulid,
-          'g1',
+          'G1',
         );
         expect(store.storage.box<CurrencyMarker>().count(), 1);
         expect(
@@ -364,29 +369,39 @@ void main() {
       expect(ticks, greaterThan(0));
     }, timeout: const Timeout(Duration(minutes: 2)));
 
-    test('worker errors keep the public error contract (notABackup)', () async {
-      Future<BackupCryptoError?> errorOf(List<int> b) async {
-        try {
-          await BackupCrypto.decodeBackup(b);
-          return null;
-        } on BackupCryptoException catch (e) {
-          return e.error;
+    test(
+      'worker errors keep the public error contract (notABackup)',
+      () async {
+        Future<BackupCryptoError?> errorOf(List<int> b) async {
+          try {
+            await BackupCrypto.decodeBackup(b);
+            return null;
+          } on BackupCryptoException catch (e) {
+            return e.error;
+          }
         }
-      }
 
-      // * JSON valid tetapi bukan BackupData, JSON terpotong, UTF-8 rusak
-      expect(await errorOf(utf8.encode('{"x":1}')), BackupCryptoError.notABackup);
-      expect(
-        await errorOf(utf8.encode('{"version":"2.0.0",')),
-        BackupCryptoError.notABackup,
-      );
-      expect(
-        await errorOf([0x7B, 0xFF, 0xFE, 0x7D]),
-        BackupCryptoError.notABackup,
-      );
-      // * BOM masih diterima
-      final ok = [0xEF, 0xBB, 0xBF, ...utf8.encode(big().toJsonString())];
-      expect((await BackupCrypto.decodeBackup(ok)).data.categories.length, 80000);
-    }, timeout: const Timeout(Duration(minutes: 2)));
+        // * JSON valid tetapi bukan BackupData, JSON terpotong, UTF-8 rusak
+        expect(
+          await errorOf(utf8.encode('{"x":1}')),
+          BackupCryptoError.notABackup,
+        );
+        expect(
+          await errorOf(utf8.encode('{"version":"2.0.0",')),
+          BackupCryptoError.notABackup,
+        );
+        expect(
+          await errorOf([0x7B, 0xFF, 0xFE, 0x7D]),
+          BackupCryptoError.notABackup,
+        );
+        // * BOM masih diterima
+        final ok = [0xEF, 0xBB, 0xBF, ...utf8.encode(big().toJsonString())];
+        expect(
+          (await BackupCrypto.decodeBackup(ok)).data.categories.length,
+          80000,
+        );
+      },
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
   });
 }

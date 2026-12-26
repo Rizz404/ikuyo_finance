@@ -6,8 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
-import 'package:ikuyo_finance/core/currency/utils/currency_input.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/router/app_routes.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
@@ -24,6 +23,7 @@ import 'package:ikuyo_finance/shared/widgets/app_dropdown.dart';
 import 'package:ikuyo_finance/shared/widgets/app_file_picker.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text_field.dart';
+import 'package:ikuyo_finance/shared/widgets/currency_dropdown.dart';
 import 'package:ikuyo_finance/shared/widgets/screen_wrapper.dart';
 
 class AssetUpsertScreen extends StatefulWidget {
@@ -41,6 +41,29 @@ class AssetUpsertScreen extends StatefulWidget {
 class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
   final _formKey = GlobalKey<FormBuilderState>();
   final _filePickerKey = GlobalKey<AppFilePickerState>();
+  CurrencyCode? _picked;
+  bool _locked = false;
+
+  CurrencyCode get _currency =>
+      _picked ??
+      (widget.asset == null
+          ? context.mainCurrency
+          : context.currencyOf(widget.asset!.currency));
+
+  CurrencyCode? get _originalCurrency =>
+      widget.asset == null ? null : context.currencyOf(widget.asset!.currency);
+
+  /// Saldo lama tidak boleh dipakai untuk mata uang lain
+  bool get _needsNewBalance =>
+      _originalCurrency != null && _originalCurrency != _currency;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isEdit) {
+      _locked = context.read<AssetBloc>().isCurrencyLocked(widget.asset!);
+    }
+  }
 
   void _handleWriteStatus(BuildContext context, AssetState state) {
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
@@ -74,11 +97,8 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
       final type = AssetType.values[values['type'] as int];
       final balanceStr = values['balance'] as String?;
 
-      // * Parse balance: remove formatting (. or , as thousand separator)
-      // * Values are already in current currency (migrated on currency change)
-      final currencyCubit = context.read<CurrencyCubit>();
       final balance =
-          CurrencyInput.parse(balanceStr, currencyCubit.state.currency) ?? 0;
+          CurrencyInput.parse(balanceStr, Currency.getByCode(_currency)) ?? 0;
 
       // * Get icon path from file picker
       String? iconPath;
@@ -94,7 +114,17 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
               ulid: widget.asset!.ulid,
               name: name,
               type: type,
-              balance: balance,
+              currency: _currency,
+              // * Saldo yang tidak diubah tidak ditulis: bisa sudah basi
+              balance:
+                  !_needsNewBalance &&
+                      balance ==
+                          context.amountOf(
+                            widget.asset!.balanceMinor,
+                            _currency,
+                          )
+                  ? null
+                  : balance,
               icon: iconPath ?? widget.asset!.icon,
             ),
           ),
@@ -106,6 +136,7 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
               name: name,
               type: type,
               balance: balance,
+              currency: _currency,
               icon: iconPath ?? (widget.isCopy ? widget.asset?.icon : null),
             ),
           ),
@@ -132,7 +163,7 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
             onPressed: () => Navigator.of(ctx).pop(),
             child: AppText(
               LocaleKeys.assetUpsertCancel.tr(),
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
           TextButton(
@@ -257,36 +288,80 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // * Balance Field - uses dynamic currency
-                  // * Values in DB are already in current currency
-                  Builder(
-                    builder: (context) {
-                      final currencyCubit = context.read<CurrencyCubit>();
-                      String? initialBalance;
-                      if (widget.asset != null) {
-                        // * Display as-is (already in current currency)
-                        initialBalance = widget.asset!.balance.toStringAsFixed(
-                          currencyCubit.state.currency.decimalDigits,
+                  CurrencyDropdown(
+                    value: _currency,
+                    enabled: !_locked,
+                    onChanged: (code) {
+                      final old = widget.asset?.balanceMinor;
+                      _formKey.currentState?.fields['balance']?.didChange(
+                        code == _originalCurrency && old != null
+                            ? CurrencyInput.formatMinor(
+                                old,
+                                Currency.getByCode(code),
+                              )
+                            : '',
+                      );
+                      setState(() => _picked = code);
+                    },
+                  ),
+                  if (_locked || _needsNewBalance) ...[
+                    const SizedBox(height: 4),
+                    AppText(
+                      _locked
+                          ? LocaleKeys.currencyAssetLocked.tr()
+                          : LocaleKeys.currencyNewAmountNeeded.tr(
+                              namedArgs: {
+                                'from': _originalCurrency!.name.toUpperCase(),
+                                'to': _currency.name.toUpperCase(),
+                              },
+                            ),
+                      style: AppTextStyle.bodySmall,
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+
+                  // * Balance Field, dalam mata uang aset ini
+                  AppTextField(
+                    key: ValueKey('balance_${_currency.name}'),
+                    name: 'balance',
+                    label:
+                        (widget.isEdit
+                                ? LocaleKeys.assetUpsertCurrentBalanceLabel
+                                : LocaleKeys.assetUpsertBalanceLabel)
+                            .tr(),
+                    currency: _currency,
+                    allowNegative: widget.isEdit,
+                    initialValue: widget.asset == null || _needsNewBalance
+                        ? null
+                        : context
+                              .amountOf(widget.asset!.balanceMinor, _currency)
+                              .toStringAsFixed(CurrencyBook.digits(_currency)),
+                    placeHolder: '0',
+                    type: AppTextFieldType.currency,
+                    validator: (value) {
+                      final currency = Currency.getByCode(_currency);
+                      // * Kosong berarti 0, jadi saldo lama harus diisi ulang
+                      if (_needsNewBalance &&
+                          widget.asset!.balanceMinor != 0 &&
+                          (value == null || value.isEmpty)) {
+                        return LocaleKeys.currencyNewAmountNeeded.tr(
+                          namedArgs: {
+                            'from': _originalCurrency!.name.toUpperCase(),
+                            'to': _currency.name.toUpperCase(),
+                          },
                         );
                       }
-                      return AppTextField(
-                        name: 'balance',
-                        label: LocaleKeys.assetUpsertBalanceLabel.tr(),
-                        initialValue: initialBalance,
-                        placeHolder: '0',
-                        type: AppTextFieldType.currency,
-                        validator: (value) => widget.isEdit
-                            ? UpdateAssetValidator.balance(
-                                value,
-                                currencyCubit.state.currency,
-                              )
-                            : CreateAssetValidator.balance(
-                                value,
-                                currencyCubit.state.currency,
-                              ),
-                        prefixIcon: const Icon(Icons.attach_money_outlined),
-                      );
+                      final old = widget.asset?.balanceMinor ?? 0;
+                      final isUnchanged =
+                          old == 0 && (value == null || value.isEmpty) ||
+                          !_needsNewBalance &&
+                              value == CurrencyInput.formatMinor(old, currency);
+                      if (widget.isEdit && isUnchanged) return null;
+                      return widget.isEdit
+                          ? UpdateAssetValidator.balance(value, currency)
+                          : CreateAssetValidator.balance(value, currency);
                     },
+                    prefixIcon: const Icon(Icons.attach_money_outlined),
                   ),
                   const SizedBox(height: 24),
 
@@ -305,7 +380,9 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
                         color: context.colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: context.colorScheme.outline.withValues(alpha: 0.3),
+                          color: context.colorScheme.outline.withValues(
+                            alpha: 0.3,
+                          ),
                         ),
                       ),
                       child: Row(
@@ -316,7 +393,7 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
                             child: AppText(
                               widget.asset!.icon!.split('/').last,
                               style: AppTextStyle.bodySmall,
-                              color: context.colorScheme.outline,
+                              color: context.colorScheme.onSurfaceVariant,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),

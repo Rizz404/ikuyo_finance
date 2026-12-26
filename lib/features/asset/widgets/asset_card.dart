@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
@@ -24,8 +25,11 @@ class AssetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _getAssetColor(context);
-    context.currencyState; // triggers rebuild on currency change
-    final formattedBalance = context.formatMoney(asset.balance);
+    context.watch<CurrencyCubit>(); // triggers rebuild on currency change
+    final formattedBalance = context.formatMinor(
+      asset.balanceMinor!,
+      context.currencyOf(asset.currency),
+    );
 
     return GestureDetector(
       onTap: onTap ?? () => context.pushToEditAsset(asset),
@@ -84,13 +88,21 @@ class AssetCard extends StatelessWidget {
               ),
             ),
             // * Balance - realtime converted
-            AppText(
-              formattedBalance,
-              style: AppTextStyle.bodyMedium,
-              fontWeight: FontWeight.bold,
-              color: asset.balance >= 0
-                  ? context.semantic.success
-                  : context.semantic.error,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AppText(
+                  formattedBalance,
+                  style: AppTextStyle.bodyMedium,
+                  fontWeight: FontWeight.bold,
+                  color: asset.balanceMinor! >= 0
+                      ? context.semantic.success
+                      : context.semantic.error,
+                ),
+              ),
             ),
           ],
         ),

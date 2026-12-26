@@ -1,5 +1,16 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/wrapper/user_exception.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
+import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
+import 'package:ikuyo_finance/core/currency/utils/money.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/utils/local_time.dart';
+import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
 import 'package:ikuyo_finance/core/wrapper/success.dart';
@@ -15,11 +26,6 @@ import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
-// * Helper untuk menghitung balance adjustment berdasarkan arah transaksi
-double _getBalanceAdjustment(double amount, CategoryType direction) {
-  return direction == CategoryType.expense ? -amount : amount;
-}
-
 // * Satu aturan arah untuk semua jalur (sama dengan Transaction.direction,
 // * backfill, dan import backup): type eksplisit → tipe kategori → income.
 // * Income untuk baris tanpa kategori & tanpa type adalah semantik saldo lama.
@@ -27,14 +33,70 @@ CategoryType _resolveDirection(Category? category, CategoryType? type) {
   return type ?? category?.categoryType ?? CategoryType.income;
 }
 
+// * Server menolak transaksi yang jenisnya berbeda dari kategorinya
+bool _isKindMismatch(Category category, CategoryType? type) =>
+    type != null && type != category.categoryType;
+
 class TransactionRepositoryImpl implements TransactionRepository {
   final ObjectBoxStorage _storage;
 
-  const TransactionRepositoryImpl(this._storage);
+  /// Kurs terakhir yang berhasil diambil; null berarti tidak dikonversi
+  final RateReader? _rates;
+
+  const TransactionRepositoryImpl(this._storage, [this._rates]);
 
   Box<Transaction> get _box => _storage.box<Transaction>();
   Box<Asset> get _assetBox => _storage.box<Asset>();
   Box<Category> get _categoryBox => _storage.box<Category>();
+
+  CurrencyBook get _book => CurrencyBook.read(_storage.store);
+
+  // * Jumlah desimal mengikuti mata uang asetnya, bukan mata uang utama
+  int _toMinor(double amount, CurrencyCode code) =>
+      amountToMinor(amount, CurrencyBook.digits(code));
+
+  // * Batas yang sama dengan item otomatis. Nominal lama yang tidak berubah
+  // * dibiarkan, supaya bagian lain transaksinya tetap bisa diubah
+  int _ensureValidAmount(int minor, {int? stored}) {
+    if (minor != stored && (minor <= 0 || !isWithinServerLimit(minor))) {
+      throw UserException(LocaleKeys.transactionMessageInvalidAmount.tr());
+    }
+    return minor;
+  }
+
+  int _typedMinor(double amount, CurrencyCode code, {int? stored}) {
+    final int minor;
+    try {
+      minor = _toMinor(amount, code);
+    } on ArgumentError {
+      throw UserException(LocaleKeys.transactionMessageInvalidAmount.tr());
+    }
+    return _ensureValidAmount(minor, stored: stored);
+  }
+
+  bool _wrongCurrency(CurrencyCode? typed, Asset? asset) =>
+      typed != null && typed != _book.of(asset);
+
+  /// Apakah semua nominal sudah dalam mata uang utama
+  bool _singleCurrency(CurrencyBook book) => {
+    book.legacy,
+    for (final asset in _assetBox.getAll()) book.of(asset),
+  }.every((code) => code == book.main);
+
+  // * Data terhapus diperlakukan sama seperti tidak ada
+  Asset? _findAsset(String ulid) => _assetBox
+      .query(Asset_.ulid.equals(ulid).and(Asset_.deletedAt.isNull()))
+      .findFirstAndClose();
+
+  Category? _findCategory(String ulid) => _categoryBox
+      .query(Category_.ulid.equals(ulid).and(Category_.deletedAt.isNull()))
+      .findFirstAndClose();
+
+  Transaction? _findTransaction(String ulid) => _box
+      .query(
+        Transaction_.ulid.equals(ulid).and(Transaction_.deletedAt.isNull()),
+      )
+      .findFirstAndClose();
 
   @override
   TaskEither<Failure, Success<Transaction>> createTransaction(
@@ -44,23 +106,30 @@ class TransactionRepositoryImpl implements TransactionRepository {
       () async {
         logService('Buat transaksi', 'aset: ${params.assetUlid}');
 
-        // * Transaksi & saldo ditulis atomik dalam satu transaksi ObjectBox
+        // * Saldo aset dihitung dari transaksi, jadi hanya transaksi yang ditulis
         return _storage.store.runInTransaction(TxMode.write, () {
           // * Get asset (required)
-          final asset = _assetBox
-              .query(Asset_.ulid.equals(params.assetUlid))
-              .build()
-              .findFirst();
+          final asset = _findAsset(params.assetUlid);
 
           if (asset == null) {
-            throw Exception('Aset tidak ditemukan');
+            throw UserException(
+              LocaleKeys.transactionMessageAssetNotFound.tr(),
+            );
+          }
+          if (_wrongCurrency(params.amountCurrency, asset)) {
+            throw UserException(LocaleKeys.transactionMessageNewAmount.tr());
           }
 
           // * Tanpa tanggal pilihan: tanggal tercatat = saat dibuat (F6)
           final recordedAt = DateTime.now();
+          final date = params.transactionDate ?? recordedAt;
           final transaction = Transaction(
-            amount: params.amount,
-            transactionDate: params.transactionDate ?? recordedAt,
+            amountMinor: params.amountMinor == null
+                ? _typedMinor(params.amount, _book.of(asset))
+                : _ensureValidAmount(params.amountMinor!),
+            transactionDate: date,
+            occurredOn: localDay(date),
+            isAdjustment: false,
             description: params.description,
             imagePath: params.imagePath,
             createdAt: recordedAt,
@@ -71,13 +140,18 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
           // * Set category jika ada
           if (params.categoryUlid != null) {
-            final category = _categoryBox
-                .query(Category_.ulid.equals(params.categoryUlid!))
-                .build()
-                .findFirst();
+            final category = _findCategory(params.categoryUlid!);
 
             if (category == null) {
-              throw Exception('Kategori tidak ditemukan');
+              throw UserException(
+                LocaleKeys.transactionMessageCategoryNotFound.tr(),
+              );
+            }
+
+            if (_isKindMismatch(category, params.type)) {
+              throw UserException(
+                LocaleKeys.transactionMessageKindMismatch.tr(),
+              );
             }
 
             transaction.category.target = category;
@@ -90,20 +164,10 @@ class TransactionRepositoryImpl implements TransactionRepository {
           transaction.type = direction.index;
           _box.put(transaction);
 
-          // * Update asset balance berdasarkan arah transaksi
-          // * Income: +amount, Expense: -amount
-          final balanceAdjustment = _getBalanceAdjustment(
-            params.amount,
-            direction,
-          );
-          asset.balance += balanceAdjustment;
-          asset.updatedAt = DateTime.now();
-          _assetBox.put(asset);
-
-          logInfo('Transaksi berhasil dibuat, saldo aset diperbarui');
+          logInfo('Transaksi berhasil dibuat');
 
           return Success(
-            message: 'Transaksi berhasil dibuat',
+            message: LocaleKeys.transactionMessageCreated.tr(),
             data: transaction,
           );
         });
@@ -111,9 +175,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
       (error, stackTrace) {
         logError('Gagal membuat transaksi', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? error.toString()
-              : 'Gagal membuat transaksi. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.transactionMessageCreateFailed.tr(),
         );
       },
     );
@@ -127,47 +191,71 @@ class TransactionRepositoryImpl implements TransactionRepository {
       () async {
         logService('Buat banyak transaksi', 'jumlah: ${paramsList.length}');
 
-        final result = createManyTransactionsSync(paramsList);
+        final result = _createMany(paramsList, byUser: true);
         final failedTransactions = result.failedTransactions;
         final message = failedTransactions.isEmpty
-            ? '${result.successfulTransactions.length} transaksi berhasil dibuat'
-            : '${result.successfulTransactions.length} berhasil, ${failedTransactions.length} gagal';
+            ? LocaleKeys.transactionMessageCreatedMany.tr(
+                namedArgs: {'count': '${result.successfulTransactions.length}'},
+              )
+            : LocaleKeys.transactionMessageCreatedPartly.tr(
+                namedArgs: {
+                  'success': '${result.successfulTransactions.length}',
+                  'failure': '${failedTransactions.length}',
+                },
+              );
 
         return Success(message: message, data: result);
       },
       (error, stackTrace) {
         logError('Gagal membuat banyak transaksi', error, stackTrace);
-        return Failure(message: 'Gagal membuat transaksi. Silakan coba lagi.');
+        return Failure(message: LocaleKeys.transactionMessageCreateFailed.tr());
       },
     );
   }
 
+  // * Jalur scheduler: template lama yang jenisnya beda atau nominalnya di luar
+  // * batas tetap dibukukan, lalu ditandai pemeriksa data, supaya jadwalnya
+  // * tidak gagal diam-diam
   @override
   BulkCreateResult createManyTransactionsSync(
     List<CreateTransactionParams> paramsList,
-  ) {
+  ) => _createMany(paramsList, byUser: false);
+
+  @override
+  bool transactionExistsSync(String ulid) =>
+      _box.query(Transaction_.ulid.equals(ulid)).countAndClose() > 0;
+
+  BulkCreateResult _createMany(
+    List<CreateTransactionParams> paramsList, {
+    required bool byUser,
+  }) {
     return _storage.store.runInTransaction(TxMode.write, () {
       final List<Transaction> successfulTransactions = [];
       final List<BulkCreateFailure> failedTransactions = [];
-      final Map<String, Asset> modifiedAssets = {};
 
       for (int i = 0; i < paramsList.length; i++) {
         final params = paramsList[i];
 
         try {
           // * Get asset (required)
-          final asset =
-              modifiedAssets[params.assetUlid] ??
-              _assetBox
-                  .query(Asset_.ulid.equals(params.assetUlid))
-                  .build()
-                  .findFirst();
+          final asset = _findAsset(params.assetUlid);
 
           if (asset == null) {
             failedTransactions.add(
               BulkCreateFailure(
                 params: params,
-                errorMessage: 'Aset tidak ditemukan',
+                errorMessage: LocaleKeys.transactionMessageAssetNotFound.tr(),
+                index: i,
+              ),
+            );
+            continue;
+          }
+
+          if (_wrongCurrency(params.amountCurrency, asset)) {
+            failedTransactions.add(
+              BulkCreateFailure(
+                params: params,
+                errorMessage: LocaleKeys.transactionMessageNewAmount.tr(),
                 index: i,
               ),
             );
@@ -176,9 +264,25 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
           // * Tanpa tanggal pilihan: tanggal tercatat = saat dibuat (F6)
           final recordedAt = DateTime.now();
+          final date = params.transactionDate ?? recordedAt;
+          final recurring = params.recurring;
+          final amountMinor =
+              params.amountMinor ?? _typedMinor(params.amount, _book.of(asset));
+          if (byUser) _ensureValidAmount(amountMinor);
           final transaction = Transaction(
-            amount: params.amount,
-            transactionDate: params.transactionDate ?? recordedAt,
+            ulid: recurring == null
+                ? null
+                : recurringTransactionId(
+                    recurring.itemUlid,
+                    recurring.scheduledFor,
+                  ),
+            recurringItemUlid: recurring?.itemUlid,
+            scheduledFor: recurring?.scheduledFor,
+            amountMinor: amountMinor,
+            transactionDate: date,
+            occurredOn:
+                recurring?.scheduledFor.substring(0, 10) ?? localDay(date),
+            isAdjustment: false,
             description: params.description,
             imagePath: params.imagePath,
             createdAt: recordedAt,
@@ -189,16 +293,25 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
           // * Set category jika ada
           if (params.categoryUlid != null) {
-            final category = _categoryBox
-                .query(Category_.ulid.equals(params.categoryUlid!))
-                .build()
-                .findFirst();
+            final category = _findCategory(params.categoryUlid!);
 
             if (category == null) {
               failedTransactions.add(
                 BulkCreateFailure(
                   params: params,
-                  errorMessage: 'Kategori tidak ditemukan',
+                  errorMessage: LocaleKeys.transactionMessageCategoryNotFound
+                      .tr(),
+                  index: i,
+                ),
+              );
+              continue;
+            }
+
+            if (byUser && _isKindMismatch(category, params.type)) {
+              failedTransactions.add(
+                BulkCreateFailure(
+                  params: params,
+                  errorMessage: LocaleKeys.transactionMessageKindMismatch.tr(),
                   index: i,
                 ),
               );
@@ -215,17 +328,6 @@ class TransactionRepositoryImpl implements TransactionRepository {
           transaction.type = direction.index;
           _box.put(transaction);
 
-          // * Update asset balance
-          final balanceAdjustment = _getBalanceAdjustment(
-            params.amount,
-            direction,
-          );
-          asset.balance += balanceAdjustment;
-          asset.updatedAt = DateTime.now();
-
-          // * Track modified asset
-          modifiedAssets[params.assetUlid] = asset;
-
           successfulTransactions.add(transaction);
         } catch (e) {
           failedTransactions.add(
@@ -236,11 +338,6 @@ class TransactionRepositoryImpl implements TransactionRepository {
             ),
           );
         }
-      }
-
-      // * Save all modified assets at once
-      if (modifiedAssets.isNotEmpty) {
-        _assetBox.putMany(modifiedAssets.values.toList());
       }
 
       logInfo(
@@ -262,11 +359,13 @@ class TransactionRepositoryImpl implements TransactionRepository {
       () async {
         logService(
           'Ambil transaksi',
-          'cursor: ${params.cursor}, limit: ${params.limit}, cari: ${params.searchQuery}, urutkan: ${params.sortBy}',
+          'cursor: ${params.cursor}, limit: ${params.limit}, urutkan: ${params.sortBy}',
         );
 
         // * Build conditions list
-        final List<Condition<Transaction>> conditions = [];
+        final List<Condition<Transaction>> conditions = [
+          Transaction_.deletedAt.isNull(),
+        ];
 
         // * Date range filter: tanggal efektif (transactionDate ?? createdAt)
         final dateCondition = effectiveDateCondition(
@@ -275,15 +374,25 @@ class TransactionRepositoryImpl implements TransactionRepository {
         );
         if (dateCondition != null) conditions.add(dateCondition);
 
-        // * Amount range filter
-        if (params.minAmount != null && params.maxAmount != null) {
+        // * Filter nominal. Data campuran dibandingkan menurut nilai konversi,
+        // * jadi tidak bisa disaring di query
+        final min = params.minAmount;
+        final max = params.maxAmount;
+        final book = _book;
+        final byAmount =
+            min != null ||
+            max != null ||
+            params.sortBy == TransactionSortBy.amount;
+        final mixed = byAmount && !_singleCurrency(book);
+        if (min != null && !mixed) {
           conditions.add(
-            Transaction_.amount.between(params.minAmount!, params.maxAmount!),
+            Transaction_.amountMinor.greaterOrEqual(_toMinor(min, book.main)),
           );
-        } else if (params.minAmount != null) {
-          conditions.add(Transaction_.amount.greaterOrEqual(params.minAmount!));
-        } else if (params.maxAmount != null) {
-          conditions.add(Transaction_.amount.lessOrEqual(params.maxAmount!));
+        }
+        if (max != null && !mixed) {
+          conditions.add(
+            Transaction_.amountMinor.lessOrEqual(_toMinor(max, book.main)),
+          );
         }
 
         // * Case-insensitive search by description
@@ -297,16 +406,11 @@ class TransactionRepositoryImpl implements TransactionRepository {
         }
 
         // * Build query with conditions
-        QueryBuilder<Transaction> queryBuilder;
-        if (conditions.isNotEmpty) {
-          Condition<Transaction> combinedCondition = conditions.first;
-          for (int i = 1; i < conditions.length; i++) {
-            combinedCondition = combinedCondition.and(conditions[i]);
-          }
-          queryBuilder = _box.query(combinedCondition);
-        } else {
-          queryBuilder = _box.query();
+        Condition<Transaction> combinedCondition = conditions.first;
+        for (int i = 1; i < conditions.length; i++) {
+          combinedCondition = combinedCondition.and(conditions[i]);
         }
+        final queryBuilder = _box.query(combinedCondition);
 
         // * Apply sorting based on sortBy parameter
         final orderFlags = params.sortOrder == SortOrder.descending
@@ -315,7 +419,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
         switch (params.sortBy) {
           case TransactionSortBy.amount:
-            queryBuilder.order(Transaction_.amount, flags: orderFlags);
+            queryBuilder.order(Transaction_.amountMinor, flags: orderFlags);
             break;
           case TransactionSortBy.createdAt:
             queryBuilder.order(Transaction_.createdAt, flags: orderFlags);
@@ -344,6 +448,22 @@ class TransactionRepositoryImpl implements TransactionRepository {
           filteredResults = filteredResults
               .where((t) => t.category.target?.ulid == params.categoryUlid)
               .toList();
+        }
+
+        if (mixed) {
+          filteredResults = arrangeByAmount(
+            filteredResults,
+            currencyOf: book.ofTransaction,
+            minorOf: (t) => t.amountMinor!,
+            main: book.main,
+            rates: _rates?.call(),
+            min: min,
+            max: max,
+            descending: params.sortBy == TransactionSortBy.amount
+                ? params.sortOrder == SortOrder.descending
+                : null,
+            tieBreak: (a, b) => a.id.compareTo(b.id),
+          );
         }
 
         // * Cursor-based pagination (offset-based internally)
@@ -381,9 +501,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil transaksi', error, stackTrace);
-        return Failure(
-          message: 'Gagal mengambil transaksi. Silakan coba lagi.',
-        );
+        return Failure(message: LocaleKeys.transactionMessageLoadFailed.tr());
       },
     );
   }
@@ -396,13 +514,10 @@ class TransactionRepositoryImpl implements TransactionRepository {
       () async {
         logService('Ambil transaksi berdasarkan id', ulid);
 
-        final transaction = _box
-            .query(Transaction_.ulid.equals(ulid))
-            .build()
-            .findFirst();
+        final transaction = _findTransaction(ulid);
 
         if (transaction == null) {
-          throw Exception('Transaksi tidak ditemukan');
+          throw UserException(LocaleKeys.transactionMessageNotFound.tr());
         }
 
         logInfo('Transaksi berhasil diambil');
@@ -414,9 +529,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
       (error, stackTrace) {
         logError('Gagal mengambil transaksi berdasarkan id', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Transaksi tidak ditemukan'
-              : 'Gagal mengambil transaksi. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.transactionMessageLoadFailed.tr(),
         );
       },
     );
@@ -431,24 +546,20 @@ class TransactionRepositoryImpl implements TransactionRepository {
         logService('Perbarui transaksi', params.ulid);
 
         return _storage.store.runInTransaction(TxMode.write, () {
-          final transaction = _box
-              .query(Transaction_.ulid.equals(params.ulid))
-              .build()
-              .findFirst();
+          final transaction = _findTransaction(params.ulid);
 
           if (transaction == null) {
-            throw Exception('Transaksi tidak ditemukan');
+            throw UserException(LocaleKeys.transactionMessageNotFound.tr());
           }
 
-          final oldAmount = transaction.amount;
-          final oldAsset = transaction.asset.target;
           final oldCategory = transaction.category.target;
           final oldDirection = transaction.direction;
+          final oldCurrency = _book.ofTransaction(transaction);
 
           // * Update fields jika ada
-          if (params.amount != null) transaction.amount = params.amount!;
           if (params.transactionDate != null) {
             transaction.transactionDate = params.transactionDate;
+            transaction.occurredOn = localDay(params.transactionDate!);
           }
           if (params.description != null) {
             transaction.description = params.description;
@@ -458,29 +569,64 @@ class TransactionRepositoryImpl implements TransactionRepository {
           }
 
           // * Update asset jika ada
-          Asset? newAsset;
           if (params.assetUlid != null) {
-            newAsset = _assetBox
-                .query(Asset_.ulid.equals(params.assetUlid!))
-                .build()
-                .findFirst();
+            final newAsset = _findAsset(params.assetUlid!);
 
             if (newAsset == null) {
-              throw Exception('Aset tidak ditemukan');
+              throw UserException(
+                LocaleKeys.transactionMessageAssetNotFound.tr(),
+              );
+            }
+
+            final book = _book;
+            if (book.of(newAsset) != book.ofTransaction(transaction)) {
+              // * Tanpa aset: angkanya milik mata uang lama, jadi hanya boleh
+              // * ke aset bermata uang sama
+              if (transaction.asset.target == null) {
+                throw UserException(
+                  LocaleKeys.transactionMessageOrphanCurrency.tr(),
+                );
+              }
+              // * Angka lama tidak boleh berganti arti diam-diam
+              if (params.amount == null || params.amountCurrency == null) {
+                throw UserException(
+                  LocaleKeys.transactionMessageNewAmount.tr(),
+                );
+              }
             }
 
             transaction.asset.target = newAsset;
           }
 
+          if (params.amount != null) {
+            if (_wrongCurrency(
+              params.amountCurrency,
+              transaction.asset.target,
+            )) {
+              throw UserException(LocaleKeys.transactionMessageNewAmount.tr());
+            }
+            final currency = _book.ofTransaction(transaction);
+            transaction.amountMinor = _typedMinor(
+              params.amount!,
+              currency,
+              stored: currency == oldCurrency ? transaction.amountMinor : null,
+            );
+          }
+
           // * Update category jika ada
           if (params.categoryUlid != null) {
-            final category = _categoryBox
-                .query(Category_.ulid.equals(params.categoryUlid!))
-                .build()
-                .findFirst();
+            final category = _findCategory(params.categoryUlid!);
 
             if (category == null) {
-              throw Exception('Kategori tidak ditemukan');
+              throw UserException(
+                LocaleKeys.transactionMessageCategoryNotFound.tr(),
+              );
+            }
+
+            if (_isKindMismatch(category, params.type)) {
+              throw UserException(
+                LocaleKeys.transactionMessageKindMismatch.tr(),
+              );
             }
 
             transaction.category.target = category;
@@ -497,47 +643,12 @@ class TransactionRepositoryImpl implements TransactionRepository {
               : oldDirection;
           transaction.type = newDirection.index;
 
-          // * Handle balance updates
-          final amountChanged =
-              params.amount != null && params.amount != oldAmount;
-          final assetChanged =
-              newAsset != null && newAsset.ulid != oldAsset?.ulid;
-          final directionChanged = newDirection != oldDirection;
-
-          // * Calculate old and new balance adjustments
-          final oldBalanceAdjustment = _getBalanceAdjustment(
-            oldAmount,
-            oldDirection,
-          );
-          final newBalanceAdjustment = _getBalanceAdjustment(
-            transaction.amount,
-            newDirection,
-          );
-
-          if (assetChanged && oldAsset != null) {
-            // * Revert old asset balance (undo old adjustment)
-            oldAsset.balance -= oldBalanceAdjustment;
-            oldAsset.updatedAt = DateTime.now();
-            _assetBox.put(oldAsset);
-
-            // * Apply to new asset
-            newAsset.balance += newBalanceAdjustment;
-            newAsset.updatedAt = DateTime.now();
-            _assetBox.put(newAsset);
-          } else if ((amountChanged || directionChanged) && oldAsset != null) {
-            // * Same asset, different amount or category: adjust by difference
-            final difference = newBalanceAdjustment - oldBalanceAdjustment;
-            oldAsset.balance += difference;
-            oldAsset.updatedAt = DateTime.now();
-            _assetBox.put(oldAsset);
-          }
-
           transaction.updatedAt = DateTime.now();
           _box.put(transaction);
 
-          logInfo('Transaksi berhasil diperbarui, saldo aset diperbarui');
+          logInfo('Transaksi berhasil diperbarui');
           return Success(
-            message: 'Transaksi berhasil diperbarui',
+            message: LocaleKeys.transactionMessageUpdated.tr(),
             data: transaction,
           );
         });
@@ -545,9 +656,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
       (error, stackTrace) {
         logError('Gagal memperbarui transaksi', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? error.toString()
-              : 'Gagal memperbarui transaksi. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.transactionMessageUpdateFailed.tr(),
         );
       },
     );
@@ -560,39 +671,27 @@ class TransactionRepositoryImpl implements TransactionRepository {
         logService('Hapus transaksi', ulid);
 
         return _storage.store.runInTransaction(TxMode.write, () {
-          final transaction = _box
-              .query(Transaction_.ulid.equals(ulid))
-              .build()
-              .findFirst();
+          final transaction = _findTransaction(ulid);
 
           if (transaction == null) {
-            throw Exception('Transaksi tidak ditemukan');
+            throw UserException(LocaleKeys.transactionMessageNotFound.tr());
           }
 
-          // * Revert asset balance (undo the original adjustment)
-          final asset = transaction.asset.target;
-          if (asset != null) {
-            final balanceAdjustment = _getBalanceAdjustment(
-              transaction.amount,
-              transaction.direction,
-            );
-            asset.balance -= balanceAdjustment;
-            asset.updatedAt = DateTime.now();
-            _assetBox.put(asset);
-          }
+          transaction.deletedAt = transaction.updatedAt = DateTime.now();
+          _box.put(transaction);
+          logInfo('Transaksi berhasil dihapus');
 
-          _box.remove(transaction.id);
-          logInfo('Transaksi berhasil dihapus, saldo aset dikembalikan');
-
-          return const ActionSuccess(message: 'Transaksi berhasil dihapus');
+          return ActionSuccess(
+            message: LocaleKeys.transactionMessageDeleted.tr(),
+          );
         });
       },
       (error, stackTrace) {
         logError('Gagal menghapus transaksi', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Transaksi tidak ditemukan'
-              : 'Gagal menghapus transaksi. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.transactionMessageDeleteFailed.tr(),
         );
       },
     );
@@ -610,8 +709,13 @@ class TransactionRepositoryImpl implements TransactionRepository {
         );
 
         // * Query transactions within date range (tanggal efektif, NEW-3)
+        final live = Transaction_.deletedAt.isNull();
+        final inRange = effectiveDateCondition(
+          from: params.startDate,
+          to: params.endDate,
+        );
         final queryBuilder = _box.query(
-          effectiveDateCondition(from: params.startDate, to: params.endDate),
+          inRange == null ? live : live.and(inRange),
         );
 
         final builtQuery = queryBuilder.build();
@@ -636,47 +740,38 @@ class TransactionRepositoryImpl implements TransactionRepository {
           }
         }
 
-        // * Calculate totals
-        double totalIncome = 0;
-        double totalExpense = 0;
-
-        // * Build income summaries
-        final incomeSummaries = <CategorySummary>[];
-        for (final entry in incomeByCategory.entries) {
-          final categoryTransactions = entry.value;
-          final total = categoryTransactions.fold<double>(
-            0,
-            (sum, t) => sum + t.amount,
-          );
-          totalIncome += total;
-
-          incomeSummaries.add(
-            CategorySummary(
-              category: categoryTransactions.first.category.target,
-              totalAmount: total,
-              transactionCount: categoryTransactions.length,
-            ),
-          );
+        // * Dijumlah dalam satuan terkecil per mata uang, baru dikonversi
+        final book = _book;
+        final rates = _rates?.call();
+        MoneyTotal totalOf(Iterable<Transaction> rows) {
+          final bag = MoneyBag();
+          for (final t in rows) {
+            bag.add(book.ofTransaction(t), t.amountMinor!);
+          }
+          return bag.total(book.main, rates);
         }
 
-        // * Build expense summaries
-        final expenseSummaries = <CategorySummary>[];
-        for (final entry in expenseByCategory.entries) {
-          final categoryTransactions = entry.value;
-          final total = categoryTransactions.fold<double>(
-            0,
-            (sum, t) => sum + t.amount,
-          );
-          totalExpense += total;
+        List<CategorySummary> summariesOf(
+          Map<String?, List<Transaction>> byCategory,
+        ) => [
+          for (final rows in byCategory.values)
+            () {
+              final total = totalOf(rows);
+              return CategorySummary(
+                category: rows.first.category.target,
+                total: total,
+                totalAmount: total.amount ?? 0,
+                transactionCount: rows.length,
+              );
+            }(),
+        ];
 
-          expenseSummaries.add(
-            CategorySummary(
-              category: categoryTransactions.first.category.target,
-              totalAmount: total,
-              transactionCount: categoryTransactions.length,
-            ),
-          );
-        }
+        final incomeSummaries = summariesOf(incomeByCategory);
+        final expenseSummaries = summariesOf(expenseByCategory);
+        final income = totalOf(incomeByCategory.values.expand((e) => e));
+        final expense = totalOf(expenseByCategory.values.expand((e) => e));
+        final totalIncome = income.amount ?? 0;
+        final totalExpense = expense.amount ?? 0;
 
         // * Calculate percentages and sort by amount descending
         final incomeWithPercentage = incomeSummaries.map((summary) {
@@ -694,15 +789,15 @@ class TransactionRepositoryImpl implements TransactionRepository {
         }).toList()..sort((a, b) => b.totalAmount.compareTo(a.totalAmount));
 
         final summary = StatisticSummary(
+          income: income,
+          expense: expense,
           totalIncome: totalIncome,
           totalExpense: totalExpense,
           incomeSummaries: incomeWithPercentage,
           expenseSummaries: expenseWithPercentage,
         );
 
-        logInfo(
-          'Ringkasan statistik diambil: pemasukan=${summary.totalIncome}, pengeluaran=${summary.totalExpense}',
-        );
+        logInfo('Ringkasan statistik diambil');
 
         return Success(
           message: 'Ringkasan statistik berhasil diambil',
@@ -712,7 +807,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
       (error, stackTrace) {
         logError('Gagal mengambil ringkasan statistik', error, stackTrace);
         return Failure(
-          message: 'Gagal mengambil ringkasan statistik. Silakan coba lagi.',
+          message: LocaleKeys.transactionMessageStatisticFailed.tr(),
         );
       },
     );

@@ -56,17 +56,17 @@ void main() {
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final cash = Asset(name: 'Cash', type: 0, balance: 1000);
+    final cash = Asset(name: 'Cash', type: 0, openingBalanceMinor: 1000);
     app.storage.box<Asset>().put(cash);
     final food = Category(name: 'Food', type: CategoryType.expense.index);
     app.storage.box<Category>().put(food);
     app.storage.box<Budget>().put(
-      Budget(amountLimit: 100)..category.target = food,
+      Budget(amountLimitMinor: 100)..category.target = food,
     );
     // * template dated outside the current month (counts nothing itself)
     final template =
         Transaction(
-            amount: 40,
+            amountMinor: 40,
             type: CategoryType.expense.index,
             transactionDate: DateTime(2000, 1, 1),
             createdAt: DateTime(2000, 1, 1),
@@ -77,6 +77,7 @@ void main() {
     final group = AutoTransactionGroup(
       name: 'Daily lunch',
       frequency: AutoScheduleFrequency.daily.index,
+      scheduleHour: 0,
       startDate: DateTime(2020),
       nextExecutedAt: today,
     );
@@ -84,7 +85,8 @@ void main() {
     app.storage.box<AutoTransactionItem>().put(
       AutoTransactionItem()
         ..group.target = group
-        ..transaction.target = template,
+        ..transaction.target = template
+        ..copyTemplate(template),
     );
 
     final scheduler = AutoTransactionScheduler(
@@ -146,14 +148,14 @@ void main() {
       return TestApp.boot();
     });
     addTearDown(app!.close);
-    final cash = Asset(name: 'Cash', type: 0, balance: 0);
+    final cash = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
     app.storage.box<Asset>().put(cash);
     final food = Category(name: 'Food', type: CategoryType.expense.index);
     final snacks = Category(name: 'Snacks', type: CategoryType.expense.index);
     app.storage.box<Category>().putMany([food, snacks]);
     app.storage.box<Transaction>().put(
       Transaction(
-          amount: 25,
+          amountMinor: 25,
           type: CategoryType.expense.index,
           transactionDate: DateTime.now(),
         )
@@ -161,7 +163,7 @@ void main() {
         ..category.target = snacks,
     );
     app.storage.box<Budget>().put(
-      Budget(amountLimit: 100)..category.target = food,
+      Budget(amountLimitMinor: 100)..category.target = food,
     );
 
     await tester.pumpWidget(app.build());

@@ -5,6 +5,7 @@
       "nameMinLength": "Name must be at least 2 characters",
       "nameMaxLength": "Name must be at most 50 characters",
       "typeRequired": "Asset type is required",
+      "balanceRequired": "Balance is required",
       "balanceInvalid": "Balance is not valid",
       "balanceNegative": "Balance cannot be negative",
       "ulidRequired": "ULID is required"
@@ -72,6 +73,7 @@
       "nameLabel": "Asset Name",
       "namePlaceholder": "Example: BCA, GoPay, Wallet",
       "balanceLabel": "Initial Balance",
+      "currentBalanceLabel": "Current Balance",
       "currentIconLabel": "Current Icon",
       "originalIconLabel": "Original Icon",
       "changeIcon": "Change Icon",
@@ -81,6 +83,33 @@
       "addAsset": "Add Asset",
       "copyAsset": "Copy Asset",
       "deleteAsset": "Delete Asset"
+    },
+    "statistic": {
+      "totalBalance": "Total Balance",
+      "assetCount": "assets",
+      "byType": "By Type",
+      "noData": "No data yet",
+      "noDataSubtitle": "Add an asset to see statistics"
     }
+  },
+  "assetUpsert": {
+    "inUseByAutoBlocked": "This asset is used by {count} automatic item(s). Change or delete them first."
+  },
+  "assetMessage": {
+    "currencyLocked": "The currency of an asset that has had transactions or auto items cannot be changed",
+    "newBalance": "Enter the balance in the new currency",
+    "created": "Asset created",
+    "createFailed": "Could not create the asset. Please try again.",
+    "loadFailed": "Could not load assets. Please try again.",
+    "notFound": "Asset not found",
+    "updated": "Asset updated",
+    "updateFailed": "Could not update the asset. Please try again.",
+    "deleted": "Asset deleted",
+    "deleteFailed": "Could not delete the asset. Please try again.",
+    "deletedMany": "{count} assets deleted"
+  },
+  "assetBatch": {
+    "batchTitle": "Delete Assets",
+    "batchSearch": "Search assets..."
   }
 }

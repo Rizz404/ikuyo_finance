@@ -23,7 +23,7 @@
       "typeLabel": "Tipe Aset"
     },
     "screen": {
-      "comingSoon": "Coming Soon",
+      "comingSoon": "Segera Hadir",
       "emptySubtitle": "Tekan + untuk menambah aset baru",
       "emptyTitle": "Belum ada aset",
       "errorOccurred": "Terjadi kesalahan",
@@ -40,10 +40,17 @@
       "subtitle": "Ketik untuk mencari berdasarkan nama aset",
       "title": "Cari Aset"
     },
+    "statistic": {
+      "assetCount": "aset",
+      "byType": "Per Jenis",
+      "noData": "Belum ada data",
+      "noDataSubtitle": "Tambahkan aset untuk melihat statistik",
+      "totalBalance": "Total Saldo"
+    },
     "types": {
       "bank": "Bank",
       "cash": "Kas",
-      "crypto": "Crypto",
+      "crypto": "Kripto",
       "eWallet": "E-Wallet",
       "stock": "Saham"
     },
@@ -51,6 +58,7 @@
       "addAsset": "Tambah Aset",
       "addTitle": "Tambah Aset",
       "balanceLabel": "Saldo Awal",
+      "currentBalanceLabel": "Saldo Sekarang",
       "cancel": "Batal",
       "changeIcon": "Ganti Ikon",
       "copyAsset": "Salin Aset",
@@ -76,12 +84,33 @@
     "validator": {
       "balanceInvalid": "Saldo tidak valid",
       "balanceNegative": "Saldo tidak boleh negatif",
+      "balanceRequired": "Saldo wajib diisi",
       "nameMaxLength": "Nama maksimal 50 karakter",
       "nameMinLength": "Nama minimal 2 karakter",
       "nameRequired": "Nama aset wajib diisi",
       "typeRequired": "Tipe aset wajib dipilih",
       "ulidRequired": "ULID wajib diisi"
     }
+  },
+  "assetBatch": {
+    "batchSearch": "Cari aset...",
+    "batchTitle": "Hapus Aset"
+  },
+  "assetMessage": {
+    "createFailed": "Gagal membuat aset. Silakan coba lagi.",
+    "created": "Aset berhasil dibuat",
+    "currencyLocked": "Mata uang aset yang pernah punya transaksi atau item otomatis tidak bisa diganti",
+    "deleteFailed": "Gagal menghapus aset. Silakan coba lagi.",
+    "deleted": "Aset berhasil dihapus",
+    "deletedMany": "{count} aset berhasil dihapus",
+    "loadFailed": "Gagal mengambil aset. Silakan coba lagi.",
+    "newBalance": "Isi saldo dalam mata uang yang baru",
+    "notFound": "Aset tidak ditemukan",
+    "updateFailed": "Gagal memperbarui aset. Silakan coba lagi.",
+    "updated": "Aset berhasil diperbarui"
+  },
+  "assetUpsert": {
+    "inUseByAutoBlocked": "Aset ini dipakai oleh {count} item otomatis. Ubah atau hapus item itu terlebih dahulu."
   },
   "auth": {
     "signIn": {
@@ -90,6 +119,72 @@
     "signUp": {
       "title": "Daftar"
     }
+  },
+  "autoGroupBatch": {
+    "batchSearch": "Cari nama grup...",
+    "batchTitle": "Hapus Transaksi Otomatis"
+  },
+  "autoItemBatch": {
+    "batchSearch": "Cari item...",
+    "batchTitle": "Hapus Auto Item"
+  },
+  "autoLogBatch": {
+    "batchSearch": "Cari log...",
+    "batchTitle": "Hapus Log"
+  },
+  "autoMessage": {
+    "activated": "Grup diaktifkan",
+    "assetNotFound": "Aset tidak ditemukan",
+    "categoryNotFound": "Kategori tidak ditemukan",
+    "chooseMissed": "Pilih dulu jadwal yang terlewat",
+    "deactivated": "Grup dinonaktifkan",
+    "failed": "Tindakan gagal. Silakan coba lagi.",
+    "fixSchedule": "Perbaiki jadwal grup sebelum mengaktifkannya",
+    "groupCreated": "Grup berhasil dibuat",
+    "groupDeleted": "Grup berhasil dihapus",
+    "groupNotFound": "Grup tidak ditemukan",
+    "groupUpdated": "Grup berhasil diperbarui",
+    "groupsDeletedMany": "{count} grup berhasil dihapus",
+    "groupsFailed": "Gagal mengambil daftar grup",
+    "invalidAmount": "Nominal item tidak valid",
+    "itemAdded": "Item berhasil ditambahkan",
+    "itemDeleted": "Item berhasil dihapus",
+    "itemLimit": "Maksimal 20 item aktif per grup",
+    "itemNotFound": "Item tidak ditemukan",
+    "itemUpdated": "Item berhasil diperbarui",
+    "itemsDeletedMany": "{count} item berhasil dihapus",
+    "kindMismatch": "Jenis transaksi harus sama dengan jenis kategori",
+    "logDeleted": "Log berhasil dihapus",
+    "logNotFound": "Log tidak ditemukan",
+    "logSaveFailed": "Gagal menyimpan log",
+    "logsDeletedMany": "{count} log berhasil dihapus",
+    "nameTooLong": "Nama grup maksimal {max} karakter",
+    "newAmount": "Isi nominal dalam mata uang aset tujuan",
+    "orderSaved": "Urutan item berhasil disimpan",
+    "paused": "Grup berhasil di-pause",
+    "pendingFailed": "Gagal mengambil grup yang menunggu eksekusi",
+    "resumed": "Grup berhasil di-resume",
+    "sameTimeLimit": "Maksimal 10 grup dengan jadwal {time} yang sama"
+  },
+  "autoNotification": {
+    "channel": "Transaksi Otomatis",
+    "channelAbout": "Notifikasi keberhasilan eksekusi transaksi otomatis",
+    "errorAbout": "Notifikasi kesalahan eksekusi transaksi otomatis",
+    "errorChannel": "Kesalahan Transaksi Otomatis",
+    "failedBody": "{name}: {count} transaksi gagal dieksekusi",
+    "failedTitle": "Transaksi Otomatis Gagal",
+    "partialBody": "{name}: {success} berhasil, {failure} gagal",
+    "partialTitle": "Transaksi Otomatis Sebagian Berhasil",
+    "skippedBody": "{name}: jadwal dilewati ({count} kali)",
+    "skippedTitle": "Transaksi Otomatis Dilewati",
+    "successBody": "{name}: {count} transaksi berhasil dibuat",
+    "successTitle": "Transaksi Otomatis Berhasil",
+    "warningAbout": "Notifikasi peringatan eksekusi transaksi otomatis",
+    "warningChannel": "Peringatan Transaksi Otomatis"
+  },
+  "autoTile": {
+    "items": "Item",
+    "log": "Riwayat"
   },
   "autoTransaction": {
     "frequency": {
@@ -129,31 +224,31 @@
       "resumeButton": "Lanjutkan",
       "save": "Simpan",
       "scheduleTimeLabel": "Waktu Jadwal",
-      "singleItemModeHint": "Langsung hubungkan transaksi tanpa kelola daftar item",
+      "singleItemModeHint": "Isi satu item di sini, tanpa mengelola daftar item",
       "singleItemModeLabel": "Satu item langsung",
-      "singleItemNameHint": "Kosongkan untuk pakai nama transaksi",
+      "singleItemNameHint": "Kosongkan untuk memakai deskripsi item",
       "startDateLabel": "Tanggal Mulai",
-      "syncWithItemHint": "Isi nama & deskripsi otomatis dari transaksi yang terhubung",
+      "syncWithItemHint": "Isi nama dari deskripsi item",
       "syncWithItemLabel": "Samakan dengan item",
       "upsertError": "Gagal menyimpan grup",
       "upsertSuccess": "Grup berhasil disimpan"
     },
     "itemList": {
-      "emptySubtitle": "Tekan + untuk menambah template transaksi",
+      "emptySubtitle": "Tekan + untuk menambah item",
       "emptyTitle": "Belum ada item",
       "reorderHint": "Tahan dan seret untuk mengurutkan",
       "title": "Item Grup"
     },
     "itemUpsert": {
       "addTitle": "Tambah Item",
-      "createNewTransaction": "Buat transaksi baru",
       "delete": "Hapus",
       "deleteConfirm": "Yakin ingin menghapus item ini?",
       "deleteTitle": "Hapus Item",
       "editTitle": "Edit Item",
+      "incomplete": "Belum lengkap: ketuk untuk mengisi",
       "save": "Simpan",
-      "transactionHint": "Pilih transaksi sebagai template",
-      "transactionLabel": "Template Transaksi",
+      "transactionHint": "Opsional: isi formulir dari sebuah transaksi",
+      "transactionLabel": "Salin dari transaksi",
       "upsertError": "Gagal menyimpan item",
       "upsertSuccess": "Item berhasil disimpan"
     },
@@ -184,22 +279,24 @@
       "nextRun": "Berikutnya: {time}",
       "pausedManually": "Dijeda manual",
       "pausedUntil": "Dijeda hingga {date}",
-      "running": "Berjalan",
+      "paused": "Dijeda",
       "singleItem": "Solo"
     },
     "validator": {
+      "amountTooLarge": "Nominal terlalu besar",
       "dayOfMonthInvalid": "Tanggal harus antara 1 dan 28",
       "dayOfMonthRequired": "Tanggal dalam bulan wajib diisi",
       "dayOfWeekRequired": "Hari dalam minggu wajib dipilih",
+      "descriptionMaxLength": "Deskripsi maksimal 500 karakter",
       "frequencyRequired": "Frekuensi wajib dipilih",
       "intervalDaysInvalid": "Interval minimal 1 hari",
       "intervalDaysRequired": "Interval wajib diisi",
       "monthOfYearRequired": "Bulan wajib dipilih",
+      "nameMaxLength": "Nama grup maksimal 100 karakter",
       "nameRequired": "Nama grup wajib diisi",
       "scheduleHourInvalid": "Jam harus 0–23",
       "scheduleMinuteInvalid": "Menit harus 0–59",
-      "startDateRequired": "Tanggal mulai wajib diisi",
-      "transactionRequired": "Pilih transaksi terlebih dahulu"
+      "startDateRequired": "Tanggal mulai wajib diisi"
     }
   },
   "backup": {
@@ -220,11 +317,11 @@
     "encryption": {
       "cancel": "Batal",
       "decrypt": "Dekripsi",
-      "encryptAndExport": "Enkripsi & Export",
+      "encryptAndExport": "Enkripsi & Ekspor",
       "exportDescription": "Pilih passphrase untuk mengenkripsi backup ini. Passphrase dibutuhkan saat mengimpor file.",
       "exportTitle": "Enkripsi backup",
       "exportTooLarge": "Data Anda terlalu besar untuk backup portabel (maksimum {max} MB). Tidak ada file yang ditulis. Hapus data lama yang tidak diperlukan, lalu coba lagi.",
-      "exportUnencrypted": "Export tanpa enkripsi",
+      "exportUnencrypted": "Ekspor tanpa enkripsi",
       "importDescription": "Masukkan passphrase yang dipakai saat backup ini diekspor.",
       "importTitle": "Backup terenkripsi",
       "legacyWarning": "Ini backup lama tanpa enkripsi. Masih bisa diimpor, tetapi export baru dienkripsi.",
@@ -236,8 +333,8 @@
       "pickerHint": "Pilih file backup (.ikuyo atau .json)",
       "tooLarge": "File backup ini melebihi batas maksimum {max} MB. Tidak ada data yang diimpor. Pilih file backup lain.",
       "truncated": "File backup tidak lengkap atau rusak. Tidak ada data yang diimpor.",
-      "unencryptedConfirm": "Export tanpa enkripsi",
-      "unencryptedTitle": "Export tanpa enkripsi?",
+      "unencryptedConfirm": "Ekspor tanpa enkripsi",
+      "unencryptedTitle": "Ekspor tanpa enkripsi?",
       "unencryptedWarning": "File akan berisi seluruh data keuangan Anda dalam bentuk terbaca. Siapa pun yang mendapat file ini bisa membacanya.",
       "unrecoverableWarning": "Jika passphrase ini lupa, backup tidak bisa dipulihkan. Passphrase tidak disimpan di mana pun.",
       "unsupported": "Backup ini memakai versi format yang tidak didukung. Tidak ada data yang diimpor.",
@@ -253,30 +350,30 @@
       "autoTime": "Waktu Backup",
       "autoTitle": "Backup Otomatis",
       "backupSavedTo": "Backup disimpan ke: {path}",
-      "budgets": "Budget",
+      "budgets": "Anggaran",
       "categories": "Kategori",
-      "comingSoon": "Coming Soon",
+      "comingSoon": "Segera Hadir",
       "currencyLegacyWarning": "Backup lama ini tidak mencatat mata uangnya. Pilih mata uang saat nominal disimpan; nominal tidak dikonversi.",
       "currencyMissing": "Backup ini tidak mencatat mata uang nominalnya. Tidak ada data yang diimpor. Pilih mata uang backup lalu coba lagi.",
       "currencyPickLabel": "Mata uang backup",
       "currencyUnsupported": "Backup ini memakai format mata uang yang tidak didukung aplikasi ({code}). Tidak ada data yang diimpor.",
       "currentData": "Data Saat Ini",
-      "error": "Error",
+      "error": "Gagal",
       "errorOccurred": "Terjadi kesalahan",
-      "exportButton": "Export Sekarang",
+      "exportButton": "Ekspor Sekarang",
       "exportDescription": "Simpan semua data ke file backup terenkripsi di perangkat.",
-      "exportTitle": "Export Data",
+      "exportTitle": "Ekspor Data",
       "featureInDevelopment": "Fitur ini sedang dalam pengembangan",
       "importButton": "Pilih File Backup",
       "importCancel": "Batal",
-      "importConfirmButton": "Import & Ganti Data",
-      "importConfirmTitle": "Konfirmasi Import",
+      "importConfirmButton": "Impor & Ganti Data",
+      "importConfirmTitle": "Konfirmasi Impor",
       "importDataLabel": "Data yang akan diimport:",
       "importDescription": "Pulihkan data dari file backup (.ikuyo atau .json lama). Data yang ada saat ini akan diganti.",
       "importSuccess": "Data berhasil diimpor",
-      "importTitle": "Import Data",
+      "importTitle": "Impor Data",
       "importWarning": "Semua data yang ada saat ini akan dihapus dan diganti dengan data backup!",
-      "infoDescription": "Export dienkripsi dengan passphrase kecuali Anda memilih tanpa enkripsi. Backup otomatis terjadwal selalu dienkripsi dengan passphrase backup Anda.",
+      "infoDescription": "Ekspor dienkripsi dengan passphrase kecuali Anda memilih tanpa enkripsi. Backup otomatis terjadwal selalu dienkripsi dengan passphrase backup Anda.",
       "readBackupFailed": "Gagal membaca file backup: {error}",
       "saveDialogTitle": "Simpan File Backup",
       "saveFileFailed": "Gagal menyimpan file: {error}",
@@ -287,9 +384,38 @@
       "transactions": "Transaksi"
     }
   },
+  "backupDirectory": {
+    "deniedBody": "Direktori ini tidak dapat ditulis. Pilih direktori lain.",
+    "deniedTitle": "Tidak bisa diakses",
+    "permissionBody": "Izin akses semua file diperlukan untuk menyimpan ke direktori yang dipilih.",
+    "permissionTitle": "Izin diperlukan",
+    "pick": "Pilih direktori...",
+    "pickTitle": "Pilih direktori ekspor",
+    "saveTo": "Simpan ke direktori"
+  },
+  "backupMessage": {
+    "exportFailed": "Gagal mengekspor data: {error}",
+    "exported": "Data berhasil diekspor",
+    "importFailed": "Gagal mengimpor data: {error}",
+    "imported": "Data berhasil diimpor",
+    "summaryFailed": "Gagal mengambil ringkasan data"
+  },
+  "backupNotification": {
+    "busyReason": "Backup otomatis ditunda.",
+    "failureBody": "Gagal mencadangkan data: {error}",
+    "failureTitle": "Auto Backup Gagal",
+    "keyMissingReason": "Atur passphrase backup di aplikasi untuk melanjutkan backup otomatis terenkripsi. Tidak ada file yang ditulis.",
+    "keyUnreadableReason": "Kunci backup tidak dapat dibaca. Buka aplikasi dan atur ulang passphrase backup. Tidak ada file yang ditulis.",
+    "notMigratedReason": "Buka aplikasi untuk menyelesaikan pembaruan data. Backup otomatis dijeda sampai selesai.",
+    "otherReason": "Backup otomatis gagal. Backup lama tetap disimpan.",
+    "successBody": "Data berhasil dicadangkan ke: {path}",
+    "successTitle": "Auto Backup Berhasil",
+    "tooLargeReason": "Data melebihi batas ukuran backup. Tidak ada file yang ditulis."
+  },
   "budget": {
     "card": {
       "overspent": "Melebihi anggaran {amount}",
+      "overspentAtLeast": "Melebihi anggaran sedikitnya {amount}",
       "remaining": "Sisa {amount}",
       "spentOf": "{spent} dari {limit}"
     },
@@ -381,6 +507,22 @@
       "ulidRequired": "ULID wajib diisi"
     }
   },
+  "budgetMessage": {
+    "categoryNotFound": "Kategori tidak ditemukan",
+    "createFailed": "Gagal membuat anggaran. Silakan coba lagi.",
+    "created": "Anggaran berhasil dibuat",
+    "customDates": "Periode kustom membutuhkan tanggal mulai dan akhir",
+    "deleteFailed": "Gagal menghapus anggaran. Silakan coba lagi.",
+    "deleted": "Anggaran berhasil dihapus",
+    "endBeforeStart": "Tanggal akhir harus sama atau setelah tanggal mulai",
+    "limitPositive": "Batas anggaran harus lebih dari 0",
+    "loadFailed": "Gagal mengambil anggaran. Silakan coba lagi.",
+    "newLimit": "Batas anggaran harus diisi dalam mata uang baru",
+    "notFound": "Anggaran tidak ditemukan",
+    "spentFailed": "Gagal menghitung realisasi anggaran.",
+    "updateFailed": "Gagal memperbarui anggaran. Silakan coba lagi.",
+    "updated": "Anggaran berhasil diperbarui"
+  },
   "category": {
     "filter": {
       "apply": "Terapkan Filter",
@@ -431,7 +573,7 @@
       "iconHint": "Pilih gambar ikon (opsional)",
       "iconLabel": "Ikon Kategori",
       "inUseDeleteBlocked": "Kategori ini dipakai oleh {transactions} transaksi dan {budgets} anggaran. Pindahkan atau hapus terlebih dahulu.",
-      "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi tidak dapat diubah.",
+      "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi atau anggaran tidak dapat diubah.",
       "mainCategoryDesc": "Jadikan kategori utama tanpa induk",
       "nameLabel": "Nama Kategori",
       "namePlaceholder": "Contoh: Makan & Minum",
@@ -455,6 +597,170 @@
       "ulidRequired": "ULID wajib diisi"
     }
   },
+  "categoryBatch": {
+    "batchSearch": "Cari kategori...",
+    "batchTitle": "Hapus Kategori"
+  },
+  "categoryMessage": {
+    "childCheckFailed": "Gagal mengecek anak kategori.",
+    "createFailed": "Gagal membuat kategori. Silakan coba lagi.",
+    "created": "Kategori berhasil dibuat",
+    "deleteFailed": "Gagal menghapus kategori. Silakan coba lagi.",
+    "deleted": "Kategori berhasil dihapus",
+    "deletedMany": "{count} kategori berhasil dihapus",
+    "hasChildrenCannotDelete": "Tidak dapat menghapus kategori yang memiliki sub-kategori",
+    "hasChildrenCannotNest": "Kategori yang memiliki sub-kategori tidak bisa menjadi sub-kategori",
+    "loadFailed": "Gagal mengambil kategori. Silakan coba lagi.",
+    "nestedSub": "Tidak dapat menambahkan sub-kategori ke sub-kategori lain",
+    "notFound": "Kategori tidak ditemukan",
+    "parentNotFound": "Kategori induk tidak ditemukan",
+    "parentsFailed": "Gagal mengambil kategori induk. Silakan coba lagi.",
+    "selfParent": "Kategori tidak bisa menjadi induk dari dirinya sendiri",
+    "typeMismatch": "Tipe kategori harus sama dengan induk/sub-kategori",
+    "updateFailed": "Gagal memperbarui kategori. Silakan coba lagi.",
+    "updated": "Kategori berhasil diperbarui"
+  },
+  "categoryUpsert": {
+    "inUseByAutoBlocked": "Kategori ini dipakai oleh {count} item otomatis. Ubah atau hapus item itu terlebih dahulu.",
+    "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi, anggaran, atau item otomatis tidak dapat diubah."
+  },
+  "currency": {
+    "assetLocked": "Mata uang tidak bisa diganti setelah aset pernah punya transaksi atau item otomatis.",
+    "budgetUnknown": "Kurs belum ada, jadi progres tidak bisa dihitung.",
+    "changeFailed": "Mata uang utama gagal diganti",
+    "emptyAssetsAsk": "Ganti juga {count} aset kosong, tanpa riwayat dan bersaldo nol, ke {code}?",
+    "emptyAssetsChange": "Ganti",
+    "emptyAssetsKeep": "Biarkan",
+    "estimate": "Perkiraan, kurs {date}",
+    "label": "Mata uang",
+    "listNotFiltered": "Kurs belum ada: daftar dikelompokkan per mata uang, dan rentang nominal hanya berlaku untuk {code}.",
+    "mainChanged": "Mata uang utama diganti. Nominal tidak berubah.",
+    "mixed": "Campuran",
+    "newAmountNeeded": "Isi nominal dalam {to}. Angka {from} tidak dikonversi.",
+    "orphanOnly": "Hanya aset bermata uang {code} yang ditampilkan, karena nominalnya dalam {code}.",
+    "ratesMissing": "Kurs belum ada, jadi tiap mata uang ditampilkan sendiri."
+  },
+  "currencyShort": {
+    "billion": "{value}M",
+    "million": "{value}jt",
+    "thousand": "{value}rb"
+  },
+  "dataCheck": {
+    "empty": "Tidak ada data yang perlu diperbaiki",
+    "entity": {
+      "asset": "Aset",
+      "autoGroup": "Grup otomatis",
+      "autoItem": "Item otomatis",
+      "autoLog": "Log otomatis",
+      "budget": "Anggaran",
+      "category": "Kategori",
+      "transaction": "Transaksi"
+    },
+    "fixExpenseTitle": "Saldonya mau bagaimana?",
+    "fixIncomeTitle": "Ini memang pemasukan?",
+    "fixIsExpense": "Sebenarnya pengeluaran",
+    "fixIsIncome": "Memang pemasukan",
+    "fixKeepBalance": "{asset} tetap {balance}",
+    "fixLater": "Nanti",
+    "fixReduceBalance": "{asset} menjadi {balance}",
+    "intro": "Data berikut akan ditolak saat sinkronisasi nanti. Tidak ada yang diubah atau dihapus otomatis.",
+    "issue": {
+      "amountNotConvertible": "Nominal tidak bisa dibaca",
+      "amountNotPositive": "Nominal nol atau negatif",
+      "amountOverLimit": "Nominal melebihi batas",
+      "budgetOnIncomeCategory": "Anggaran pada kategori pemasukan",
+      "categoryTooDeep": "Sub-kategori di bawah sub-kategori",
+      "colorInvalid": "Warna tidak valid",
+      "customWithoutDates": "Periode khusus tanpa tanggal",
+      "descriptionTooLong": "Deskripsi lebih dari 500 karakter",
+      "endBeforeStart": "Tanggal akhir sebelum tanggal mulai",
+      "idCollision": "ID sama dengan data lain",
+      "idInvalid": "ID tidak sah",
+      "intervalTooLong": "Interval lebih dari 365 hari",
+      "kindDiffersFromParent": "Jenisnya berbeda dari induk",
+      "kindMismatch": "Jenisnya berbeda dari kategori",
+      "missingAsset": "Tanpa aset",
+      "missingCategory": "Kategorinya sudah tidak ada",
+      "missingParent": "Kategori induknya sudah tidak ada",
+      "nameEmpty": "Nama kosong",
+      "nameTooLong": "Nama lebih dari 100 karakter",
+      "scheduleInvalid": "Jadwal di luar rentang, grup dinonaktifkan",
+      "templateMissing": "Isinya belum lengkap",
+      "uncategorizedIncome": "Pemasukan tanpa kategori, periksa apakah sebenarnya pengeluaran"
+    },
+    "orphanAsset": "Pindahkan ke aset",
+    "orphanDelete": "Hapus",
+    "orphanDeleteConfirm": "Hapus {count} transaksi?",
+    "orphanEmpty": "Semua transaksi sudah punya aset",
+    "orphanMove": "Pindahkan",
+    "orphanNote": "Transaksi ini dihitung di statistik dan anggaran tetapi tidak di saldo mana pun, dan tidak akan disinkronkan sebelum punya aset. Memindahkannya tidak mengubah saldo aset.",
+    "orphanSelectAll": "Pilih semua",
+    "orphanTitle": "Tanpa aset",
+    "title": "Periksa Data",
+    "unnamed": "Tanpa nama"
+  },
+  "dataCheckIssue": {},
+  "dataMigration": {
+    "amounts": "Contoh nominal",
+    "balances": "Contoh saldo",
+    "cancel": "Batal",
+    "copiesEmpty": "Tidak ada salinan",
+    "copiesTitle": "Salinan data",
+    "copiesTotal": "Total ukuran: {size}",
+    "copyBeforeRestore": "Sebelum pemulihan",
+    "copyBeforeUpdate": "Sebelum pembaruan",
+    "currencyHint": "Pilih mata uang",
+    "currencyIntro": "Nominal tidak dikonversi. Pastikan contoh di bawah benar dalam mata uang yang Anda pilih.",
+    "currencyTitle": "Data Anda memakai mata uang apa?",
+    "currencyWarning": "Ada nominal berdesimal, jadi mata uang tidak bisa ditebak. Pilih sendiri.",
+    "delete": "Hapus",
+    "deleteCopy": "Hapus salinan ini? Tidak bisa dikembalikan.",
+    "failedTitle": "Data belum diperbarui",
+    "failureAmountNotConvertible": "Ada nominal yang tidak bisa dibaca.",
+    "failureBusy": "Proses lain sedang memperbarui data. Tunggu sebentar lalu coba lagi.",
+    "failureCurrencyNotChosen": "Mata uang belum dipilih.",
+    "failureIdCollision": "Ada data dengan ID yang sama.",
+    "failureRoundingDeclined": "Pembulatan belum disetujui.",
+    "failureUnknown": "Terjadi galat. Pastikan penyimpanan perangkat masih cukup.",
+    "failureVerificationFailed": "Hasilnya tidak cocok dengan data asli, jadi semuanya dibatalkan.",
+    "launchFailed": "Data sudah diperbarui, tetapi aplikasi gagal dibuka. Tutup lalu buka lagi.",
+    "missedCount": "{count} jadwal, {from} sampai {to}",
+    "missedDone": "Tidak ada yang menunggu",
+    "missedFailed": "Gagal disimpan. Coba lagi.",
+    "missedIncomplete": "Belum ada item yang bisa dicatat di grup ini. Lengkapi dan aktifkan itemnya dulu, atau lewati.",
+    "missedIntro": "Jadwal ini terlewat lebih dari 7 hari. Catat atau lewati; grupnya menunggu sampai Anda memilih.",
+    "missedOpenItems": "Lengkapi item",
+    "missedRecord": "Catat",
+    "missedSkip": "Lewati",
+    "missedTitle": "Jadwal terlewat",
+    "open": "Buka aplikasi",
+    "openingShift": "{asset}: saldo awal menampung {amount}",
+    "reopenFailed": "Aplikasi gagal dibuka. Coba lagi, atau tutup lalu buka lagi.",
+    "proceed": "Lanjut",
+    "reportCopy": "Salinan data lama disimpan (Periksa Data). Kalau mata uangnya salah, pulihkan lalu pilih lagi.",
+    "reportIssues": "Data yang perlu diperbaiki",
+    "reportOpening": "Saldo awal tiap aset",
+    "reportRounding": "Nominal yang dibulatkan",
+    "reportTitle": "Data sudah diperbarui",
+    "restore": "Pulihkan",
+    "restoreBusy": "Data sedang dipakai, jadi tidak ada yang dipulihkan. Coba lagi sebentar.",
+    "restoreTitle": "Pulihkan salinan ini?",
+    "restoreUnreadable": "Salinan ini tidak bisa dibaca, jadi tidak ada yang dipulihkan.",
+    "restoreWarning": "Perubahan sesudah salinan ini dibuat akan hilang dari aplikasi. Data sekarang disimpan dulu sebagai salinan, jadi pemulihan bisa dibatalkan.",
+    "restoring": "Memulihkan. Jangan tutup aplikasi.",
+    "retry": "Coba lagi",
+    "roundingApprove": "Bulatkan",
+    "roundingIntro": "Nominal berikut punya desimal lebih banyak daripada mata uangnya. Saldo aset tetap; selisihnya pindah ke saldo awal.",
+    "roundingRow": "Tersimpan {stored}, tampil {shown}, menjadi {next}",
+    "roundingTitle": "Nominal akan dibulatkan",
+    "share": "Bagikan",
+    "shareCopy": "Bagikan salinan",
+    "shareFailed": "File gagal dibagikan",
+    "unchanged": "Data Anda tidak berubah. Aplikasi belum bisa membukanya sampai pembaruan berhasil.",
+    "unencryptedTitle": "File tidak terenkripsi",
+    "unencryptedWarning": "Siapa pun yang memegang file ini bisa membaca seluruh data keuangan Anda.",
+    "working": "Memperbarui data. Jangan tutup aplikasi."
+  },
   "export": {
     "excel": {
       "assetType": {
@@ -477,6 +783,7 @@
         "categoryType": "Tipe Kategori",
         "color": "Warna",
         "createdAt": "Dibuat Pada",
+        "currency": "Mata Uang",
         "date": "Tanggal",
         "description": "Deskripsi",
         "icon": "Ikon",
@@ -522,13 +829,20 @@
       "title": "Ekspor ke Excel"
     }
   },
+  "exportMessage": {
+    "assetsFailed": "Gagal memuat aset: {error}",
+    "categoriesFailed": "Gagal memuat kategori: {error}",
+    "done": "Ekspor berhasil",
+    "encodeFailed": "Gagal mengenkode file Excel",
+    "failed": "Gagal mengekspor: {error}"
+  },
   "other": {
     "screen": {
       "autoTransaction": "Transaksi Otomatis",
       "backup": "Cadangan",
       "brandSubtitle": "Lacak, kelola, dan kembangkan keuangan Anda dengan mudah.",
       "brandTagline": "Keuangan Pribadi yang Cerdas",
-      "comingSoon": "Coming Soon",
+      "comingSoon": "Segera Hadir",
       "export": "Ekspor ke Excel",
       "featureInDevelopment": "Fitur ini sedang dalam pengembangan",
       "help": "Bantuan",
@@ -541,10 +855,9 @@
     "setting": {
       "appearance": "TAMPILAN",
       "currency": "MATA UANG",
-      "currencyChangeSuccess": "Mata uang berhasil diubah",
-      "currencyLabel": "Mata Uang",
-      "currencySubtitle": "Semua nilai akan dikonversi",
-      "currencyTitle": "Mata Uang",
+      "currencyLabel": "Mata uang utama",
+      "currencySubtitle": "Dipakai untuk total. Aset tetap dengan mata uangnya.",
+      "currencyTitle": "Mata uang utama",
       "language": "Bahasa",
       "languageSubtitle": "Pilih bahasa aplikasi",
       "languageTitle": "Bahasa",
@@ -645,6 +958,12 @@
       "screenOff": "Saat Layar Dimatikan"
     }
   },
+  "sharedMessage": {
+    "cancel": "Batal",
+    "deleteFailed": "Gagal menghapus",
+    "deleted": "Berhasil dihapus",
+    "done": "Selesai"
+  },
   "sharedWidgets": {
     "batchDelete": {
       "cancel": "Batal",
@@ -658,27 +977,7 @@
       "selectAll": "Pilih semua"
     },
     "colorPicker": {
-      "customColorLabel": "Warna Custom (Hex)"
-    },
-    "currencyMigration": {
-      "assets": "Aset",
-      "budgets": "Budget",
-      "cancel": "Batal",
-      "close": "Tutup",
-      "confirmTitle": "Konfirmasi Perubahan",
-      "duration": "Selesai dalam {ms}ms",
-      "errorDesc": "Terjadi kesalahan saat migrasi: {error}",
-      "failed": "Migrasi Gagal",
-      "irreversibleWarning": "Proses ini tidak dapat dibatalkan. Pastikan Anda yakin.",
-      "proceed": "Lanjutkan",
-      "records": "{count} records",
-      "starting": "Memulai migrasi...",
-      "success": "Migrasi Berhasil",
-      "successDesc": "Semua data keuangan berhasil dikonversi dari {from} ke {to}.",
-      "title": "Migrasi Mata Uang",
-      "total": "Total",
-      "transactions": "Transaksi",
-      "warningDesc": "Semua nilai aset, transaksi, dan budget akan dikonversi ke mata uang baru."
+      "customColorLabel": "Warna Kustom (Hex)"
     },
     "detailActions": {
       "delete": "Hapus",
@@ -745,14 +1044,14 @@
   "statistic": {
     "category": {
       "expense": "Pengeluaran per Kategori",
-      "income": "Pendapatan per Kategori"
+      "income": "Pemasukan per Kategori"
     },
     "chart": {
-      "bar": "Bar",
-      "line": "Line",
-      "pie": "Pie",
+      "bar": "Batang",
+      "line": "Garis",
+      "pie": "Lingkaran",
       "totalExpense": "Total Pengeluaran",
-      "totalIncome": "Total Pendapatan"
+      "totalIncome": "Total Pemasukan"
     },
     "common": {
       "categoryCount": "kategori",
@@ -761,7 +1060,7 @@
     "empty": {
       "description": "Transaksi akan muncul di sini",
       "expense": "Belum ada pengeluaran",
-      "income": "Belum ada pendapatan"
+      "income": "Belum ada pemasukan"
     },
     "period": {
       "apply": "Terapkan",
@@ -776,10 +1075,15 @@
     "screen": {
       "errorOccurred": "Terjadi kesalahan",
       "tabExpense": "Pengeluaran",
-      "tabIncome": "Pendapatan",
+      "tabIncome": "Pemasukan",
       "title": "Statistik",
       "tryAgain": "Coba Lagi"
     }
+  },
+  "statisticEmpty": {
+    "hint": "Transaksi akan muncul di sini",
+    "noExpense": "Belum ada pengeluaran",
+    "noIncome": "Belum ada pemasukan"
   },
   "transaction": {
     "bulkCopy": {
@@ -794,7 +1098,7 @@
       "checkInvalidData": "Periksa kembali data yang belum valid",
       "clearAll": "Hapus Semua",
       "copyFromHint": "Pilih satu atau banyak transaksi",
-      "copyFromLabel": "Copy dari Transaksi",
+      "copyFromLabel": "Salin dari Transaksi",
       "dateLabel": "Tanggal",
       "descriptionLabel": "Deskripsi",
       "descriptionPlaceholder": "Tambahkan catatan (opsional)",
@@ -802,26 +1106,26 @@
       "noCategory": "Tanpa kategori",
       "noDescription": "Tanpa deskripsi",
       "noTransactions": "Tidak ada transaksi ditemukan",
-      "original": "Original: {name}",
+      "original": "Asli: {name}",
       "partialSuccess": "{success} berhasil, {failure} gagal",
       "remove": "Hapus",
       "saveCount": "Simpan {count} Transaksi",
       "searchHint": "Cari transaksi...",
-      "selectToCopy": "Pilih transaksi untuk di-copy",
+      "selectToCopy": "Pilih transaksi untuk disalin",
       "subCategoryOf": "Sub dari: {name}",
       "successCount": "{count} transaksi berhasil dibuat",
-      "title": "Copy Banyak Transaksi",
+      "title": "Salin Banyak Transaksi",
       "transactionType": "Tipe Transaksi",
       "transactionsSelected": "{count} transaksi dipilih",
       "typeExpense": "Pengeluaran",
       "typeIncome": "Pemasukan"
     },
     "common": {
-      "count": "transaksi",
+      "count": "{} transaksi",
       "expense": "Pengeluaran",
       "income": "Pemasukan",
       "noCategory": "Tanpa Kategori",
-      "unknownAsset": "Asset Tidak Diketahui"
+      "unknownAsset": "Tanpa aset"
     },
     "date": {
       "today": "Hari Ini",
@@ -836,7 +1140,7 @@
       "allCategories": "Semua kategori",
       "amountRange": "Rentang Jumlah",
       "apply": "Terapkan Filter",
-      "asset": "Asset",
+      "asset": "Aset",
       "category": "Kategori",
       "dateRange": "Rentang Tanggal",
       "from": "Dari",
@@ -880,16 +1184,16 @@
       "topExpense": "Top Pengeluaran"
     },
     "upsert": {
-      "addAsset": "Tambah Asset",
+      "addAsset": "Tambah Aset",
       "addCategory": "Tambah Kategori",
       "addTitle": "Tambah Transaksi",
       "addTransaction": "Tambah Transaksi",
       "amountLabel": "Jumlah",
       "amountMustBePositive": "Jumlah harus lebih dari 0",
       "amountRequired": "Jumlah harus diisi",
-      "assetHint": "Pilih asset",
-      "assetLabel": "Asset",
-      "assetRequired": "Asset harus dipilih",
+      "assetHint": "Pilih aset",
+      "assetLabel": "Aset",
+      "assetRequired": "Aset harus dipilih",
       "cancel": "Batal",
       "categoryHint": "Pilih kategori",
       "categoryLabel": "Kategori",
@@ -914,9 +1218,45 @@
     "validator": {
       "amountPositive": "Jumlah harus lebih dari 0",
       "amountRequired": "Jumlah wajib diisi",
-      "assetRequired": "Asset wajib dipilih",
+      "assetRequired": "Aset wajib dipilih",
       "descriptionMaxLength": "Deskripsi maksimal 500 karakter",
       "ulidRequired": "ULID wajib diisi"
     }
+  },
+  "transactionBatch": {
+    "batchSearch": "Cari transaksi...",
+    "batchTitle": "Hapus Transaksi"
+  },
+  "transactionBulk": {
+    "andMore": "...dan {count} lainnya",
+    "needsFix": "Data yang perlu diperbaiki:"
+  },
+  "transactionMessage": {
+    "assetNotFound": "Aset tidak ditemukan",
+    "categoryNotFound": "Kategori tidak ditemukan",
+    "createFailed": "Gagal membuat transaksi. Silakan coba lagi.",
+    "created": "Transaksi berhasil dibuat",
+    "createdMany": "{count} transaksi berhasil dibuat",
+    "createdPartly": "{success} berhasil, {failure} gagal",
+    "deleteFailed": "Gagal menghapus transaksi. Silakan coba lagi.",
+    "deleted": "Transaksi berhasil dihapus",
+    "deletedMany": "{count} transaksi berhasil dihapus",
+    "invalidAmount": "Nominal transaksi tidak valid",
+    "kindMismatch": "Jenis transaksi harus sama dengan jenis kategori",
+    "loadFailed": "Gagal mengambil transaksi. Silakan coba lagi.",
+    "newAmount": "Isi nominal dalam mata uang aset tujuan",
+    "notFound": "Transaksi tidak ditemukan",
+    "orphanCurrency": "Transaksi tanpa aset hanya bisa dipindahkan ke aset bermata uang sama",
+    "statisticFailed": "Gagal mengambil ringkasan statistik. Silakan coba lagi.",
+    "updateFailed": "Gagal memperbarui transaksi. Silakan coba lagi.",
+    "updated": "Transaksi berhasil diperbarui"
+  },
+  "transactionSort": {
+    "active": "Filter & urutan aktif",
+    "amount": "Jumlah",
+    "created": "Dibuat",
+    "createdAt": "Tanggal Dibuat",
+    "date": "Tanggal",
+    "transactionDate": "Tanggal Transaksi"
   }
 }

@@ -39,6 +39,9 @@ final class CategoryState extends Equatable {
   // * Check if editing category has children
   final bool? editingCategoryHasChildren;
 
+  // * Tab jenis yang terakhir dimuat; sheet filter tidak mengubahnya
+  final CategoryType? currentTabType;
+
   const CategoryState({
     this.status = CategoryStatus.initial,
     this.categories = const [],
@@ -59,6 +62,7 @@ final class CategoryState extends Equatable {
     this.validParentCategories = const [],
     this.isLoadingParentCategories = false,
     this.editingCategoryHasChildren,
+    this.currentTabType,
   });
 
   // * Factory constructors for cleaner state creation
@@ -69,12 +73,15 @@ final class CategoryState extends Equatable {
   bool get isLoadingMore => status == CategoryStatus.loadingMore;
   bool get isWriting => writeStatus == CategoryWriteStatus.loading;
 
-  // * Check if any filter is active
+  // * Ada filter atau urutan yang berbeda dari bawaan; jenis milik tab
+  // * bukan filter
   bool get hasActiveFilters =>
-      currentTypeFilter != null ||
+      currentTypeFilter != currentTabType ||
       currentSearchQuery != null ||
       currentParentUlidFilter != null ||
-      currentIsRootOnlyFilter != null;
+      currentIsRootOnlyFilter != null ||
+      currentSortBy != CategorySortBy.createdAt ||
+      currentSortOrder != CategorySortOrder.descending;
 
   // * Get current params for refetching (useful for pagination)
   GetCategoriesParams get currentParams => GetCategoriesParams(
@@ -107,6 +114,7 @@ final class CategoryState extends Equatable {
     List<Category>? validParentCategories,
     bool? isLoadingParentCategories,
     bool? Function()? editingCategoryHasChildren,
+    CategoryType? Function()? currentTabType,
   }) {
     return CategoryState(
       status: status ?? this.status,
@@ -146,6 +154,9 @@ final class CategoryState extends Equatable {
       editingCategoryHasChildren: editingCategoryHasChildren != null
           ? editingCategoryHasChildren()
           : this.editingCategoryHasChildren,
+      currentTabType: currentTabType != null
+          ? currentTabType()
+          : this.currentTabType,
     );
   }
 
@@ -170,5 +181,6 @@ final class CategoryState extends Equatable {
     validParentCategories,
     isLoadingParentCategories,
     editingCategoryHasChildren,
+    currentTabType,
   ];
 }

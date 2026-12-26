@@ -5,6 +5,7 @@
       "nameMinLength": "Nama minimal 2 karakter",
       "nameMaxLength": "Nama maksimal 50 karakter",
       "typeRequired": "Tipe aset wajib dipilih",
+      "balanceRequired": "Saldo wajib diisi",
       "balanceInvalid": "Saldo tidak valid",
       "balanceNegative": "Saldo tidak boleh negatif",
       "ulidRequired": "ULID wajib diisi"
@@ -17,7 +18,7 @@
       "emptyTitle": "Belum ada aset",
       "emptySubtitle": "Tekan + untuk menambah aset baru",
       "statisticTitle": "Statistik",
-      "comingSoon": "Coming Soon",
+      "comingSoon": "Segera Hadir",
       "featureInDevelopment": "Fitur ini sedang dalam pengembangan"
     },
     "search": {
@@ -32,7 +33,7 @@
       "bank": "Bank",
       "eWallet": "E-Wallet",
       "stock": "Saham",
-      "crypto": "Crypto"
+      "crypto": "Kripto"
     },
     "filter": {
       "title": "Filter Aset",
@@ -72,6 +73,7 @@
       "nameLabel": "Nama Aset",
       "namePlaceholder": "Contoh: BCA, GoPay, Dompet",
       "balanceLabel": "Saldo Awal",
+      "currentBalanceLabel": "Saldo Sekarang",
       "currentIconLabel": "Ikon Saat Ini",
       "originalIconLabel": "Ikon Asli",
       "changeIcon": "Ganti Ikon",
@@ -81,6 +83,33 @@
       "addAsset": "Tambah Aset",
       "copyAsset": "Salin Aset",
       "deleteAsset": "Hapus Aset"
+    },
+    "statistic": {
+      "totalBalance": "Total Saldo",
+      "assetCount": "aset",
+      "byType": "Per Jenis",
+      "noData": "Belum ada data",
+      "noDataSubtitle": "Tambahkan aset untuk melihat statistik"
     }
+  },
+  "assetUpsert": {
+    "inUseByAutoBlocked": "Aset ini dipakai oleh {count} item otomatis. Ubah atau hapus item itu terlebih dahulu."
+  },
+  "assetMessage": {
+    "currencyLocked": "Mata uang aset yang pernah punya transaksi atau item otomatis tidak bisa diganti",
+    "newBalance": "Isi saldo dalam mata uang yang baru",
+    "created": "Aset berhasil dibuat",
+    "createFailed": "Gagal membuat aset. Silakan coba lagi.",
+    "loadFailed": "Gagal mengambil aset. Silakan coba lagi.",
+    "notFound": "Aset tidak ditemukan",
+    "updated": "Aset berhasil diperbarui",
+    "updateFailed": "Gagal memperbarui aset. Silakan coba lagi.",
+    "deleted": "Aset berhasil dihapus",
+    "deleteFailed": "Gagal menghapus aset. Silakan coba lagi.",
+    "deletedMany": "{count} aset berhasil dihapus"
+  },
+  "assetBatch": {
+    "batchTitle": "Hapus Aset",
+    "batchSearch": "Cari aset..."
   }
 }

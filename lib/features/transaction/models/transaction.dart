@@ -1,5 +1,5 @@
 import 'package:objectbox/objectbox.dart';
-import 'package:ulid/ulid.dart';
+import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 
@@ -20,7 +20,7 @@ class Transaction {
   double amount;
 
   // * Arah transaksi eksplisit (index CategoryType), null = data lama
-  // * yang belum di-backfill; lihat TransactionTypeBackfill
+  // * yang belum dimigrasi
   int? type;
 
   @Property(type: PropertyType.date)
@@ -29,23 +29,49 @@ class Transaction {
   String? description;
   String? imagePath;
 
+  // * Kolom tahap 4; kosong sampai migrasi data. `amount` lama dibekukan
+  int? amountMinor;
+
+  /// Tanggal kalender saat dicatat, `YYYY-MM-DD`
+  String? occurredOn;
+
+  /// Koreksi saldo: memengaruhi saldo, tidak masuk statistik
+  bool? isAdjustment;
+
+  /// ID item otomatis asal, bersama [scheduledFor] (`YYYY-MM-DDTHH:MM`)
+  String? recurringItemUlid;
+  String? scheduledFor;
+
+  /// Pemasukan tanpa kategori yang sudah dipastikan pengguna
+  bool? incomeConfirmed;
+
   @Property(type: PropertyType.date)
   DateTime createdAt;
 
   @Property(type: PropertyType.date)
   DateTime updatedAt;
 
+  @Property(type: PropertyType.date)
+  DateTime? deletedAt;
+
   Transaction({
     this.id = 0,
     String? ulid,
-    required this.amount,
+    this.amount = 0,
     this.type,
     this.transactionDate,
     this.description,
     this.imagePath,
     DateTime? createdAt,
     DateTime? updatedAt,
-  }) : ulid = ulid ?? Ulid().toString(),
+    this.deletedAt,
+    this.amountMinor,
+    this.occurredOn,
+    this.isAdjustment,
+    this.recurringItemUlid,
+    this.scheduledFor,
+    this.incomeConfirmed,
+  }) : ulid = ulid ?? newEntityId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 

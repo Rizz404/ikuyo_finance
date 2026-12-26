@@ -1,3 +1,6 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:flutter/material.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/transaction/models/get_transactions_params.dart';
@@ -34,13 +37,17 @@ class TransactionSortChip extends StatelessWidget {
         _buildSortMenuItem(
           context,
           TransactionSortBy.transactionDate,
-          'Tanggal Transaksi',
+          LocaleKeys.transactionSortTransactionDate.tr(),
         ),
-        _buildSortMenuItem(context, TransactionSortBy.amount, 'Jumlah'),
+        _buildSortMenuItem(
+          context,
+          TransactionSortBy.amount,
+          LocaleKeys.transactionSortAmount.tr(),
+        ),
         _buildSortMenuItem(
           context,
           TransactionSortBy.createdAt,
-          'Tanggal Dibuat',
+          LocaleKeys.transactionSortCreatedAt.tr(),
         ),
       ],
       child: Chip(
@@ -94,11 +101,11 @@ class TransactionSortChip extends StatelessWidget {
   String _getSortLabel(TransactionSortBy sortBy) {
     switch (sortBy) {
       case TransactionSortBy.transactionDate:
-        return 'Tanggal';
+        return LocaleKeys.transactionSortDate.tr();
       case TransactionSortBy.amount:
-        return 'Jumlah';
+        return LocaleKeys.transactionSortAmount.tr();
       case TransactionSortBy.createdAt:
-        return 'Dibuat';
+        return LocaleKeys.transactionSortCreated.tr();
     }
   }
 }

@@ -31,9 +31,10 @@ class UpdateAssetValidator {
     return null;
   }
 
+  // * Saldo boleh negatif, mis. kartu kredit
   static String? balance(String? value, [Currency? currency]) {
     if (value == null || value.isEmpty) {
-      return null; // * Optional for update
+      return LocaleKeys.assetValidatorBalanceRequired.tr();
     }
     final parsed = CurrencyInput.parse(
       value,
@@ -42,8 +43,11 @@ class UpdateAssetValidator {
     if (parsed == null) {
       return LocaleKeys.assetValidatorBalanceInvalid.tr();
     }
-    if (parsed < 0) {
-      return LocaleKeys.assetValidatorBalanceNegative.tr();
+    if (CurrencyInput.isTooLarge(
+      parsed,
+      currency ?? CurrencyInput.defaultCurrency,
+    )) {
+      return LocaleKeys.autoTransactionValidatorAmountTooLarge.tr();
     }
     return null;
   }

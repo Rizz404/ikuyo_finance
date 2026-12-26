@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/features/budget/models/get_budgets_params.dart';
+import 'package:ikuyo_finance/shared/widgets/rate_note.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
@@ -28,7 +30,20 @@ class _BudgetScreenState extends State<BudgetScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    // * Urutannya sama dengan tab; dibuka lagi di tab yang terakhir dimuat
+    const periods = [
+      null,
+      BudgetPeriod.monthly,
+      BudgetPeriod.weekly,
+      BudgetPeriod.yearly,
+      BudgetPeriod.custom,
+    ];
+    _currentFilter = context.read<BudgetBloc>().state.currentTabPeriod;
+    _tabController = TabController(
+      length: periods.length,
+      vsync: this,
+      initialIndex: periods.indexOf(_currentFilter),
+    );
     _tabController.addListener(_onTabChanged);
   }
 
@@ -94,7 +109,19 @@ class _BudgetScreenState extends State<BudgetScreen>
               ],
             ),
           ),
-          body: ScreenWrapper(child: _buildBody(context, state)),
+          body: ScreenWrapper(
+            child: Column(
+              children: [
+                MixedCurrencyNote(
+                  show:
+                      state.currentSortBy == BudgetSortBy.amountLimit ||
+                      state.currentMinAmountLimit != null ||
+                      state.currentMaxAmountLimit != null,
+                ),
+                Expanded(child: _buildBody(context, state)),
+              ],
+            ),
+          ),
           floatingActionButton: FloatingActionButton(
             heroTag: 'budget_fab',
             onPressed: () => context.pushToAddBudget(),
@@ -148,13 +175,13 @@ class _BudgetScreenState extends State<BudgetScreen>
             AppText(
               LocaleKeys.budgetScreenEmptyTitle.tr(),
               style: AppTextStyle.bodyLarge,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.budgetScreenEmptySubtitle.tr(),
               style: AppTextStyle.bodySmall,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ],
         ),

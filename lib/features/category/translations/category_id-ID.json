@@ -31,7 +31,7 @@
       "deleteTitle": "Hapus Kategori",
       "deleteConfirm": "Apakah Anda yakin ingin menghapus kategori ini? Kategori yang dipakai transaksi atau anggaran tidak dapat dihapus.",
       "inUseDeleteBlocked": "Kategori ini dipakai oleh {transactions} transaksi dan {budgets} anggaran. Pindahkan atau hapus terlebih dahulu.",
-      "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi tidak dapat diubah.",
+      "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi atau anggaran tidak dapat diubah.",
       "cancel": "Batal",
       "delete": "Hapus",
       "typeLabel": "Tipe Kategori",
@@ -72,5 +72,32 @@
       "sortNewest": "Terbaru",
       "sortOldest": "Terlama"
     }
+  },
+  "categoryUpsert": {
+    "inUseByAutoBlocked": "Kategori ini dipakai oleh {count} item otomatis. Ubah atau hapus item itu terlebih dahulu.",
+    "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi, anggaran, atau item otomatis tidak dapat diubah."
+  },
+  "categoryMessage": {
+    "parentNotFound": "Kategori induk tidak ditemukan",
+    "nestedSub": "Tidak dapat menambahkan sub-kategori ke sub-kategori lain",
+    "typeMismatch": "Tipe kategori harus sama dengan induk/sub-kategori",
+    "created": "Kategori berhasil dibuat",
+    "createFailed": "Gagal membuat kategori. Silakan coba lagi.",
+    "loadFailed": "Gagal mengambil kategori. Silakan coba lagi.",
+    "notFound": "Kategori tidak ditemukan",
+    "selfParent": "Kategori tidak bisa menjadi induk dari dirinya sendiri",
+    "hasChildrenCannotNest": "Kategori yang memiliki sub-kategori tidak bisa menjadi sub-kategori",
+    "updated": "Kategori berhasil diperbarui",
+    "updateFailed": "Gagal memperbarui kategori. Silakan coba lagi.",
+    "hasChildrenCannotDelete": "Tidak dapat menghapus kategori yang memiliki sub-kategori",
+    "deleted": "Kategori berhasil dihapus",
+    "deleteFailed": "Gagal menghapus kategori. Silakan coba lagi.",
+    "parentsFailed": "Gagal mengambil kategori induk. Silakan coba lagi.",
+    "childCheckFailed": "Gagal mengecek anak kategori.",
+    "deletedMany": "{count} kategori berhasil dihapus"
+  },
+  "categoryBatch": {
+    "batchTitle": "Hapus Kategori",
+    "batchSearch": "Cari kategori..."
   }
 }
