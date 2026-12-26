@@ -169,10 +169,12 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      AppText(
-                        LocaleKeys.transactionFilterTitle.tr(),
-                        style: AppTextStyle.titleLarge,
-                        fontWeight: FontWeight.bold,
+                      Flexible(
+                        child: AppText(
+                          LocaleKeys.transactionFilterTitle.tr(),
+                          style: AppTextStyle.titleLarge,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       TextButton(
                         onPressed: _clearAllFilters,

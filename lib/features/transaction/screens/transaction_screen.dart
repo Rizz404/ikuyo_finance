@@ -335,15 +335,20 @@ class _TransactionScreenState extends State<TransactionScreen>
           constraints: const BoxConstraints(),
         ),
         const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () => _showMonthPicker(context, state.currentMonth),
-          child: AppText(
-            DateFormat(
-              'MMMM yyyy',
-              context.locale.toString(),
-            ).format(state.currentMonth),
-            style: AppTextStyle.titleMedium,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: GestureDetector(
+            onTap: () => _showMonthPicker(context, state.currentMonth),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AppText(
+                DateFormat(
+                  'MMMM yyyy',
+                  context.locale.toString(),
+                ).format(state.currentMonth),
+                style: AppTextStyle.titleMedium,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 8),

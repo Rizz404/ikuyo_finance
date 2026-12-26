@@ -713,11 +713,18 @@ class _TypeButton extends StatelessWidget {
               color: isSelected ? color : context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 8),
-            AppText(
-              label,
-              style: AppTextStyle.labelLarge,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              color: isSelected ? color : context.colorScheme.onSurfaceVariant,
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AppText(
+                  label,
+                  style: AppTextStyle.labelLarge,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  color: isSelected
+                      ? color
+                      : context.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ],
         ),
