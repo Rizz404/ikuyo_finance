@@ -127,13 +127,14 @@ class _CategorySummaryTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    AppText(
-                      '${summary.transactionCount} '
-                      '${LocaleKeys.statisticCommonTransactionCount.tr()}',
-                      style: AppTextStyle.labelSmall,
-                      color: context.colorScheme.onSurfaceVariant,
+                    Expanded(
+                      child: AppText(
+                        '${summary.transactionCount} '
+                        '${LocaleKeys.statisticCommonTransactionCount.tr()}',
+                        style: AppTextStyle.labelSmall,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,

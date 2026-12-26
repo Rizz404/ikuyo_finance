@@ -85,11 +85,19 @@ class AutoGroupTile extends StatelessWidget {
                         color: statusColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: AppText(
-                        statusLabel,
-                        style: AppTextStyle.labelSmall,
-                        color: statusColor,
-                        fontWeight: FontWeight.w600,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width * 0.22,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AppText(
+                            statusLabel,
+                            style: AppTextStyle.labelSmall,
+                            color: statusColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -124,12 +132,13 @@ class AutoGroupTile extends StatelessWidget {
                       color: context.colorScheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 4),
-                    AppText(
-                      _scheduleLabel(),
-                      style: AppTextStyle.bodySmall,
-                      color: context.colorScheme.onSurfaceVariant,
+                    Expanded(
+                      child: AppText(
+                        _scheduleLabel(),
+                        style: AppTextStyle.bodySmall,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    const Spacer(),
                     if (_isSingleItem)
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -171,10 +180,12 @@ class AutoGroupTile extends StatelessWidget {
                         color: context.semantic.warning,
                       ),
                       const SizedBox(width: 4),
-                      AppText(
-                        _pauseNote(context, isPaused)!,
-                        style: AppTextStyle.bodySmall,
-                        color: context.semantic.warning,
+                      Flexible(
+                        child: AppText(
+                          _pauseNote(context, isPaused)!,
+                          style: AppTextStyle.bodySmall,
+                          color: context.semantic.warning,
+                        ),
                       ),
                     ],
                   ),
@@ -189,17 +200,19 @@ class AutoGroupTile extends StatelessWidget {
                         color: context.colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
-                      AppText(
-                        LocaleKeys.autoTransactionTileNextRun.tr(
-                          namedArgs: {
-                            'time': DateFormat(
-                              'dd MMM yyyy HH:mm',
-                              context.locale.toString(),
-                            ).format(group.nextExecutedAt!),
-                          },
+                      Flexible(
+                        child: AppText(
+                          LocaleKeys.autoTransactionTileNextRun.tr(
+                            namedArgs: {
+                              'time': DateFormat(
+                                'dd MMM yyyy HH:mm',
+                                context.locale.toString(),
+                              ).format(group.nextExecutedAt!),
+                            },
+                          ),
+                          style: AppTextStyle.bodySmall,
+                          color: context.colorScheme.onSurfaceVariant,
                         ),
-                        style: AppTextStyle.bodySmall,
-                        color: context.colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),

@@ -90,27 +90,35 @@ class TransactionTile extends StatelessWidget {
                 ],
               ),
             ),
-            // * Amount
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                AppText(
-                  '${isExpense ? '-' : '+'}${context.formatMinor(transaction.amountMinor, context.currencyOf(transaction.asset.target?.currency))}',
-                  style: AppTextStyle.bodyMedium,
-                  fontWeight: FontWeight.bold,
-                  color: isExpense
-                      ? context.semantic.error
-                      : context.semantic.success,
-                ),
-                const SizedBox(height: 4),
-                AppText(
-                  DateFormat('HH:mm').format(
-                    transaction.transactionDate ?? transaction.createdAt,
+            // * Amount: dikecilkan, tidak dipotong, di layar sempit
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * 0.45,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: AppText(
+                      '${isExpense ? '-' : '+'}${context.formatMinor(transaction.amountMinor, context.currencyOf(transaction.asset.target?.currency))}',
+                      style: AppTextStyle.bodyMedium,
+                      fontWeight: FontWeight.bold,
+                      color: isExpense
+                          ? context.semantic.error
+                          : context.semantic.success,
+                    ),
                   ),
-                  style: AppTextStyle.labelSmall,
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  AppText(
+                    DateFormat('HH:mm').format(
+                      transaction.transactionDate ?? transaction.createdAt,
+                    ),
+                    style: AppTextStyle.labelSmall,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           ],
         ),

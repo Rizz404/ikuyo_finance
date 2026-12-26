@@ -177,8 +177,13 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                   ? const BorderRadius.vertical(top: Radius.circular(16))
                   : BorderRadius.circular(16),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // * Saldo turun ke baris berikutnya kalau tidak muat
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -205,23 +210,21 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                 ),
                 // * Balance indicator (only show if has transactions)
                 if (hasTransactions)
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: balanceColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: AppText(
-                        context.formatTotal(balance, net: true),
-                        textAlign: TextAlign.end,
-                        style: AppTextStyle.labelMedium,
-                        fontWeight: FontWeight.w600,
-                        color: balanceColor,
-                      ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: balanceColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: AppText(
+                      context.formatTotal(balance, net: true),
+                      textAlign: TextAlign.end,
+                      style: AppTextStyle.labelMedium,
+                      fontWeight: FontWeight.w600,
+                      color: balanceColor,
                     ),
                   ),
               ],
@@ -283,10 +286,12 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
           children: [
             Icon(icon, size: 16, color: color),
             const SizedBox(width: 4),
-            AppText(
-              label,
-              style: AppTextStyle.labelSmall,
-              color: context.colorScheme.onSurfaceVariant,
+            Flexible(
+              child: AppText(
+                label,
+                style: AppTextStyle.labelSmall,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

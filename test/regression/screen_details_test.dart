@@ -357,4 +357,64 @@ void main() {
       await settleToasts(tester);
     });
   }
+
+  testWidgets('tidak meluber di 320 px teks 2x', (tester) async {
+    await boot();
+    app.storage.box<Category>().put(
+      data.food..name = 'Makan dan minum keluarga besar',
+    );
+    addExpense(data.idr, 1500000000, at: DateTime.now());
+    app.storage.box<Budget>().put(
+      Budget(
+        amountLimitMinor: 5000000,
+        currency: 'idr',
+        period: BudgetPeriod.custom.index,
+        startDate: DateTime(2026, 11, 1),
+        endDate: DateTime(2026, 12, 31),
+      )..category.target = data.food,
+    );
+    app.storage.box<AutoTransactionGroup>().put(
+      AutoTransactionGroup(name: 'Tagihan rumah', startDate: DateTime.now())
+        ..nextExecutedAt = DateTime.now(),
+    );
+    final overflows = <String>{};
+    final report = FlutterError.onError;
+    FlutterError.onError = (details) {
+      final text = details.toString();
+      if (!text.contains('overflowed')) return report!(details);
+      final file = RegExp(
+        r'(transaction_tile|asset_card|budget_card|app_button|'
+        r'auto_group_tile|category_summary_list|monthly_transaction_view|'
+        r'calendar_transaction_view)\.dart:\d+',
+      ).firstMatch(text)?.group(0);
+      if (file != null) overflows.add(file);
+    };
+    try {
+      await open(
+        tester,
+        '/',
+        size: const Size(320, 5000),
+        scale: 2,
+        locale: const Locale('id', 'ID'),
+      );
+      for (final tab in [1, 2]) {
+        await tester.tap(find.byType(Tab).at(tab));
+        await tester.pumpAndSettle();
+      }
+      for (final location in [
+        '/asset',
+        '/budget',
+        '/auto-transaction',
+        '/statistic',
+        '/transaction/add',
+      ]) {
+        app.router.go(location);
+        await tester.pumpAndSettle();
+      }
+    } finally {
+      FlutterError.onError = report;
+    }
+    expect(overflows, isEmpty);
+    await settleToasts(tester);
+  });
 }

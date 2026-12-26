@@ -209,7 +209,8 @@ class _CalendarDayCell extends StatelessWidget {
     return GestureDetector(
       onTap: hasTransactions ? () => _showTransactionModal(context) : null,
       child: Container(
-        height: 80,
+        // * Ikut membesar bersama teks sistem
+        height: MediaQuery.textScalerOf(context).scale(80),
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: isToday

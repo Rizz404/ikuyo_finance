@@ -88,13 +88,21 @@ class AssetCard extends StatelessWidget {
               ),
             ),
             // * Balance - realtime converted
-            AppText(
-              formattedBalance,
-              style: AppTextStyle.bodyMedium,
-              fontWeight: FontWeight.bold,
-              color: asset.balanceMinor! >= 0
-                  ? context.semantic.success
-                  : context.semantic.error,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AppText(
+                  formattedBalance,
+                  style: AppTextStyle.bodyMedium,
+                  fontWeight: FontWeight.bold,
+                  color: asset.balanceMinor! >= 0
+                      ? context.semantic.success
+                      : context.semantic.error,
+                ),
+              ),
             ),
           ],
         ),

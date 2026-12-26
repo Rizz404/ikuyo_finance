@@ -103,10 +103,12 @@ class BudgetCard extends StatelessWidget {
                     color: context.colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 4),
-                  AppText(
-                    '${_formatDate(context, budget.startDate!)} - ${_formatDate(context, budget.endDate!)}',
-                    style: AppTextStyle.bodySmall,
-                    color: context.colorScheme.onSurfaceVariant,
+                  Flexible(
+                    child: AppText(
+                      '${_formatDate(context, budget.startDate!)} - ${_formatDate(context, budget.endDate!)}',
+                      style: AppTextStyle.bodySmall,
+                      color: context.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
