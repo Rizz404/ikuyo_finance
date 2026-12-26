@@ -119,7 +119,7 @@ void main() {
 
     await open(tester, '/auto-transaction/items', g);
 
-    expect(find.text('Unnamed Transaction'), findsOneWidget);
+    expect(find.text('Unnamed'), findsOneWidget);
     expect(find.text('Listrik'), findsNothing);
     expect(find.text('Air'), findsNothing);
   });

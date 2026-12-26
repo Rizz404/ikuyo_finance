@@ -2,6 +2,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
+import 'package:ikuyo_finance/core/currency/service/currency_migration_service.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/core/utils/local_time.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
@@ -121,6 +123,21 @@ void main() {
     expect(item.type, CategoryType.income.index);
     expect(item.category.targetId, 0);
     expect(item.amountMinor, 5000);
+  });
+
+  testWidgets('daftar item menampilkan nominal lengkap dengan desimal', (
+    tester,
+  ) async {
+    CurrencyMigrationService(app.storage).markStoredCurrency(CurrencyCode.usd);
+    app.storage.box<AutoTransactionItem>().put(
+      AutoTransactionItem(type: 1, amountMinor: 12950, description: 'Internet')
+        ..group.target = group
+        ..asset.target = wallet,
+    );
+
+    await open(tester, '/auto-transaction/items', group);
+
+    expect(find.textContaining('129.50'), findsOneWidget);
   });
 
   testWidgets('tanpa nominal dan aset tidak tersimpan', (tester) async {

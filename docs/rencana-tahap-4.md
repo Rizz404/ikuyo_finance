@@ -201,6 +201,7 @@ Urutannya 0 sampai 9; **0 sampai 7 selesai**. Tiap bagian satu commit atau lebih
 - **Jadwal:** grup menyimpan `nextScheduledFor` (kolom baru, teks tanpa zona) di samping `nextExecutedAt`. Setelah zona waktu berubah, tanggal dan jam jadwalnya tetap dan saat absolutnya digeser. Alarm ikut dijadwalkan ulang.
 - **Tidak dicatat ulang:** jadwal dilewati kalau ID tetapnya sudah ada (juga yang terhapus), kalau lognya sudah berhasil (transaksi lama tanpa ID tetap), atau kalau lebih awal dari `effectiveFrom` (dicatat sebagai dilewati).
 - **Jeda:** `effectiveFrom` sesudah jeda berjangka adalah akhir jedanya, bukan saat aplikasi dibuka.
+- **Sudah diuji (26 Desember 2026):** emulator Android 14 (x86_64, kunci debug), data buatan: peningkatan dari v1.0.0, v1.1.0, dan v1.1.1; salah pilih IDR lalu dipulihkan dan dimigrasi sebagai USD; layar migrasi tetap bergerak pada 150.003 transaksi; kunci PIN sebelum layar migrasi; bagikan salinan; backup otomatis (file terenkripsi terbaca); jadwal terlewat, jam dimundurkan, pergantian zona waktu, tugas latar, dan Bahasa Indonesia. Perangkat fisik dan data nyata belum.
 
 ### 8. Mata uang per aset
 

@@ -97,7 +97,7 @@ class _DatabaseCopiesScreenState extends State<DatabaseCopiesScreen> {
                       ),
                       subtitle: Text(
                         '${_kind(file)} · '
-                        '${(file.lengthSync() / 1024).ceil()} KB',
+                        '${(file.lengthSync() / 1024).ceil()}\u00A0KB',
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,

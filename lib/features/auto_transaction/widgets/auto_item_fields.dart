@@ -1,6 +1,5 @@
 import 'dart:math';
 
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -190,13 +189,15 @@ class AutoItemFieldsState extends State<AutoItemFields> {
               const TransactionFetchedMore(),
             ),
             onChanged: _copyFrom,
-            itemDisplayMapper: (tx) => tx.description ?? 'Unnamed',
+            itemDisplayMapper: (tx) =>
+                tx.description ?? LocaleKeys.dataCheckUnnamed.tr(),
             itemValueMapper: (tx) => tx.ulid,
             itemSubtitleMapper: (tx) {
               final date = tx.transactionDate;
               final parts = [
                 tx.category.target?.name,
-                if (date != null) DateFormat('dd MMM yyyy').format(date),
+                if (date != null)
+                  DateFormat.yMMMd(context.locale.toString()).format(date),
               ].nonNulls.toList();
               return parts.isEmpty ? null : parts.join(' · ');
             },

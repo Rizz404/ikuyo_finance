@@ -5,7 +5,6 @@ import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AutoItemTile extends StatelessWidget {
   final AutoTransactionItem item;
@@ -23,12 +22,10 @@ class AutoItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final description = item.description ?? 'Unnamed Transaction';
+    final description = item.description ?? LocaleKeys.dataCheckUnnamed.tr();
     final category = item.isComplete
         ? item.category.target?.name
         : LocaleKeys.autoTransactionItemUpsertIncomplete.tr();
-    final amount = context.amountOf(item.amountMinor);
-    final currencySymbol = context.read<CurrencyCubit>().symbol;
 
     return ListTile(
       onTap: onTap,
@@ -55,7 +52,7 @@ class AutoItemTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           AppText(
-            '$currencySymbol${amount.toStringAsFixed(0)}',
+            context.formatMinor(item.amountMinor),
             style: AppTextStyle.bodySmall,
             color: context.colorScheme.outline,
           ),
