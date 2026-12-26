@@ -114,6 +114,7 @@ class CurrencyCubit extends Cubit<CurrencyState> {
   List<Currency> get availableCurrencies => Currency.currencies.values.toList();
 
   Future<void> refreshExchangeRates() async {
+    if (state.isLoadingRates) return;
     emit(state.copyWith(isLoadingRates: true));
     ExchangeRates? rates;
     try {

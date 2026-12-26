@@ -54,9 +54,10 @@ class ExchangeRateService {
   /// berarti kurs lama tetap dipakai, atau null
   Future<ExchangeRates?> refresh() async {
     final stored = cached();
-    if (stored != null &&
-        DateTime.now().difference(stored.fetchedAt) <= _cacheDuration) {
-      return stored;
+    if (stored != null) {
+      final age = DateTime.now().difference(stored.fetchedAt);
+      // * Tanggal masa depan berarti jam perangkat pernah salah
+      if (!age.isNegative && age <= _cacheDuration) return stored;
     }
     try {
       final response = await _dio.get<Map<String, dynamic>>(_baseUrl);

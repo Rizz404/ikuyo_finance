@@ -96,6 +96,23 @@ void main() {
     },
   );
 
+  test('kurs bertanggal masa depan dianggap basi', () async {
+    api.body = {
+      'rates': {'USD': 1, 'IDR': 16000},
+    };
+    await prefs.setString('cached_exchange_rates', '{"usd":1,"idr":1}');
+    await prefs.setInt(
+      'exchange_rates_timestamp',
+      DateTime.now().add(const Duration(days: 365)).millisecondsSinceEpoch,
+    );
+
+    final rates = (await service.refresh())!;
+
+    expect(api.calls, 1);
+    expect(rates.convert(1, CurrencyCode.usd, CurrencyCode.idr), 16000);
+    expect(rates.fetchedAt.isAfter(DateTime.now()), isFalse);
+  });
+
   test('mata uang tanpa kurs tidak dikonversi', () {
     expect(testRates().convert(1, CurrencyCode.eur, CurrencyCode.idr), isNull);
     expect(testRates().convert(5, CurrencyCode.eur, CurrencyCode.eur), 5);

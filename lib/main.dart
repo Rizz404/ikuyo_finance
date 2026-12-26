@@ -367,6 +367,8 @@ class _AppSecurityWrapperState extends State<AppSecurityWrapper>
       case AppLifecycleState.resumed:
         cubit.onAppResumed();
         if (!widget.runScheduler) break;
+        // * Hanya mengambil kalau kursnya belum ada atau sudah basi
+        unawaited(context.read<CurrencyCubit>().refreshExchangeRates());
         // * Run scheduler when app comes to foreground, then refresh stale blocs
         final run =
             widget.runPendingExecutions ??
