@@ -205,19 +205,7 @@ class TransactionActiveFilters extends StatelessWidget {
     return '';
   }
 
-  String _formatAmount(BuildContext context, double amount) {
-    if (amount >= 1000000) {
-      return LocaleKeys.currencyShortMillion.tr(
-        namedArgs: {'value': (amount / 1000000).toStringAsFixed(1)},
-      );
-    } else if (amount >= 1000) {
-      return LocaleKeys.currencyShortThousand.tr(
-        namedArgs: {'value': (amount / 1000).toStringAsFixed(0)},
-      );
-    }
-    return CurrencyInput.formatAmount(
-      amount,
-      Currency.getByCode(context.mainCurrency),
-    );
-  }
+  // * Tidak dibulatkan: 1.500 bukan "2K"
+  String _formatAmount(BuildContext context, double amount) =>
+      context.formatMoney(amount, context.mainCurrency);
 }

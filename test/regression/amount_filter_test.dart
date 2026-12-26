@@ -129,7 +129,7 @@ void main() {
         expect(bounds(ctx(tester)), (12.5, 1300));
         // * Penanda filter aktif hanya ada di layar transaksi
         expect(
-          find.textContaining('12.50 - '),
+          find.text(r'$ 12.50 - $ 1,300.00'),
           route == '/' ? findsOneWidget : findsNothing,
         );
 
