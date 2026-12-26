@@ -69,7 +69,7 @@ Kunci file Dart (`RandomAccessFile.lock`) **tidak cukup**: di Linux dan Android 
 
 - Versi data dicatat di database (sumber kebenaran, ditulis dalam transaksi migrasi) dan di file kecil di samping database (cerminnya, ditulis setelah commit).
 - Tugas latar membaca file itu **sebelum membuka database**. Kalau tidak ada atau masih lama, tugas berhenti. Tugas latar tidak pernah menyalin atau memigrasi.
-- Hanya isolate UI yang menyalin dan memigrasi, dijaga satu nama di `IsolateNameServer` dan kunci file untuk proses lain.
+- Hanya isolate UI yang menyalin dan memigrasi, dijaga store ObjectBox di memori (antar isolate; lepas sendiri kalau pemiliknya mati) dan kunci file (antar proses). Batasannya: kalau pemilik mati tepat di tengah transaksi tulis, percobaan ulang menggantung sampai proses ditutup.
 - Kalau aplikasi mati antara commit dan penulisan file, isolate UI memperbaiki cerminnya saat dibuka.
 
 ### Urutan
