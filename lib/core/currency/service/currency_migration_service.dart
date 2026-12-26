@@ -6,6 +6,7 @@ import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/core/storage/data_version.dart';
 import 'package:ikuyo_finance/features/asset/services/asset_history.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
+import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
 /// Service to handle currency migration across all financial data
@@ -91,8 +92,22 @@ class CurrencyMigrationService {
             ) ||
         _storage.box<Budget>().getAll().any(
           (b) => b.deletedAt == null && (b.currency ?? main) != main,
-        );
+        ) ||
+        _hasLegacyTransactions(main);
   }
+
+  // * Transaksi tanpa aset bermata uang data lama
+  bool _hasLegacyTransactions(String main) =>
+      (readLegacyCurrency()?.name ?? main) != main &&
+      _storage
+              .box<Transaction>()
+              .query(
+                Transaction_.asset
+                    .equals(0)
+                    .and(Transaction_.deletedAt.isNull()),
+              )
+              .countAndClose() >
+          0;
 
   /// Aset tanpa riwayat dan bersaldo nol yang belum memakai [code]
   List<Asset> emptyAssetsNotIn(CurrencyCode code) => [
