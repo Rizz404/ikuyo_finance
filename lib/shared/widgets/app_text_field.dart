@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,6 +27,9 @@ class AppTextField extends StatefulWidget {
 
   /// Mata uang nominal yang diketik; null berarti mata uang utama
   final CurrencyCode? currency;
+
+  /// Terima minus di depan nominal, mis. saldo kartu kredit
+  final bool allowNegative;
   final String label;
   final String? placeHolder;
   final AppTextFieldType type;
@@ -44,6 +49,7 @@ class AppTextField extends StatefulWidget {
     required this.name,
     this.initialValue,
     this.currency,
+    this.allowNegative = false,
     required this.label,
     this.placeHolder,
     this.type = AppTextFieldType.text,
@@ -110,6 +116,7 @@ class _AppTextFieldState extends State<AppTextField> {
           // * Mata uang berdesimal butuh tombol desimal (iOS number pad)
           final currency = _currency(context);
           return TextInputType.numberWithOptions(
+            signed: widget.allowNegative,
             decimal: currency.decimalDigits > 0,
           );
         case AppTextFieldType.url:
@@ -144,20 +151,11 @@ class _AppTextFieldState extends State<AppTextField> {
         case AppTextFieldType.number:
           return [FilteringTextInputFormatter.digitsOnly];
         case AppTextFieldType.currency:
-          final currency = _currency(context);
-          if (currency.decimalDigits > 0) {
-            return [
-              FilteringTextInputFormatter.allow(
-                RegExp(
-                  r'[0-9' + _escapeRegex(currency.decimalSeparator) + r']',
-                ),
-              ),
-              _CurrencyFormatter(currency),
-            ];
-          }
           return [
-            FilteringTextInputFormatter.digitsOnly,
-            _CurrencyFormatter(currency),
+            _CurrencyFormatter(
+              _currency(context),
+              allowNegative: widget.allowNegative,
+            ),
           ];
         case AppTextFieldType.phone:
           return [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-\s\(\)]'))];
@@ -256,16 +254,13 @@ class _AppTextFieldState extends State<AppTextField> {
   }
 }
 
-// * Escape special regex characters in separator string
-String _escapeRegex(String s) =>
-    s.replaceAllMapped(RegExp(r'[.*+?^${}()|[\]\\]'), (m) => '\\${m[0]}');
-
 /// Dynamic currency formatter based on Currency model
 /// Supports different thousand/decimal separators per currency
 class _CurrencyFormatter extends TextInputFormatter {
   final Currency currency;
+  final bool allowNegative;
 
-  const _CurrencyFormatter(this.currency);
+  const _CurrencyFormatter(this.currency, {this.allowNegative = false});
 
   /// Static method to format initial value
   /// * Caller mengirim angka kanonik (mis. `toStringAsFixed`, desimal '.'),
@@ -291,99 +286,109 @@ class _CurrencyFormatter extends TextInputFormatter {
   ) {
     if (newValue.text.isEmpty) return newValue;
 
-    final separator = currency.thousandSeparator;
-    final decSep = currency.decimalSeparator;
-    final hasDecimals = currency.decimalDigits > 0;
+    final (start, end) = _insertedRange(oldValue, newValue);
+    final inserted = newValue.text.substring(start, end);
+    final before = _plain(newValue.text.substring(0, start));
+    final after = _plain(newValue.text.substring(end));
+    final hasDecimal = '$before$after'.contains('.');
 
-    String newText = newValue.text;
-    int cursorIndex = newValue.selection.end;
-
-    // * Count digits (and decimal separator) before cursor
-    int digitsBeforeCursor = 0;
-    bool passedDecimal = false;
-    for (int i = 0; i < cursorIndex && i < newText.length; i++) {
-      if (RegExp(r'\d').hasMatch(newText[i])) {
-        digitsBeforeCursor++;
-      } else if (hasDecimals && newText[i] == decSep && !passedDecimal) {
-        passedDecimal = true;
-        digitsBeforeCursor++; // * Count decimal separator as a position marker
-      }
+    if (inserted.length <= 1) {
+      final typed = switch (inserted) {
+        // * Pemisah yang baru diketik selalu berarti desimal
+        '.' || ',' when currency.decimalDigits > 0 && !hasDecimal => '.',
+        '-' when before.isEmpty && !after.contains('-') => '-',
+        _ when RegExp(r'^\d$').hasMatch(inserted) => inserted,
+        _ => '',
+      };
+      return _format('$before$typed$after', before.length + typed.length);
+    }
+    if (RegExp(r'^\d+$').hasMatch(inserted)) {
+      return _format('$before$inserted$after', before.length + inserted.length);
     }
 
-    // * Extract only digits and (optionally) one decimal separator
-    String cleaned;
-    if (hasDecimals) {
-      // * Allow one decimal separator
-      final parts = newText.split(decSep);
-      final intPart = parts[0].replaceAll(RegExp(r'[^\d]'), '');
-      if (parts.length > 1) {
-        final decPart = parts
-            .sublist(1)
-            .join()
-            .replaceAll(RegExp(r'[^\d]'), '');
-        final trimmedDec = decPart.length > currency.decimalDigits
-            ? decPart.substring(0, currency.decimalDigits)
-            : decPart;
-        cleaned = intPart.isEmpty ? '0' : intPart;
-        final formatted = _addThousandSeparator(cleaned, separator);
-        final result = '$formatted$decSep$trimmedDec';
-
-        // * Recalculate cursor
-        int newCursorIndex = _recalculateCursor(
-          result,
-          digitsBeforeCursor,
-          separator,
-          decSep,
-        );
-        return TextEditingValue(
-          text: result,
-          selection: TextSelection.collapsed(offset: newCursorIndex),
-        );
-      }
-      cleaned = intPart;
-    } else {
-      cleaned = newText.replaceAll(RegExp(r'[^\d]'), '');
-    }
-
-    if (cleaned.isEmpty) {
-      return const TextEditingValue(
-        text: '',
-        selection: TextSelection.collapsed(offset: 0),
-      );
-    }
-
-    final formatted = _addThousandSeparator(cleaned, separator);
-
-    int newCursorIndex = _recalculateCursor(
-      formatted,
-      digitsBeforeCursor,
-      separator,
-      decSep,
-    );
-
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: newCursorIndex),
-    );
+    // * Tempelan: baca isi kolom seutuhnya, lalu potongannya saja
+    final whole = CurrencyInput.readPasted(newValue.text, currency);
+    if (whole != null) return _format(whole, whole.length - after.length);
+    final part = CurrencyInput.readPasted(inserted, currency);
+    if (part == null || hasDecimal && part.contains('.')) return oldValue;
+    return _format('$before$part$after', before.length + part.length);
   }
 
-  /// Recalculate cursor position in formatted string
-  static int _recalculateCursor(
-    String formatted,
-    int targetDigits,
-    String separator,
-    String decSep,
+  /// Bagian teks baru yang diketik atau ditempel; kosong berarti menghapus
+  static (int, int) _insertedRange(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
   ) {
-    int cursor = 0;
-    int encountered = 0;
-    for (int i = 0; i < formatted.length; i++) {
-      if (encountered == targetDigits) break;
-      if (RegExp(r'\d').hasMatch(formatted[i]) || formatted[i] == decSep) {
-        encountered++;
+    final old = oldValue.text;
+    final text = newValue.text;
+
+    // * Seleksi lama membedakan "ganti semua" dari "hapus satu huruf"
+    final selection = oldValue.selection;
+    if (selection.isValid) {
+      final tail = old.length - selection.end;
+      if (text.length >= selection.start + tail &&
+          text.startsWith(old.substring(0, selection.start)) &&
+          text.endsWith(old.substring(selection.end))) {
+        return (selection.start, text.length - tail);
       }
-      cursor++;
     }
-    return cursor;
+
+    final cursor = newValue.selection.isValid
+        ? newValue.selection.end
+        : text.length;
+    final after = text.substring(cursor);
+    if (!old.endsWith(after)) return (0, text.length);
+    final limit = min(cursor, old.length - after.length);
+    var start = 0;
+    while (start < limit && old[start] == text[start]) {
+      start++;
+    }
+    return (start, cursor);
+  }
+
+  /// Teks kolom menjadi angka polos berdesimal '.'
+  String _plain(String text) {
+    final kept = text.replaceAll(currency.thousandSeparator, '');
+    return kept
+        .replaceAll(currency.decimalSeparator, '.')
+        .replaceAll(
+          RegExp(currency.decimalDigits > 0 ? r'[^\d.-]' : r'[^\d-]'),
+          '',
+        );
+  }
+
+  /// Susun ulang angka polos dengan pemisah; [cursor] adalah posisi di [plain]
+  TextEditingValue _format(String plain, int cursor) {
+    final sign = allowNegative && plain.contains('-') ? '-' : '';
+    final head = plain.substring(0, max(cursor, 0));
+    var position = head.replaceAll('-', '').length;
+    if (sign.isNotEmpty && head.isNotEmpty) position++;
+
+    final parts = plain.replaceAll('-', '').split('.');
+    var whole = parts[0];
+    var fraction = '';
+    if (parts.length > 1) {
+      if (whole.isEmpty) {
+        whole = '0';
+        if (head.contains('.')) position++;
+      }
+      final digits = parts.sublist(1).join();
+      fraction =
+          currency.decimalSeparator +
+          digits.substring(0, min(digits.length, currency.decimalDigits));
+    }
+    final text =
+        '$sign${_addThousandSeparator(whole, currency.thousandSeparator)}'
+        '$fraction';
+
+    var offset = 0;
+    for (var passed = 0; offset < text.length && passed < position; offset++) {
+      if (text[offset] != currency.thousandSeparator) passed++;
+    }
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: offset),
+    );
   }
 
   /// Add thousand separators to a digit-only string
