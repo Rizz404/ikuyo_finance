@@ -41,6 +41,9 @@ class AssetBloc extends Bloc<AssetEvent, AssetState> {
 
   final AssetRepository _assetRepository;
 
+  bool isCurrencyLocked(Asset asset) =>
+      _assetRepository.isCurrencyLocked(asset);
+
   // * Fetch initial assets with all filter options
   Future<void> _onAssetFetched(
     AssetFetched event,

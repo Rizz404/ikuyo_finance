@@ -535,10 +535,8 @@
   "Rp 1.999.000"
  ],
  "screenAssetStatistic": [
-  "Rp 244.500",
-  "Rp 244.500",
-  "Rp 237.500",
-  "Rp 7.000"
+  "Rp 7.017.000",
+  "Rp 8.404.000"
  ],
  "screenDataCheck": [
   "Uncategorized income, check whether it is really an expense · Rp 50.000",
@@ -547,5 +545,8 @@
   "Amount is zero or negative · Rp 0",
   "Uncategorized income, check whether it is really an expense · Rp 20.000",
   "Amount is zero or negative · Rp 0"
+ ],
+ "screenOrphans": [
+  "Jul 8, 2026 · -Rp 10.000"
  ]
 }

@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
-import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
-import 'package:ikuyo_finance/core/currency/utils/currency_input.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
@@ -51,6 +49,10 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
   CategoryType _selectedType = CategoryType.expense;
   Category? _selectedCategory;
 
+  /// Aset terpilih menentukan mata uang nominal
+  Asset? _selectedAsset;
+  int _amountRevision = 0;
+
   List<Asset> _assets = [];
   bool _isSearchingAssets = false;
 
@@ -60,6 +62,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedAsset = widget.transaction?.asset.target;
     if (widget.hasSourceTransaction) {
       final category = widget.transaction!.category.target;
       _selectedType = widget.transaction!.direction;
@@ -73,6 +76,56 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
     _searchAssets('');
     _searchCategories('');
   }
+
+  // * Tanpa aset: transaksi lama memakai mata uang data lama, yang baru
+  // * memakai mata uang utama sampai aset dipilih
+  CurrencyCode get _currency {
+    final asset = _selectedAsset;
+    if (asset != null) return context.currencyOf(asset.currency);
+    return widget.transaction == null
+        ? context.mainCurrency
+        : context.legacyCurrency;
+  }
+
+  CurrencyCode? get _originalCurrency {
+    final original = widget.transaction;
+    return original == null
+        ? null
+        : context.currencyOf(original.asset.target?.currency);
+  }
+
+  /// Angka lama tidak boleh dipakai untuk mata uang lain
+  bool get _needsNewAmount =>
+      _originalCurrency != null && _originalCurrency != _currency;
+
+  void _onAssetChanged(Asset? asset) {
+    final before = _currency;
+    final amount = _formKey.currentState?.fields['amount'];
+    final typed = amount?.value as String?;
+    setState(() => _selectedAsset = asset);
+    final after = _currency;
+    if (before == after) return;
+    // * Nominal yang sudah ada tidak dibawa ke mata uang lain
+    final original = widget.transaction?.amountMinor;
+    amount?.didChange(
+      after == _originalCurrency && original != null
+          ? CurrencyInput.formatMinor(original, Currency.getByCode(after))
+          : '',
+    );
+    if (typed != null && typed.isNotEmpty) setState(() => _amountRevision++);
+  }
+
+  /// Transaksi tanpa aset hanya boleh pindah ke aset bermata uang sama
+  bool get _isOrphan =>
+      widget.isEdit && widget.transaction!.asset.target == null;
+
+  List<Asset> get _selectableAssets => !_isOrphan
+      ? _assets
+      : [
+          for (final asset in _assets)
+            if (context.currencyOf(asset.currency) == context.legacyCurrency)
+              asset,
+        ];
 
   // * Search assets using bloc method
   Future<void> _searchAssets(String query) async {
@@ -149,7 +202,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
   void _onSubmit() {
     if (_formKey.currentState?.saveAndValidate() ?? false) {
       final values = _formKey.currentState!.value;
-      final currency = context.read<CurrencyCubit>().state.currency;
+      final currency = Currency.getByCode(_currency);
       final amountRaw = values['amount'] as String?;
       final amount = CurrencyInput.parse(amountRaw, currency) ?? 0;
 
@@ -171,6 +224,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
               categoryUlid: categoryUlid,
               type: _selectedType,
               amount: amount,
+              amountCurrency: _currency,
               transactionDate: values['transactionDate'] as DateTime?,
               description: values['description'] as String?,
             ),
@@ -184,6 +238,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
               categoryUlid: categoryUlid,
               type: _selectedType,
               amount: amount,
+              amountCurrency: _currency,
               transactionDate: values['transactionDate'] as DateTime?,
               description: values['description'] as String?,
             ),
@@ -200,17 +255,13 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
     context.pushToAddTransaction(sourceTransaction: transaction);
   }
 
-  String? _buildInitialAmountValue() {
+  String? get _initialAmount {
     final minor = widget.transaction?.amountMinor;
-    if (minor == null) return null;
-    final amount = context.amountOf(minor);
-
-    final decimalDigits = context
-        .read<CurrencyCubit>()
-        .state
-        .currency
-        .decimalDigits;
-    return amount.toStringAsFixed(decimalDigits);
+    final currency = _originalCurrency;
+    if (minor == null || currency == null) return null;
+    return context
+        .amountOf(minor, currency)
+        .toStringAsFixed(CurrencyBook.digits(currency));
   }
 
   void _onDelete() {
@@ -341,17 +392,32 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
 
             // * Amount Field - use currency type for proper formatting
             AppTextField(
+              key: ValueKey('amount_${_currency.name}_$_amountRevision'),
               name: 'amount',
               label: LocaleKeys.transactionUpsertAmountLabel.tr(),
               type: AppTextFieldType.currency,
-              initialValue: _buildInitialAmountValue(),
+              currency: _currency,
+              initialValue: _needsNewAmount ? null : _initialAmount,
               validator: (value) {
-                final currency = context.read<CurrencyCubit>().state.currency;
-                return widget.isEdit
+                final currency = Currency.getByCode(_currency);
+                return widget.isEdit && !_needsNewAmount
                     ? UpdateTransactionValidator.amount(value, currency)
                     : CreateTransactionValidator.amount(value, currency);
               },
             ),
+            if (_needsNewAmount) ...[
+              const SizedBox(height: 4),
+              AppText(
+                LocaleKeys.currencyNewAmountNeeded.tr(
+                  namedArgs: {
+                    'from': _originalCurrency!.name.toUpperCase(),
+                    'to': _currency.name.toUpperCase(),
+                  },
+                ),
+                style: AppTextStyle.bodySmall,
+                color: context.semantic.warning,
+              ),
+            ],
             const SizedBox(height: 16),
 
             // * Asset Searchable Dropdown
@@ -364,15 +430,18 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
                     label: LocaleKeys.transactionUpsertAssetLabel.tr(),
                     hintText: LocaleKeys.transactionUpsertAssetHint.tr(),
                     initialValue: widget.transaction?.asset.target,
+                    onChanged: _onAssetChanged,
                     prefixIcon: const Icon(
                       Icons.account_balance_wallet_outlined,
                     ),
-                    items: _assets,
+                    items: _selectableAssets,
                     isLoading: _isSearchingAssets,
                     onSearch: _searchAssets,
                     itemDisplayMapper: (asset) => asset.name,
                     itemValueMapper: (asset) => asset.ulid,
-                    itemSubtitleMapper: (asset) => asset.assetType.name,
+                    itemSubtitleMapper: (asset) =>
+                        '${asset.assetType.name} · '
+                        '${context.currencyOf(asset.currency).name.toUpperCase()}',
                     itemLeadingMapper: (asset) => Icon(
                       _getAssetIcon(asset.assetType),
                       size: 24,
@@ -396,6 +465,18 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
               ],
             ),
             const SizedBox(height: 16),
+
+            if (_isOrphan) ...[
+              AppText(
+                LocaleKeys.currencyOrphanOnly.tr(
+                  namedArgs: {
+                    'code': context.legacyCurrency.name.toUpperCase(),
+                  },
+                ),
+                style: AppTextStyle.bodySmall,
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // * Category Searchable Dropdown
             Row(

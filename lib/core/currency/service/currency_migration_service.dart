@@ -3,9 +3,9 @@ import 'package:ikuyo_finance/core/currency/models/currency_marker.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
-import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
+import 'package:ikuyo_finance/core/storage/data_version.dart';
+import 'package:ikuyo_finance/features/asset/services/asset_history.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
-import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
 /// Service to handle currency migration across all financial data
@@ -56,41 +56,66 @@ class CurrencyMigrationService {
     box.put(marker);
   }
 
-  /// Apakah sudah ada nominal yang artinya akan berubah kalau mata uangnya
-  /// diganti. Data terhapus tidak dihitung karena tidak pernah ditampilkan.
-  bool hasAmounts() =>
-      _storage
-              .box<Transaction>()
-              .query(Transaction_.deletedAt.isNull())
-              .countAndClose() >
-          0 ||
-      _storage.box<Budget>().query(Budget_.deletedAt.isNull()).countAndClose() >
-          0 ||
-      _storage
-          .box<Asset>()
-          .query(Asset_.deletedAt.isNull())
-          .findAndClose()
-          .any((a) => (a.openingBalanceMinor ?? 0) != 0) ||
-      _storage
-          .box<AutoTransactionItem>()
-          .query(AutoTransactionItem_.deletedAt.isNull())
-          .findAndClose()
-          .any((i) => (i.amountMinor ?? 0) != 0);
-
-  /// Mengganti mata uang selama belum ada nominal; false kalau sudah ada.
-  /// Mata uang utama untuk data campuran menyusul di bagian 8
-  bool changeCurrency(CurrencyCode code) =>
+  /// Mengganti mata uang utama. Nominal, aset, dan anggaran tidak diubah
+  void changeCurrency(CurrencyCode code) =>
       _storage.store.runInTransaction(TxMode.write, () {
-        if (hasAmounts()) return false;
+        // * Mata uang data lama dikunci dulu, supaya tidak ikut berganti
+        final version = _storage.box<DataVersion>().getAll().firstOrNull;
+        final old = readMarker();
+        if (version != null && version.legacyCurrency == null && old != null) {
+          version.legacyCurrency = old.name;
+          _storage.box<DataVersion>().put(version);
+        }
         _writeMarker(code);
-        final assets = _storage.box<Asset>();
-        assets.putMany([
-          for (final a in assets.getAll()) a..currency = code.name,
+      });
+
+  CurrencyCode? readLegacyCurrency() {
+    final version = _storage.box<DataVersion>().getAll().firstOrNull;
+    return CurrencyCode.values.asNameMap()[version?.legacyCurrency];
+  }
+
+  /// Apakah ada nominal dalam mata uang selain yang utama. Aset kosong tanpa
+  /// riwayat tidak dihitung
+  bool hasOtherCurrencies() {
+    final main = readMarker()?.name;
+    if (main == null) return false;
+    return _storage
+            .box<Asset>()
+            .query(Asset_.deletedAt.isNull())
+            .findAndClose()
+            .any(
+              (a) =>
+                  a.currency != main &&
+                  ((a.openingBalanceMinor ?? 0) != 0 ||
+                      assetHasHistory(_storage.store, a.id)),
+            ) ||
+        _storage.box<Budget>().getAll().any(
+          (b) => b.deletedAt == null && (b.currency ?? main) != main,
+        );
+  }
+
+  /// Aset tanpa riwayat dan bersaldo nol yang belum memakai [code]
+  List<Asset> emptyAssetsNotIn(CurrencyCode code) => [
+    for (final asset
+        in _storage
+            .box<Asset>()
+            .query(Asset_.deletedAt.isNull())
+            .findAndClose())
+      if (asset.currency != code.name &&
+          (asset.openingBalanceMinor ?? 0) == 0 &&
+          !assetHasHistory(_storage.store, asset.id))
+        asset,
+  ];
+
+  /// Hanya atas persetujuan pengguna
+  void useCurrencyForEmptyAssets(CurrencyCode code) =>
+      _storage.store.runInTransaction(TxMode.write, () {
+        final now = DateTime.now();
+        _storage.box<Asset>().putMany([
+          for (final asset in emptyAssetsNotIn(code))
+            asset
+              ..currency = code.name
+              ..updatedAt = now,
         ]);
-        final budgets = _storage.box<Budget>();
-        budgets.putMany([
-          for (final b in budgets.getAll()) b..currency = code.name,
-        ]);
-        return true;
       });
 }

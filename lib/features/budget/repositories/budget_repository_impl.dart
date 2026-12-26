@@ -1,6 +1,8 @@
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
-import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
+import 'package:ikuyo_finance/core/currency/utils/money.dart';
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
@@ -20,7 +22,11 @@ import 'package:ikuyo_finance/objectbox.g.dart';
 class BudgetRepositoryImpl implements BudgetRepository {
   final ObjectBoxStorage _storage;
 
-  const BudgetRepositoryImpl(this._storage);
+  final RateReader? _rates;
+
+  const BudgetRepositoryImpl(this._storage, [this._rates]);
+
+  CurrencyBook get _book => CurrencyBook.read(_storage.store);
 
   Box<Budget> get _box => _storage.box<Budget>();
   Box<Category> get _categoryBox => _storage.box<Category>();
@@ -44,13 +50,13 @@ class BudgetRepositoryImpl implements BudgetRepository {
     }
   }
 
-  int _toMinor(double amount) =>
-      amountToMinor(amount, storedCurrency(_storage.store).decimalDigits);
+  int _toMinor(double amount, CurrencyCode code) =>
+      amountToMinor(amount, CurrencyBook.digits(code));
 
   // * Limit wajib positif & finite agar progres tidak membagi nol (AAOB-5).
   // * Nilai yang menjadi nol dalam satuan terkecil juga ditolak
-  int _validLimitMinor(double limit) {
-    final minor = limit.isFinite ? _toMinor(limit) : 0;
+  int _validLimitMinor(double limit, CurrencyCode code) {
+    final minor = limit.isFinite ? _toMinor(limit, code) : 0;
     if (minor <= 0) throw Exception('Batas anggaran harus lebih dari 0');
     return minor;
   }
@@ -69,11 +75,12 @@ class BudgetRepositoryImpl implements BudgetRepository {
         }
 
         _ensureValidRange(params.period, params.startDate, params.endDate);
-        final limit = _validLimitMinor(params.amountLimit);
+        final currency = params.currency ?? _book.main;
+        final limit = _validLimitMinor(params.amountLimit, currency);
 
         final budget = Budget(
           amountLimitMinor: limit,
-          currency: storedCurrency(_storage.store).code.name,
+          currency: currency.name,
           period: params.period.index,
           startDate: params.startDate,
           endDate: params.endDate,
@@ -118,16 +125,28 @@ class BudgetRepositoryImpl implements BudgetRepository {
           conditions.add(Budget_.period.equals(params.period!.index));
         }
 
-        // * Amount limit range filter
+        // * Filter batas. Data campuran dibandingkan menurut nilai konversi
         final min = params.minAmountLimit;
         final max = params.maxAmountLimit;
-        if (min != null) {
+        final book = _book;
+        final byAmount =
+            min != null ||
+            max != null ||
+            params.sortBy == BudgetSortBy.amountLimit;
+        final mixed =
+            byAmount &&
+            _box.getAll().any(
+              (b) => b.deletedAt == null && book.ofBudget(b) != book.main,
+            );
+        if (min != null && !mixed) {
           conditions.add(
-            Budget_.amountLimitMinor.greaterOrEqual(_toMinor(min)),
+            Budget_.amountLimitMinor.greaterOrEqual(_toMinor(min, book.main)),
           );
         }
-        if (max != null) {
-          conditions.add(Budget_.amountLimitMinor.lessOrEqual(_toMinor(max)));
+        if (max != null && !mixed) {
+          conditions.add(
+            Budget_.amountLimitMinor.lessOrEqual(_toMinor(max, book.main)),
+          );
         }
 
         // * Start date range filter
@@ -213,10 +232,24 @@ class BudgetRepositoryImpl implements BudgetRepository {
         final offset = params.cursor != null
             ? int.tryParse(params.cursor!) ?? 0
             : 0;
-        final results = queryBuilder.findPageAndClose(
-          offset: offset,
-          limit: params.limit + 1,
-        );
+        final results = mixed
+            ? arrangeByAmount(
+                queryBuilder.findAndClose(),
+                currencyOf: book.ofBudget,
+                minorOf: (b) => b.amountLimitMinor!,
+                main: book.main,
+                rates: _rates?.call(),
+                min: min,
+                max: max,
+                descending: params.sortBy == BudgetSortBy.amountLimit
+                    ? params.sortOrder == BudgetSortOrder.descending
+                    : null,
+                tieBreak: (a, b) => a.id.compareTo(b.id),
+              ).skip(offset).take(params.limit + 1).toList()
+            : queryBuilder.findPageAndClose(
+                offset: offset,
+                limit: params.limit + 1,
+              );
 
         final hasMore = results.length > params.limit;
         final budgets = hasMore ? results.sublist(0, params.limit) : results;
@@ -280,9 +313,20 @@ class BudgetRepositoryImpl implements BudgetRepository {
           throw Exception('Anggaran tidak ditemukan');
         }
 
+        final current = _book.ofBudget(budget);
+        final currency = params.currency ?? current;
+        // * Batas lama tidak boleh berganti arti diam-diam
+        if (currency != current && params.amountLimit == null) {
+          throw Exception('Batas anggaran harus diisi dalam mata uang baru');
+        }
+
         // * Update fields jika ada
+        budget.currency = currency.name;
         if (params.amountLimit != null) {
-          budget.amountLimitMinor = _validLimitMinor(params.amountLimit!);
+          budget.amountLimitMinor = _validLimitMinor(
+            params.amountLimit!,
+            currency,
+          );
         }
         if (params.period != null) budget.period = params.period!.index;
         if (params.startDate != null) budget.startDate = params.startDate;
@@ -403,8 +447,8 @@ class BudgetRepositoryImpl implements BudgetRepository {
   /// * spent = transaksi arah expense di [start, end) atas kategori anggaran
   ///   beserta seluruh turunannya; tanpa kategori = semua expense.
   /// * Tanggal efektif = transactionDate ?? createdAt (F6).
-  /// * Nominal sudah tersimpan dalam mata uang penanda DB (CurrencyMarker),
-  ///   jadi tidak ada konversi; dijumlah dalam satuan minor mata uang itu.
+  /// * Dijumlah dalam satuan minor per mata uang aset, baru dikonversi ke
+  ///   mata uang anggaran.
   /// * F7: satu panggilan berbagi kerja untuk semua anggaran — satu baca
   ///   mata uang, satu muat pohon kategori, satu query transaksi per rentang
   ///   periode berbeda. Tidak ada cache lintas panggilan, jadi setiap
@@ -414,7 +458,8 @@ class BudgetRepositoryImpl implements BudgetRepository {
     DateTime now,
   ) {
     if (budgets.isEmpty) return const {};
-    final digits = storedCurrency(_storage.store).decimalDigits;
+    final book = _book;
+    final rates = _rates?.call();
 
     // * Pohon kategori dimuat sekali, hanya bila ada anggaran berkategori
     final needsTree = budgets.any((b) => b.category.targetId != 0);
@@ -446,18 +491,17 @@ class BudgetRepositoryImpl implements BudgetRepository {
       final expenses = expensesByRange[range] ??= _expensesIn(range);
       final categoryIds = categoryIdsOf(budget);
 
-      var spentMinor = 0;
+      final bag = MoneyBag();
       for (final t in expenses) {
         if (categoryIds != null && !categoryIds.contains(t.category.targetId)) {
           continue;
         }
-        spentMinor += t.amountMinor!;
+        bag.add(book.ofTransaction(t), t.amountMinor!);
       }
 
-      result[budget.ulid] = BudgetProgress(
-        spentMinor: spentMinor,
+      result[budget.ulid] = BudgetProgress.of(
+        spent: bag.total(book.ofBudget(budget), rates),
         limitMinor: budget.amountLimitMinor!,
-        decimalDigits: digits,
         period: range,
       );
     }

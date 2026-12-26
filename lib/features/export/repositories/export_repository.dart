@@ -17,6 +17,5 @@ abstract class ExportRepository {
     required ExportParams params,
     required String exportDirectory,
     required Map<String, String> labels,
-    required String currencySymbol,
   });
 }

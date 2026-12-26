@@ -10,7 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikuyo_finance/core/currency/models/currency_marker.dart';
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
-import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -33,8 +33,12 @@ void main() {
   setUpAll(bootstrapTestLogger);
 
   group('BudgetPeriodRange (local calendar, [start, end))', () {
-    Budget of(BudgetPeriod p, {DateTime? start, DateTime? end}) =>
-        Budget(amountLimitMinor: 1, period: p.index, startDate: start, endDate: end);
+    Budget of(BudgetPeriod p, {DateTime? start, DateTime? end}) => Budget(
+      amountLimitMinor: 1,
+      period: p.index,
+      startDate: start,
+      endDate: end,
+    );
 
     test('monthly covers the first instant and excludes the next month', () {
       final r = BudgetPeriodRange.of(
@@ -115,7 +119,7 @@ void main() {
     // * Satuan terkecil menurut penanda mata uang saat baris ditulis
     int minor(double value) => amountToMinor(
       value,
-      storedCurrency(store.storage.store).decimalDigits,
+      CurrencyBook.digits(CurrencyBook.read(store.storage.store).main),
     );
     late BudgetRepositoryImpl repo;
     late Asset cash;

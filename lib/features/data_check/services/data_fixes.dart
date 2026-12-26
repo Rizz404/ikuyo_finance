@@ -1,3 +1,4 @@
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
@@ -79,6 +80,11 @@ class DataFixes {
     final rows = _transactions(
       ulids,
     ).where((t) => t.asset.target == null).toList();
+    // * Tanpa konversi: angkanya milik mata uang data lama
+    final book = CurrencyBook.read(store);
+    if (rows.isNotEmpty && book.of(asset) != book.legacy) {
+      throw StateError('mata uang aset tujuan berbeda');
+    }
     var effect = 0;
     for (final row in rows) {
       effect += row.isExpense ? -row.amountMinor! : row.amountMinor!;

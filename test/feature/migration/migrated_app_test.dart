@@ -23,7 +23,7 @@ void main() {
   setUpAll(bootstrapTestLogger);
 
   const routes = [
-    '/transaction',
+    '/',
     '/statistic',
     '/asset',
     '/other',

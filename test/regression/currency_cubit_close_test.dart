@@ -12,10 +12,13 @@ import '../support/objectbox_test_store.dart';
 import '../support/test_logger.dart';
 
 class _DeferredRates implements ExchangeRateService {
-  final completer = Completer<Map<CurrencyCode, double>>();
+  final completer = Completer<ExchangeRates?>();
 
   @override
-  Future<Map<CurrencyCode, double>> fetchRates() => completer.future;
+  Future<ExchangeRates?> refresh() => completer.future;
+
+  @override
+  ExchangeRates? cached() => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -50,7 +53,7 @@ void main() {
   }
 
   test('a rate fetch that succeeds after close does not emit', () async {
-    await runCase((r) => r.completer.complete(const {}));
+    await runCase((r) => r.completer.complete(null));
   });
 
   test('a rate fetch that fails after close does not emit', () async {

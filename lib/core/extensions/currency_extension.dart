@@ -1,52 +1,53 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/currency/utils/currency_converter.dart';
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
+import 'package:ikuyo_finance/core/currency/utils/money.dart';
 
-/// Extension for easy currency access from BuildContext
+/// Setiap nominal diformat menurut mata uangnya sendiri, bukan mata uang utama
 extension CurrencyContextExtension on BuildContext {
-  /// Get CurrencyCubit instance
-  CurrencyCubit get currencyCubit => read<CurrencyCubit>();
+  CurrencyState get _money => read<CurrencyCubit>().state;
 
-  /// Watch CurrencyState for reactive updates
-  CurrencyState get currencyState => watch<CurrencyCubit>().state;
+  CurrencyCode get mainCurrency => _money.currentCurrency;
 
-  /// Get current display currency
-  Currency get currentCurrency => currencyState.currency;
+  CurrencyCode get legacyCurrency =>
+      _money.legacyCurrency ?? _money.currentCurrency;
 
-  /// Get current currency symbol
-  String get currencySymbol => currentCurrency.symbol;
+  /// Mata uang dari kode di aset; kosong (tanpa aset) berarti data lama
+  CurrencyCode currencyOf(String? code) =>
+      CurrencyCode.values.asNameMap()[code] ?? legacyCurrency;
 
-  /// Format amount in current currency
-  /// * Values in DB are already in current currency (migrated on currency change)
-  String formatMoney(double amount, {bool compact = false}) {
-    return read<CurrencyCubit>().formatAmount(amount, compact: compact);
-  }
+  double amountOf(int? minor, CurrencyCode code) =>
+      minorToAmount(minor ?? 0, Currency.getByCode(code).decimalDigits);
 
-  /// Nominal tersimpan (satuan terkecil) sebagai angka untuk tampilan
-  double amountOf(int? minor) => minorToAmount(
-    minor ?? 0,
-    read<CurrencyCubit>().state.currency.decimalDigits,
+  String formatMoney(
+    double amount,
+    CurrencyCode code, {
+    bool compact = false,
+  }) => CurrencyConverter.format(
+    amount: amount,
+    currency: Currency.getByCode(code),
+    compact: compact,
   );
 
-  String formatMinor(int? minor) => formatMoney(amountOf(minor));
-}
+  String formatMinor(int? minor, CurrencyCode code) =>
+      formatMoney(amountOf(minor, code), code);
 
-/// Extension for easy currency formatting on double values
-extension CurrencyFormatExtension on double {
-  /// Format this amount in the given currency
-  String formatCurrency(Currency currency, {bool compact = false}) {
-    return CurrencyConverter.format(
-      amount: this,
-      currency: currency,
-      compact: compact,
-    );
-  }
+  /// Total dalam mata uang utama
+  MoneyTotal totalOf(MoneyBag bag) => bag.total(mainCurrency, _money.rates);
 
-  /// Convert this amount from one currency to another
-  double convertTo(Currency from, Currency to) {
-    return CurrencyConverter.convert(amount: this, from: from, to: to);
+  /// Ditandai "≈" kalau dikonversi; per mata uang kalau kursnya tidak ada
+  String formatTotal(MoneyTotal total) {
+    final amount = total.amount;
+    if (amount == null) {
+      return total.parts.entries
+          .map((p) => formatMinor(p.value, p.key))
+          .join(' · ');
+    }
+    final text = formatMoney(amount, total.currency);
+    return total.estimated ? '≈ $text' : text;
   }
 }

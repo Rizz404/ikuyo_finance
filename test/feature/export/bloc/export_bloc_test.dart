@@ -21,7 +21,9 @@ void main() {
   setUp(() async {
     testStore = await ObjectBoxTestStore.open();
     repository = ExportRepositoryImpl(testStore.storage);
-    tempExportDir = Directory.systemTemp.createTempSync('ikuyo_export_bloc_test_');
+    tempExportDir = Directory.systemTemp.createTempSync(
+      'ikuyo_export_bloc_test_',
+    );
   });
 
   tearDown(() {
@@ -35,12 +37,16 @@ void main() {
     blocTest<ExportBloc, ExportState>(
       'loads assets into state',
       setUp: () async {
-        testStore.storage.box<Asset>().put(Asset(name: 'Cash', type: AssetType.cash.index));
+        testStore.storage.box<Asset>().put(
+          Asset(name: 'Cash', type: AssetType.cash.index),
+        );
       },
       build: () => ExportBloc(repository),
       act: (bloc) => bloc.add(ExportAssetsLoaded()),
       expect: () => [
-        predicate<ExportState>((s) => s.assets.length == 1 && s.assets.first.name == 'Cash'),
+        predicate<ExportState>(
+          (s) => s.assets.length == 1 && s.assets.first.name == 'Cash',
+        ),
       ],
     );
 
@@ -74,7 +80,9 @@ void main() {
     blocTest<ExportBloc, ExportState>(
       'emits [loading, success] and reports the saved path',
       setUp: () async {
-        testStore.storage.box<Asset>().put(Asset(name: 'Cash', type: AssetType.cash.index));
+        testStore.storage.box<Asset>().put(
+          Asset(name: 'Cash', type: AssetType.cash.index),
+        );
       },
       build: () => ExportBloc(repository),
       act: (bloc) => bloc.add(
@@ -82,7 +90,6 @@ void main() {
           params: const ExportParams(),
           exportDirectory: tempExportDir.path,
           labels: const {},
-          currencySymbol: 'Rp',
         ),
       ),
       wait: const Duration(milliseconds: 200),
@@ -102,7 +109,9 @@ void main() {
       setUp: () async {
         // * Create a plain FILE at the path the bloc will try to use as a
         // * directory, so Directory(...).create() throws.
-        File('${tempExportDir.path}/blocked').writeAsStringSync('not a directory');
+        File(
+          '${tempExportDir.path}/blocked',
+        ).writeAsStringSync('not a directory');
       },
       build: () => ExportBloc(repository),
       act: (bloc) => bloc.add(
@@ -110,7 +119,6 @@ void main() {
           params: const ExportParams(),
           exportDirectory: '${tempExportDir.path}/blocked',
           labels: const {},
-          currencySymbol: 'Rp',
         ),
       ),
       wait: const Duration(milliseconds: 200),

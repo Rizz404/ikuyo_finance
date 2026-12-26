@@ -164,7 +164,6 @@ void main() {
             ),
             exportDirectory: dir.path,
             labels: const {},
-            currencySymbol: 'Rp',
           )
           .run();
       final path = r.getOrElse((f) => throw Exception(f.message)).data!;

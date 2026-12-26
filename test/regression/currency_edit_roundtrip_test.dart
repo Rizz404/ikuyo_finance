@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/currency/service/currency_migration_service.dart';
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
-import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/asset/models/create_asset_params.dart';
@@ -45,7 +45,7 @@ void main() {
 
   int minor(double value) => amountToMinor(
     value,
-    storedCurrency(app.storage.store).decimalDigits,
+    CurrencyBook.digits(CurrencyBook.read(app.storage.store).main),
   );
 
   tearDown(() => app.close());

@@ -1,5 +1,6 @@
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/constants/server_limits.dart';
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
@@ -60,6 +61,16 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         )
         .findFirstAndClose();
     if (asset == null) throw Exception('Aset tidak ditemukan');
+
+    final book = CurrencyBook.read(_storage.store);
+    final currency = book.of(asset);
+    final wrong =
+        template.currency != null && template.currency != currency ||
+        // * Pindah ke aset bermata uang lain: nominal baru wajib diisi
+        item.amountMinor != null &&
+            book.of(item.asset.target) != currency &&
+            template.currency == null;
+    if (wrong) throw Exception('Isi nominal dalam mata uang aset tujuan');
 
     Category? category;
     if (template.categoryUlid case final ulid?) {

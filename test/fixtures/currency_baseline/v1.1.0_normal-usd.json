@@ -479,12 +479,11 @@
   "$ 0.00"
  ],
  "screenAssetStatistic": [
-  "$ 90.46",
-  "$ 90.46",
-  "$ 87.87",
-  "$ 2.59"
+  "$ 2,604.06",
+  "$ 3,109.48"
  ],
  "screenDataCheck": [
   "Uncategorized income, check whether it is really an expense · $ 18.50"
- ]
+ ],
+ "screenOrphans": []
 }

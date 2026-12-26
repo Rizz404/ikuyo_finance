@@ -1,6 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/statistic/bloc/statistic_bloc.dart';
 import 'package:ikuyo_finance/features/statistic/models/category_summary.dart';
@@ -10,6 +10,7 @@ import 'package:ikuyo_finance/shared/widgets/app_text.dart';
 class StatisticChartView extends StatefulWidget {
   final List<CategorySummary> summaries;
   final double total;
+  final MoneyTotal? money;
   final StatisticChartType chartType;
   final bool isIncome;
   final ValueChanged<StatisticChartType> onChartTypeChanged;
@@ -18,6 +19,7 @@ class StatisticChartView extends StatefulWidget {
     super.key,
     required this.summaries,
     required this.total,
+    this.money,
     required this.chartType,
     required this.isIncome,
     required this.onChartTypeChanged,
@@ -125,7 +127,9 @@ class _StatisticChartViewState extends State<StatisticChartView> {
         ),
         const SizedBox(height: 4),
         AppText(
-          context.formatMoney(widget.total),
+          widget.money == null
+              ? context.formatMoney(widget.total, context.mainCurrency)
+              : context.formatTotal(widget.money!),
           style: AppTextStyle.headlineMedium,
           fontWeight: FontWeight.bold,
           color: color,
@@ -237,7 +241,7 @@ class _StatisticChartViewState extends State<StatisticChartView> {
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
               final summary = widget.summaries[groupIndex];
               return BarTooltipItem(
-                '${summary.categoryName}\n${context.formatMoney(summary.totalAmount)}',
+                '${summary.categoryName}\n${context.formatMoney(summary.totalAmount, context.mainCurrency)}',
                 TextStyle(
                   color: context.colorScheme.onInverseSurface,
                   fontSize: 12,
@@ -403,7 +407,7 @@ class _StatisticChartViewState extends State<StatisticChartView> {
                 if (index >= widget.summaries.length) return null;
                 final summary = widget.summaries[index];
                 return LineTooltipItem(
-                  '${summary.categoryName}\n${context.formatMoney(summary.totalAmount)}',
+                  '${summary.categoryName}\n${context.formatMoney(summary.totalAmount, context.mainCurrency)}',
                   TextStyle(
                     color: context.colorScheme.onInverseSurface,
                     fontSize: 12,

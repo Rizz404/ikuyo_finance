@@ -209,6 +209,36 @@ Urutannya 0 sampai 9; **0 sampai 7 selesai**. Tiap bagian satu commit atau lebih
 - **Test:** satu mata uang menghasilkan angka yang sama persis seperti sebelumnya; campuran mata uang ditandai perkiraan.
 - **Selesai kalau:** tidak ada tampilan yang memakai mata uang global untuk nominal aset.
 
+#### Aturan
+
+- Nominal transaksi dan item otomatis selalu dalam mata uang asetnya, termasuk jumlah desimalnya.
+- Transaksi tanpa aset memakai `legacyCurrency`, dan hanya bisa dipindahkan ke aset bermata uang sama.
+- Memindahkan transaksi atau item ke aset bermata uang lain mewajibkan nominal baru; angka lama tidak dipakai atau dikonversi.
+- Mata uang aset terkunci kalau pernah punya transaksi atau item otomatis, termasuk yang terhapus (sama dengan `AssetHasHistory` di server). Mata uang anggaran bisa diganti bersama batas baru.
+- Mengganti mata uang utama tidak mengubah nominal, aset, atau anggaran. Aset kosong (tanpa riwayat, saldo 0) hanya ikut berganti kalau pengguna menyetujui tawarannya.
+- Total dijumlah dalam integer per mata uang, baru dikonversi. "≈" hanya kalau ada yang dikonversi.
+- Tidak ada kurs bawaan. Tanpa kurs yang pernah berhasil diambil, total ditampilkan per mata uang dengan keterangan; tanggal kurs ditampilkan.
+- Filter dan urutan nominal data campuran memakai nilai konversi ke mata uang utama. Tanpa kurs, daftar dikelompokkan per mata uang dan rentang nominal hanya berlaku untuk kelompok mata uang utama.
+- Ekspor Excel menulis mata uang di tiap baris dan tidak menjumlahkan mata uang berbeda.
+- Tugas latar membukukan dalam mata uang aset; notifikasi tidak memuat nominal.
+
+#### Pemakaian mata uang
+
+| Tempat | Mata uang |
+|---|---|
+| Saldo di daftar aset, formulir aset | Aset |
+| Formulir transaksi, salin banyak, formulir item otomatis | Aset terpilih; utama sebelum aset dipilih |
+| Baris transaksi, ubin grup dan item otomatis, perbaikan Periksa Data | Aset (tanpa aset: `legacyCurrency`) |
+| Transaksi tanpa aset | `legacyCurrency` |
+| Batas anggaran, formulir anggaran | Anggaran (baru: utama) |
+| Pengeluaran anggaran | Dikonversi ke mata uang anggaran |
+| Total harian, bulanan, kalender, statistik, statistik aset | Utama |
+| Nilai filter dan urutan nominal (transaksi, aset, anggaran) | Utama |
+| Ekspor Excel | Aset, per baris dan per blok total |
+| Aset baru dan bawaan | Utama |
+| Migrasi data, impor backup 1.x/2.x | Mata uang data lama |
+| Backup 3.0.0 | Utama, `legacyCurrency`, dan mata uang tiap aset dan anggaran |
+
 ### 9. Uji Android, data nyata, lalu rilis
 
 - **Isi:** migrasi dari v1.1.1 terpasang ke versi baru di perangkat Android, tugas latar, dimatikan paksa saat migrasi, dan salinan data nyata. Butuh perangkat dan izin untuk uji di perangkat.

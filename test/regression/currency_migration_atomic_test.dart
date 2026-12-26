@@ -1,8 +1,8 @@
-// Regression: CORE-5 / A09. Konversi massal sudah dibuang; mata uang hanya bisa
-// diganti selama belum ada nominal, sehingga nominal tidak pernah berubah arti.
+// Regression: CORE-5 / A09. Nominal tidak pernah berubah arti: mengganti mata
+// uang utama tidak menyentuh nominal, aset, atau anggaran apa pun.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikuyo_finance/core/currency/currency.dart';
-import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
+import 'package:ikuyo_finance/core/storage/data_version.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
@@ -23,45 +23,82 @@ void main() {
   });
   tearDown(() => store.close());
 
-  CurrencyCode stored() => storedCurrency(store.storage.store).code;
+  CurrencyBook book() => CurrencyBook.read(store.storage.store);
 
-  final amounts = <String, void Function()>{
-    'saldo awal aset': () => store.storage.box<Asset>().put(
-      Asset(name: 'A', type: 0, openingBalanceMinor: 168000, currency: 'idr'),
-    ),
-    'transaksi': () =>
-        store.storage.box<Transaction>().put(Transaction(amountMinor: 16800)),
-    'anggaran': () => store.storage.box<Budget>().put(
-      Budget(amountLimitMinor: 33600, currency: 'idr'),
-    ),
-    'item otomatis': () => store.storage.box<AutoTransactionItem>().put(
-      AutoTransactionItem(amountMinor: 500),
-    ),
-  };
-
-  for (final MapEntry(key: name, value: seed) in amounts.entries) {
-    test('dikunci kalau sudah ada $name', () {
-      seed();
-
-      expect(service.changeCurrency(CurrencyCode.usd), isFalse);
-      expect(stored(), CurrencyCode.idr);
-    });
-  }
-
-  test('tanpa nominal: penanda, aset, dan anggaran ikut berganti', () {
-    store.storage.box<Asset>().put(
-      Asset(name: 'A', type: 0, openingBalanceMinor: 0, currency: 'idr'),
+  test('mengganti mata uang utama tidak mengubah data apa pun', () {
+    final asset = Asset(
+      name: 'A',
+      type: 0,
+      openingBalanceMinor: 168000,
+      currency: 'idr',
+    );
+    store.storage.box<Asset>().put(asset);
+    store.storage.box<Transaction>().put(
+      Transaction(amountMinor: 16800)..asset.target = asset,
     );
     store.storage.box<Budget>().put(
-      Budget(amountLimitMinor: 100, currency: 'idr', deletedAt: DateTime.now()),
+      Budget(amountLimitMinor: 33600, currency: 'idr'),
+    );
+    store.storage.box<AutoTransactionItem>().put(
+      AutoTransactionItem(amountMinor: 500)..asset.target = asset,
     );
 
-    expect(service.changeCurrency(CurrencyCode.usd), isTrue);
+    for (final code in CurrencyCode.values) {
+      service.changeCurrency(code);
+    }
+    service.changeCurrency(CurrencyCode.usd);
 
-    expect(stored(), CurrencyCode.usd);
-    expect(store.storage.box<Asset>().getAll().single.currency, 'usd');
-    final budget = store.storage.box<Budget>().getAll().single;
-    expect(budget.currency, 'usd');
-    expect(budget.amountLimitMinor, 100);
+    expect(book().main, CurrencyCode.usd);
+    // * Data tanpa aset tetap dibaca dalam mata uang lamanya
+    expect(book().legacy, CurrencyCode.idr);
+    final stored = store.storage.box<Asset>().getAll().single;
+    expect(stored.currency, 'idr');
+    expect(stored.openingBalanceMinor, 168000);
+    expect(store.storage.box<Budget>().getAll().single.currency, 'idr');
+    expect(store.storage.box<Budget>().getAll().single.amountLimitMinor, 33600);
+    expect(store.storage.box<Transaction>().getAll().single.amountMinor, 16800);
+    expect(
+      store.storage.box<AutoTransactionItem>().getAll().single.amountMinor,
+      500,
+    );
+  });
+
+  test('mata uang data lama dari migrasi tidak ikut berganti', () {
+    store.storage.box<DataVersion>().removeAll();
+    store.storage.box<DataVersion>().put(
+      DataVersion(version: 1, legacyCurrency: 'usd'),
+    );
+
+    service.changeCurrency(CurrencyCode.jpy);
+
+    expect(book().main, CurrencyCode.jpy);
+    expect(book().legacy, CurrencyCode.usd);
+  });
+
+  test('aset kosong tanpa riwayat hanya berubah atas permintaan', () {
+    final empty = Asset(name: 'Kosong', type: 0, currency: 'idr')
+      ..openingBalanceMinor = 0;
+    final filled = Asset(name: 'Isi', type: 0, currency: 'idr')
+      ..openingBalanceMinor = 5;
+    final used = Asset(name: 'Pernah', type: 0, currency: 'idr')
+      ..openingBalanceMinor = 0;
+    store.storage.box<Asset>().putMany([empty, filled, used]);
+    // * Transaksi terhapus tetap riwayat
+    store.storage.box<Transaction>().put(
+      Transaction(amountMinor: 1, deletedAt: DateTime.now())
+        ..asset.target = used,
+    );
+
+    service.changeCurrency(CurrencyCode.usd);
+    expect(
+      [for (final a in service.emptyAssetsNotIn(CurrencyCode.usd)) a.name],
+      ['Kosong'],
+    );
+    service.useCurrencyForEmptyAssets(CurrencyCode.usd);
+
+    expect(
+      {for (final a in store.storage.box<Asset>().getAll()) a.name: a.currency},
+      {'Kosong': 'usd', 'Isi': 'idr', 'Pernah': 'idr'},
+    );
   });
 }

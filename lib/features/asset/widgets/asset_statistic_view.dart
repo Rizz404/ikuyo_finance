@@ -1,7 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
+import 'package:ikuyo_finance/shared/widgets/rate_note.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
@@ -49,13 +50,12 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
     }
   }
 
-  Map<AssetType, double> _groupByType() {
-    final map = <AssetType, double>{};
-    for (final asset in widget.assets) {
-      map[asset.assetType] =
-          (map[asset.assetType] ?? 0) + context.amountOf(asset.balanceMinor!);
+  MoneyTotal _total(Iterable<Asset> assets) {
+    final bag = MoneyBag();
+    for (final asset in assets) {
+      bag.add(context.currencyOf(asset.currency), asset.balanceMinor!);
     }
-    return map;
+    return context.totalOf(bag);
   }
 
   @override
@@ -64,16 +64,22 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
       return _buildEmptyState(context);
     }
 
-    final totalBalance = context.amountOf(
-      widget.assets.fold<int>(0, (sum, a) => sum + a.balanceMinor!),
-    );
-    final byType = _groupByType();
-    final sortedEntries = byType.entries.where((e) => e.value > 0).toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    // * Saldo positif saja yang masuk grafik, sama seperti sebelumnya
+    final total = _total(widget.assets);
+    final byType = {
+      for (final type in AssetType.values)
+        if (widget.assets.any((a) => a.assetType == type))
+          type: _total(widget.assets.where((a) => a.assetType == type)),
+    };
+    final sortedEntries = [
+      for (final e in byType.entries)
+        if ((e.value.amount ?? 0) > 0) MapEntry(e.key, e.value.amount!),
+    ]..sort((a, b) => b.value.compareTo(a.value));
+    final totalBalance = total.amount ?? 0;
 
     return CustomScrollView(
       slivers: [
-        SliverToBoxAdapter(child: _buildSummaryCard(context, totalBalance)),
+        SliverToBoxAdapter(child: _buildSummaryCard(context, total)),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
@@ -81,7 +87,9 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
           ),
         ),
         SliverToBoxAdapter(
-          child: _buildTypeBreakdown(context, sortedEntries, totalBalance),
+          child: total.amount == null
+              ? _buildUnconverted(context, byType)
+              : _buildTypeBreakdown(context, sortedEntries, totalBalance),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 80)),
       ],
@@ -115,7 +123,27 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
     );
   }
 
-  Widget _buildSummaryCard(BuildContext context, double totalBalance) {
+  // * Tanpa kurs tidak ada persentase, jadi saldo tiap jenis ditampilkan saja
+  Widget _buildUnconverted(
+    BuildContext context,
+    Map<AssetType, MoneyTotal> byType,
+  ) => Column(
+    children: [
+      for (final MapEntry(:key, :value) in byType.entries)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.circle, size: 12, color: _colorForType(key)),
+          title: AppText(_nameForType(key), style: AppTextStyle.bodyMedium),
+          subtitle: AppText(
+            context.formatTotal(value),
+            style: AppTextStyle.bodyMedium,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+    ],
+  );
+
+  Widget _buildSummaryCard(BuildContext context, MoneyTotal total) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(16),
@@ -148,20 +176,23 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
                 size: 24,
               ),
               const SizedBox(width: 8),
-              AppText(
-                LocaleKeys.assetStatisticTotalBalance.tr(),
-                style: AppTextStyle.titleSmall,
-                color: Colors.white.withValues(alpha: 0.9),
+              Flexible(
+                child: AppText(
+                  LocaleKeys.assetStatisticTotalBalance.tr(),
+                  style: AppTextStyle.titleSmall,
+                  color: Colors.white.withValues(alpha: 0.9),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           AppText(
-            context.formatMoney(totalBalance),
+            context.formatTotal(total),
             style: AppTextStyle.headlineMedium,
             fontWeight: FontWeight.bold,
             color: Colors.white,
           ),
+          RateNote(total, color: Colors.white),
           const SizedBox(height: 8),
           AppText(
             '${widget.assets.length} ${LocaleKeys.assetStatisticAssetCount.tr()}',
@@ -300,7 +331,7 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
                             fontWeight: FontWeight.w500,
                           ),
                           AppText(
-                            context.formatMoney(amount),
+                            context.formatMoney(amount, context.mainCurrency),
                             style: AppTextStyle.bodyMedium,
                             fontWeight: FontWeight.w600,
                           ),

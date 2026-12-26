@@ -115,6 +115,7 @@ class _StatisticScreenState extends State<StatisticScreen>
         StatisticContentView(
           summaries: state.summary.expenseSummaries,
           total: state.summary.totalExpense,
+          money: state.summary.expense,
           chartType: state.chartType,
           isIncome: false,
           onChartTypeChanged: (type) => context.read<StatisticBloc>().add(
@@ -127,6 +128,7 @@ class _StatisticScreenState extends State<StatisticScreen>
         StatisticContentView(
           summaries: state.summary.incomeSummaries,
           total: state.summary.totalIncome,
+          money: state.summary.income,
           chartType: state.chartType,
           isIncome: true,
           onChartTypeChanged: (type) => context.read<StatisticBloc>().add(

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/theme/app_colors.dart';
@@ -122,7 +121,6 @@ class _ExportScreenState extends State<ExportScreen> {
         ),
         exportDirectory: _exportDirectory,
         labels: labels,
-        currencySymbol: context.read<CurrencyCubit>().state.currency.symbol,
       ),
     );
   }
@@ -142,6 +140,7 @@ class _ExportScreenState extends State<ExportScreen> {
       'col.amount': LocaleKeys.exportExcelColAmount.tr(),
       'col.description': LocaleKeys.exportExcelColDescription.tr(),
       'col.createdAt': LocaleKeys.exportExcelColCreatedAt.tr(),
+      'col.currency': LocaleKeys.exportExcelColCurrency.tr(),
       'col.name': LocaleKeys.exportExcelColName.tr(),
       'col.type': LocaleKeys.exportExcelColType.tr(),
       'col.balance': LocaleKeys.exportExcelColBalance.tr(),
@@ -323,8 +322,7 @@ class _ExportScreenState extends State<ExportScreen> {
           headerTrailing: _buildSelectAllRow(
             allUlids: assets.map((a) => a.ulid).toSet(),
             excludedUlids: _excludedAssetUlids,
-            onSelectAll: () =>
-                setState(() => _excludedAssetUlids.clear()),
+            onSelectAll: () => setState(() => _excludedAssetUlids.clear()),
             onDeselectAll: () => setState(
               () => _excludedAssetUlids
                 ..clear()
@@ -358,8 +356,7 @@ class _ExportScreenState extends State<ExportScreen> {
           headerTrailing: _buildSelectAllRow(
             allUlids: categories.map((c) => c.ulid).toSet(),
             excludedUlids: _excludedCategoryUlids,
-            onSelectAll: () =>
-                setState(() => _excludedCategoryUlids.clear()),
+            onSelectAll: () => setState(() => _excludedCategoryUlids.clear()),
             onDeselectAll: () => setState(
               () => _excludedCategoryUlids
                 ..clear()
@@ -465,8 +462,7 @@ class _ExportScreenState extends State<ExportScreen> {
           color: AppButtonColor.primary,
           isLoading: state.status == ExportStatus.loading,
           onPressed:
-              (state.status == ExportStatus.loading ||
-                  _exportDirectory.isEmpty)
+              (state.status == ExportStatus.loading || _exportDirectory.isEmpty)
               ? null
               : _handleExport,
         );
@@ -571,17 +567,15 @@ class _DatePickerField extends StatelessWidget {
               child: AppText(
                 value != null ? dateFormat.format(value!) : label,
                 style: AppTextStyle.bodyMedium,
-                color: value != null ? colors.textPrimary : colors.textSecondary,
+                color: value != null
+                    ? colors.textPrimary
+                    : colors.textSecondary,
               ),
             ),
             if (value != null)
               GestureDetector(
                 onTap: () => onPicked(null),
-                child: Icon(
-                  Icons.clear,
-                  size: 16,
-                  color: colors.textSecondary,
-                ),
+                child: Icon(Icons.clear, size: 16, color: colors.textSecondary),
               ),
           ],
         ),

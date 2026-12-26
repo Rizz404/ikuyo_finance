@@ -1,7 +1,9 @@
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 import 'package:ikuyo_finance/core/id/entity_id.dart';
-import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
+import 'package:ikuyo_finance/core/currency/utils/money.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/utils/local_time.dart';
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
@@ -32,18 +34,36 @@ bool _isKindMismatch(Category category, CategoryType? type) =>
     type != null && type != category.categoryType;
 
 const _kindMismatchMessage = 'Jenis transaksi harus sama dengan jenis kategori';
+const _currencyMismatchMessage =
+    'Transaksi tanpa aset hanya bisa dipindahkan ke aset bermata uang sama';
+const _newAmountMessage = 'Isi nominal dalam mata uang aset tujuan';
 
 class TransactionRepositoryImpl implements TransactionRepository {
   final ObjectBoxStorage _storage;
 
-  const TransactionRepositoryImpl(this._storage);
+  /// Kurs terakhir yang berhasil diambil; null berarti tidak dikonversi
+  final RateReader? _rates;
+
+  const TransactionRepositoryImpl(this._storage, [this._rates]);
 
   Box<Transaction> get _box => _storage.box<Transaction>();
   Box<Asset> get _assetBox => _storage.box<Asset>();
   Box<Category> get _categoryBox => _storage.box<Category>();
 
-  int get _digits => storedCurrency(_storage.store).decimalDigits;
-  int _toMinor(double amount) => amountToMinor(amount, _digits);
+  CurrencyBook get _book => CurrencyBook.read(_storage.store);
+
+  // * Jumlah desimal mengikuti mata uang asetnya, bukan mata uang utama
+  int _toMinor(double amount, CurrencyCode code) =>
+      amountToMinor(amount, CurrencyBook.digits(code));
+
+  bool _wrongCurrency(CurrencyCode? typed, Asset? asset) =>
+      typed != null && typed != _book.of(asset);
+
+  /// Apakah semua nominal sudah dalam mata uang utama
+  bool _singleCurrency(CurrencyBook book) => {
+    book.legacy,
+    for (final asset in _assetBox.getAll()) book.of(asset),
+  }.every((code) => code == book.main);
 
   // * Data terhapus diperlakukan sama seperti tidak ada
   Asset? _findAsset(String ulid) => _assetBox
@@ -76,12 +96,16 @@ class TransactionRepositoryImpl implements TransactionRepository {
           if (asset == null) {
             throw Exception('Aset tidak ditemukan');
           }
+          if (_wrongCurrency(params.amountCurrency, asset)) {
+            throw Exception(_newAmountMessage);
+          }
 
           // * Tanpa tanggal pilihan: tanggal tercatat = saat dibuat (F6)
           final recordedAt = DateTime.now();
           final date = params.transactionDate ?? recordedAt;
           final transaction = Transaction(
-            amountMinor: params.amountMinor ?? _toMinor(params.amount),
+            amountMinor:
+                params.amountMinor ?? _toMinor(params.amount, _book.of(asset)),
             transactionDate: date,
             occurredOn: localDay(date),
             isAdjustment: false,
@@ -128,7 +152,8 @@ class TransactionRepositoryImpl implements TransactionRepository {
         return Failure(
           message:
               error.toString().contains('tidak ditemukan') ||
-                  error.toString().contains(_kindMismatchMessage)
+                  error.toString().contains(_kindMismatchMessage) ||
+                  error.toString().contains(_newAmountMessage)
               ? error.toString()
               : 'Gagal membuat transaksi. Silakan coba lagi.',
         );
@@ -196,6 +221,17 @@ class TransactionRepositoryImpl implements TransactionRepository {
             continue;
           }
 
+          if (_wrongCurrency(params.amountCurrency, asset)) {
+            failedTransactions.add(
+              BulkCreateFailure(
+                params: params,
+                errorMessage: _newAmountMessage,
+                index: i,
+              ),
+            );
+            continue;
+          }
+
           // * Tanpa tanggal pilihan: tanggal tercatat = saat dibuat (F6)
           final recordedAt = DateTime.now();
           final date = params.transactionDate ?? recordedAt;
@@ -209,7 +245,8 @@ class TransactionRepositoryImpl implements TransactionRepository {
                   ),
             recurringItemUlid: recurring?.itemUlid,
             scheduledFor: recurring?.scheduledFor,
-            amountMinor: params.amountMinor ?? _toMinor(params.amount),
+            amountMinor:
+                params.amountMinor ?? _toMinor(params.amount, _book.of(asset)),
             transactionDate: date,
             occurredOn:
                 recurring?.scheduledFor.substring(0, 10) ?? localDay(date),
@@ -304,16 +341,25 @@ class TransactionRepositoryImpl implements TransactionRepository {
         );
         if (dateCondition != null) conditions.add(dateCondition);
 
-        // * Amount range filter
+        // * Filter nominal. Data campuran dibandingkan menurut nilai konversi,
+        // * jadi tidak bisa disaring di query
         final min = params.minAmount;
         final max = params.maxAmount;
-        if (min != null) {
+        final book = _book;
+        final byAmount =
+            min != null ||
+            max != null ||
+            params.sortBy == TransactionSortBy.amount;
+        final mixed = byAmount && !_singleCurrency(book);
+        if (min != null && !mixed) {
           conditions.add(
-            Transaction_.amountMinor.greaterOrEqual(_toMinor(min)),
+            Transaction_.amountMinor.greaterOrEqual(_toMinor(min, book.main)),
           );
         }
-        if (max != null) {
-          conditions.add(Transaction_.amountMinor.lessOrEqual(_toMinor(max)));
+        if (max != null && !mixed) {
+          conditions.add(
+            Transaction_.amountMinor.lessOrEqual(_toMinor(max, book.main)),
+          );
         }
 
         // * Case-insensitive search by description
@@ -369,6 +415,22 @@ class TransactionRepositoryImpl implements TransactionRepository {
           filteredResults = filteredResults
               .where((t) => t.category.target?.ulid == params.categoryUlid)
               .toList();
+        }
+
+        if (mixed) {
+          filteredResults = arrangeByAmount(
+            filteredResults,
+            currencyOf: book.ofTransaction,
+            minorOf: (t) => t.amountMinor!,
+            main: book.main,
+            rates: _rates?.call(),
+            min: min,
+            max: max,
+            descending: params.sortBy == TransactionSortBy.amount
+                ? params.sortOrder == SortOrder.descending
+                : null,
+            tieBreak: (a, b) => a.id.compareTo(b.id),
+          );
         }
 
         // * Cursor-based pagination (offset-based internally)
@@ -463,9 +525,6 @@ class TransactionRepositoryImpl implements TransactionRepository {
           final oldDirection = transaction.direction;
 
           // * Update fields jika ada
-          if (params.amount != null) {
-            transaction.amountMinor = _toMinor(params.amount!);
-          }
           if (params.transactionDate != null) {
             transaction.transactionDate = params.transactionDate;
             transaction.occurredOn = localDay(params.transactionDate!);
@@ -485,7 +544,33 @@ class TransactionRepositoryImpl implements TransactionRepository {
               throw Exception('Aset tidak ditemukan');
             }
 
+            final book = _book;
+            if (book.of(newAsset) != book.ofTransaction(transaction)) {
+              // * Tanpa aset: angkanya milik mata uang lama, jadi hanya boleh
+              // * ke aset bermata uang sama
+              if (transaction.asset.target == null) {
+                throw Exception(_currencyMismatchMessage);
+              }
+              // * Angka lama tidak boleh berganti arti diam-diam
+              if (params.amount == null || params.amountCurrency == null) {
+                throw Exception(_newAmountMessage);
+              }
+            }
+
             transaction.asset.target = newAsset;
+          }
+
+          if (params.amount != null) {
+            if (_wrongCurrency(
+              params.amountCurrency,
+              transaction.asset.target,
+            )) {
+              throw Exception(_newAmountMessage);
+            }
+            transaction.amountMinor = _toMinor(
+              params.amount!,
+              _book.ofTransaction(transaction),
+            );
           }
 
           // * Update category jika ada
@@ -529,7 +614,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
         return Failure(
           message:
               error.toString().contains('tidak ditemukan') ||
-                  error.toString().contains(_kindMismatchMessage)
+                  error.toString().contains(_kindMismatchMessage) ||
+                  error.toString().contains(_currencyMismatchMessage) ||
+                  error.toString().contains(_newAmountMessage)
               ? error.toString()
               : 'Gagal memperbarui transaksi. Silakan coba lagi.',
         );
@@ -611,47 +698,38 @@ class TransactionRepositoryImpl implements TransactionRepository {
           }
         }
 
-        // * Calculate totals (dijumlah dalam satuan terkecil)
-        final digits = _digits;
-        int totalOf(List<Transaction> rows) =>
-            rows.fold(0, (sum, t) => sum + t.amountMinor!);
-        var incomeMinor = 0;
-        var expenseMinor = 0;
-
-        // * Build income summaries
-        final incomeSummaries = <CategorySummary>[];
-        for (final entry in incomeByCategory.entries) {
-          final categoryTransactions = entry.value;
-          final total = totalOf(categoryTransactions);
-          incomeMinor += total;
-
-          incomeSummaries.add(
-            CategorySummary(
-              category: categoryTransactions.first.category.target,
-              totalAmount: minorToAmount(total, digits),
-              transactionCount: categoryTransactions.length,
-            ),
-          );
+        // * Dijumlah dalam satuan terkecil per mata uang, baru dikonversi
+        final book = _book;
+        final rates = _rates?.call();
+        MoneyTotal totalOf(Iterable<Transaction> rows) {
+          final bag = MoneyBag();
+          for (final t in rows) {
+            bag.add(book.ofTransaction(t), t.amountMinor!);
+          }
+          return bag.total(book.main, rates);
         }
 
-        // * Build expense summaries
-        final expenseSummaries = <CategorySummary>[];
-        for (final entry in expenseByCategory.entries) {
-          final categoryTransactions = entry.value;
-          final total = totalOf(categoryTransactions);
-          expenseMinor += total;
+        List<CategorySummary> summariesOf(
+          Map<String?, List<Transaction>> byCategory,
+        ) => [
+          for (final rows in byCategory.values)
+            () {
+              final total = totalOf(rows);
+              return CategorySummary(
+                category: rows.first.category.target,
+                total: total,
+                totalAmount: total.amount ?? 0,
+                transactionCount: rows.length,
+              );
+            }(),
+        ];
 
-          expenseSummaries.add(
-            CategorySummary(
-              category: categoryTransactions.first.category.target,
-              totalAmount: minorToAmount(total, digits),
-              transactionCount: categoryTransactions.length,
-            ),
-          );
-        }
-
-        final totalIncome = minorToAmount(incomeMinor, digits);
-        final totalExpense = minorToAmount(expenseMinor, digits);
+        final incomeSummaries = summariesOf(incomeByCategory);
+        final expenseSummaries = summariesOf(expenseByCategory);
+        final income = totalOf(incomeByCategory.values.expand((e) => e));
+        final expense = totalOf(expenseByCategory.values.expand((e) => e));
+        final totalIncome = income.amount ?? 0;
+        final totalExpense = expense.amount ?? 0;
 
         // * Calculate percentages and sort by amount descending
         final incomeWithPercentage = incomeSummaries.map((summary) {
@@ -669,6 +747,8 @@ class TransactionRepositoryImpl implements TransactionRepository {
         }).toList()..sort((a, b) => b.totalAmount.compareTo(a.totalAmount));
 
         final summary = StatisticSummary(
+          income: income,
+          expense: expense,
           totalIncome: totalIncome,
           totalExpense: totalExpense,
           incomeSummaries: incomeWithPercentage,

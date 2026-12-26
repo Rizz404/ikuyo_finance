@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
@@ -98,11 +99,19 @@ class _CategorySummaryTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    AppText(
-                      context.formatMoney(summary.totalAmount),
-                      style: AppTextStyle.bodyMedium,
-                      fontWeight: FontWeight.bold,
-                      color: color,
+                    Flexible(
+                      child: AppText(
+                        summary.total == null
+                            ? context.formatMoney(
+                                summary.totalAmount,
+                                context.mainCurrency,
+                              )
+                            : context.formatTotal(summary.total!),
+                        textAlign: TextAlign.end,
+                        style: AppTextStyle.bodyMedium,
+                        fontWeight: FontWeight.bold,
+                        color: color,
+                      ),
                     ),
                   ],
                 ),
@@ -126,7 +135,9 @@ class _CategorySummaryTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: AppText(
-                        '${summary.percentage.toStringAsFixed(1)}%',
+                        summary.total != null && summary.total!.amount == null
+                            ? '—'
+                            : '${summary.percentage.toStringAsFixed(1)}%',
                         style: AppTextStyle.labelSmall,
                         fontWeight: FontWeight.w600,
                         color: color,

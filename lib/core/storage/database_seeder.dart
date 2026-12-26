@@ -1,4 +1,4 @@
-import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
 import 'package:ikuyo_finance/core/id/seed_ids.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
@@ -235,7 +235,7 @@ class DatabaseSeeder {
       ),
     ];
 
-    final currency = storedCurrency(_storage.store).code.name;
+    final currency = CurrencyBook.read(_storage.store).main.name;
     for (final asset in assets) {
       asset.openingBalanceMinor = 0;
       asset.currency = currency;

@@ -55,7 +55,10 @@ class _Prefs implements SharedPreferences {
 
 class _OfflineRates implements ExchangeRateService {
   @override
-  Future<Map<CurrencyCode, double>> fetchRates() async => const {};
+  Future<ExchangeRates?> refresh() async => null;
+
+  @override
+  ExchangeRates? cached() => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -215,6 +218,7 @@ void main() {
     ).exportData().run()).getOrElse((f) => throw Exception(f.message)).data!;
     return BackupV3.fromJsonString(data.toJsonString());
   }
+
   void expectIntact(_DiskStore s, CurrencyCode marker, int balance) {
     expect(svc(s).readMarker(), marker);
     expect(s.storage.box<CurrencyMarker>().count(), 1);
@@ -276,12 +280,14 @@ void main() {
     final stale = _Prefs({StorageKeys.currency: 'usd'});
     final restarted = cubitFor(dst, stale);
     expect(restarted.state.currentCurrency, CurrencyCode.idr);
-    expect(amounts(dst), (
-      balance: 1680000,
-      amount: 168000,
-      limit: 336000,
-    ));
-    expect(restarted.formatAmount(1680000), 'Rp 1.680.000');
+    expect(amounts(dst), (balance: 1680000, amount: 168000, limit: 336000));
+    expect(
+      CurrencyConverter.format(
+        amount: 1680000,
+        currency: restarted.state.currency,
+      ),
+      'Rp 1.680.000',
+    );
     await restarted.close();
   });
 
@@ -500,21 +506,21 @@ void main() {
       expect(result.isRight(), isTrue, reason: '$result');
       await dst.restart();
       expect(svc(dst).readMarker(), CurrencyCode.idr);
-      expect(amounts(dst), (
-        balance: 1680000,
-        amount: 168000,
-        limit: 336000,
-      ));
+      expect(amounts(dst), (balance: 1680000, amount: 168000, limit: 336000));
     });
 
-    test('a store without a marker refuses to export instead of guessing',
-        () async {
-      final src = await newStore();
-      writeDataVersion(src.storage.store, null);
+    test(
+      'a store without a marker refuses to export instead of guessing',
+      () async {
+        final src = await newStore();
+        writeDataVersion(src.storage.store, null);
 
-      final result = await BackupRepositoryImpl(src.storage).exportData().run();
+        final result = await BackupRepositoryImpl(
+          src.storage,
+        ).exportData().run();
 
-      expect(result.isLeft(), isTrue);
-    });
+        expect(result.isLeft(), isTrue);
+      },
+    );
   });
 }

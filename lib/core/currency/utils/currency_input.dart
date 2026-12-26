@@ -1,4 +1,5 @@
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 
 /// Parse & format nominal yang diketik user di field currency.
 /// ! Satu sumber kebenaran untuk formatter, parser, dan validator agar
@@ -24,6 +25,10 @@ class CurrencyInput {
     if (parsed == null || !parsed.isFinite) return null;
     return parsed;
   }
+
+  /// Isi kolom untuk nominal tersimpan
+  static String formatMinor(int minor, Currency currency) =>
+      formatAmount(minorToAmount(minor, currency.decimalDigits), currency);
 
   /// Format angka menjadi teks input (tanpa simbol) sesuai separator
   /// mata uang, dengan bagian desimal dipertahankan.

@@ -1,3 +1,5 @@
+import 'package:ikuyo_finance/core/currency/service/exchange_rate_service.dart';
+import 'package:ikuyo_finance/core/currency/utils/money.dart';
 import 'package:ikuyo_finance/core/service/app_file_storage.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/di/service_locator.dart';
@@ -36,13 +38,14 @@ void setupRepositories() {
       () => AssetRepositoryImpl(
         getIt<ObjectBoxStorage>(),
         getIt<AppFileStorage>(),
+        _rates,
       ),
     )
     ..registerLazySingleton<BudgetRepository>(
-      () => BudgetRepositoryImpl(getIt<ObjectBoxStorage>()),
+      () => BudgetRepositoryImpl(getIt<ObjectBoxStorage>(), _rates),
     )
     ..registerLazySingleton<TransactionRepository>(
-      () => TransactionRepositoryImpl(getIt<ObjectBoxStorage>()),
+      () => TransactionRepositoryImpl(getIt<ObjectBoxStorage>(), _rates),
     )
     ..registerLazySingleton<BackupRepository>(
       () => BackupRepositoryImpl(getIt<ObjectBoxStorage>()),
@@ -54,3 +57,6 @@ void setupRepositories() {
       () => ExportRepositoryImpl(getIt<ObjectBoxStorage>()),
     );
 }
+
+/// Kurs terakhir yang berhasil diambil
+ExchangeRates? _rates() => getIt<ExchangeRateService>().cached();

@@ -1,5 +1,6 @@
 // Penanda hapus: data terhapus tidak boleh muncul, dihitung, atau dipakai di
 // mana pun. Satu test per tempat yang membaca, menghitung, atau menghapus data.
+import 'package:ikuyo_finance/features/asset/services/asset_history.dart';
 import 'dart:io';
 
 import 'package:excel_community/excel_community.dart';
@@ -844,7 +845,6 @@ void main() {
                     params: const ExportParams(),
                     exportDirectory: dir.path,
                     labels: const {},
-                    currencySymbol: 'Rp',
                   )
                   .run())
               .getOrElse((f) => throw Exception(f.message))
@@ -872,12 +872,11 @@ void main() {
       expect(report.lowercaseTransactionIds, 0);
     });
 
-    test('data terhapus tidak mengunci mata uang', () async {
+    // * Sama dengan server: riwayat terhapus pun mengunci mata uang aset
+    test('riwayat yang terhapus tetap mengunci mata uang aset', () async {
       await deleteOneOfEach();
-      // * Aset yang masih hidup di setUp belum punya nominal
-      store.storage.box<Asset>().put(asset..openingBalanceMinor = 0);
 
-      expect(CurrencyMigrationService(store.storage).hasAmounts(), isFalse);
+      expect(assetHasHistory(store.storage.store, asset.id), isTrue);
     });
   });
 }

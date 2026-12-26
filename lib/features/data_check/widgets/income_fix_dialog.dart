@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/features/asset/services/asset_balance.dart';
@@ -23,7 +24,10 @@ Future<bool> showIncomeFixDialog(
       content: Text(
         [
           if (label.isNotEmpty) label,
-          context.formatMinor(transaction.amountMinor),
+          context.formatMinor(
+            transaction.amountMinor,
+            context.currencyOf(transaction.asset.target?.currency),
+          ),
           DateFormat.yMMMd(
             context.locale.toString(),
           ).format(transaction.transactionDate ?? transaction.createdAt),
@@ -81,7 +85,10 @@ Future<bool> showIncomeFixDialog(
               LocaleKeys.dataCheckFixKeepBalance.tr(
                 namedArgs: {
                   'asset': asset.name,
-                  'balance': context.formatMinor(current),
+                  'balance': context.formatMinor(
+                    current,
+                    context.currencyOf(asset.currency),
+                  ),
                 },
               ),
               textAlign: TextAlign.center,
@@ -95,7 +102,10 @@ Future<bool> showIncomeFixDialog(
               LocaleKeys.dataCheckFixReduceBalance.tr(
                 namedArgs: {
                   'asset': asset.name,
-                  'balance': context.formatMinor(reduced),
+                  'balance': context.formatMinor(
+                    reduced,
+                    context.currencyOf(asset.currency),
+                  ),
                 },
               ),
               textAlign: TextAlign.center,

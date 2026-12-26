@@ -1,3 +1,4 @@
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
@@ -12,12 +13,16 @@ class CreateBudgetParams extends Equatable {
   final DateTime? startDate;
   final DateTime? endDate;
 
+  /// Null berarti mata uang utama
+  final CurrencyCode? currency;
+
   const CreateBudgetParams({
     required this.categoryUlid,
     required this.amountLimit,
     this.period = BudgetPeriod.monthly,
     this.startDate,
     this.endDate,
+    this.currency,
   });
 
   CreateBudgetParams copyWith({

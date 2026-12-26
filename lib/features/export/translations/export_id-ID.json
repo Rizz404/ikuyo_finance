@@ -45,7 +45,8 @@
         "type": "Tipe",
         "balance": "Saldo",
         "icon": "Ikon",
-        "color": "Warna"
+        "color": "Warna",
+        "currency": "Mata Uang"
       },
       "summary": {
         "totalIncome": "Total Pemasukan",

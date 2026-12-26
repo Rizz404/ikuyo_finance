@@ -95,7 +95,7 @@ class TransactionTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 AppText(
-                  '${isExpense ? '-' : '+'}${context.formatMinor(transaction.amountMinor)}',
+                  '${isExpense ? '-' : '+'}${context.formatMinor(transaction.amountMinor, context.currencyOf(transaction.asset.target?.currency))}',
                   style: AppTextStyle.bodyMedium,
                   fontWeight: FontWeight.bold,
                   color: isExpense

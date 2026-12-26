@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/features/budget/models/get_budgets_params.dart';
+import 'package:ikuyo_finance/shared/widgets/rate_note.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
@@ -94,7 +96,19 @@ class _BudgetScreenState extends State<BudgetScreen>
               ],
             ),
           ),
-          body: ScreenWrapper(child: _buildBody(context, state)),
+          body: ScreenWrapper(
+            child: Column(
+              children: [
+                MixedCurrencyNote(
+                  show:
+                      state.currentSortBy == BudgetSortBy.amountLimit ||
+                      state.currentMinAmountLimit != null ||
+                      state.currentMaxAmountLimit != null,
+                ),
+                Expanded(child: _buildBody(context, state)),
+              ],
+            ),
+          ),
           floatingActionButton: FloatingActionButton(
             heroTag: 'budget_fab',
             onPressed: () => context.pushToAddBudget(),

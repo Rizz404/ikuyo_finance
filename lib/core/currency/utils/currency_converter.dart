@@ -2,38 +2,9 @@ import 'package:intl/intl.dart';
 
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
 
-/// Utility class for currency conversion and formatting
+/// Format nominal. Konversi ada di `money.dart`
 class CurrencyConverter {
   CurrencyConverter._();
-
-  /// Convert amount from one currency to another
-  /// Uses USD as base currency for conversion
-  static double convert({
-    required double amount,
-    required Currency from,
-    required Currency to,
-  }) {
-    if (from.code == to.code) return amount;
-
-    // * Convert to USD first, then to target currency
-    final amountInUsd = amount / from.rateToUsd;
-    final convertedAmount = amountInUsd * to.rateToUsd;
-
-    return convertedAmount;
-  }
-
-  /// Convert amount from source currency to target currency code
-  static double convertByCode({
-    required double amount,
-    required CurrencyCode from,
-    required CurrencyCode to,
-  }) {
-    return convert(
-      amount: amount,
-      from: Currency.getByCode(from),
-      to: Currency.getByCode(to),
-    );
-  }
 
   /// Get locale string for currency formatting
   static String _getLocale(CurrencyCode code) {
@@ -87,40 +58,6 @@ class CurrencyConverter {
     return format(
       amount: amount,
       currency: Currency.getByCode(code),
-      showSymbol: showSymbol,
-      compact: compact,
-    );
-  }
-
-  /// Convert and format in one step
-  static String convertAndFormat({
-    required double amount,
-    required Currency from,
-    required Currency to,
-    bool showSymbol = true,
-    bool compact = false,
-  }) {
-    final converted = convert(amount: amount, from: from, to: to);
-    return format(
-      amount: converted,
-      currency: to,
-      showSymbol: showSymbol,
-      compact: compact,
-    );
-  }
-
-  /// Convert and format using currency codes
-  static String convertAndFormatByCode({
-    required double amount,
-    required CurrencyCode from,
-    required CurrencyCode to,
-    bool showSymbol = true,
-    bool compact = false,
-  }) {
-    return convertAndFormat(
-      amount: amount,
-      from: Currency.getByCode(from),
-      to: Currency.getByCode(to),
       showSymbol: showSymbol,
       compact: compact,
     );

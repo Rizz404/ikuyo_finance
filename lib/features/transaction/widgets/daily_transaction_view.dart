@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
+import 'package:ikuyo_finance/features/transaction/widgets/transaction_totals.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
@@ -156,16 +157,11 @@ class _DailyTransactionViewState extends State<DailyTransactionView> {
     required DateTime date,
     required List<Transaction> transactions,
   }) {
-    final totalIncome = context.amountOf(
-      transactions
-          .where((t) => t.direction == CategoryType.income)
-          .fold<int>(0, (sum, t) => sum + t.amountMinor!),
+    final totalIncome = context.totalOfTransactions(
+      transactions.where((t) => t.direction == CategoryType.income),
     );
-
-    final totalExpense = context.amountOf(
-      transactions
-          .where((t) => t.direction == CategoryType.expense)
-          .fold<int>(0, (sum, t) => sum + t.amountMinor!),
+    final totalExpense = context.totalOfTransactions(
+      transactions.where((t) => t.direction == CategoryType.expense),
     );
 
     return Column(
@@ -192,13 +188,16 @@ class _DailyTransactionViewState extends State<DailyTransactionView> {
     );
   }
 
+  bool _hasAmount(MoneyTotal total) =>
+      total.parts.isNotEmpty && (total.amount ?? 1) > 0;
+
   // * Date Header with totals
 
   Widget _dateHeader({
     required BuildContext context,
     required DateTime date,
-    required double totalIncome,
-    required double totalExpense,
+    required MoneyTotal totalIncome,
+    required MoneyTotal totalExpense,
   }) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -232,25 +231,27 @@ class _DailyTransactionViewState extends State<DailyTransactionView> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          Row(
-            children: [
-              if (totalIncome > 0) ...[
-                AppText(
-                  '+${context.formatMoney(totalIncome)}',
-                  style: AppTextStyle.labelMedium,
-                  color: context.semantic.success,
-                  fontWeight: FontWeight.w600,
-                ),
-                const SizedBox(width: 12),
+          Flexible(
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 12,
+              children: [
+                if (_hasAmount(totalIncome))
+                  AppText(
+                    '+${context.formatTotal(totalIncome)}',
+                    style: AppTextStyle.labelMedium,
+                    color: context.semantic.success,
+                    fontWeight: FontWeight.w600,
+                  ),
+                if (_hasAmount(totalExpense))
+                  AppText(
+                    '-${context.formatTotal(totalExpense)}',
+                    style: AppTextStyle.labelMedium,
+                    color: context.semantic.error,
+                    fontWeight: FontWeight.w600,
+                  ),
               ],
-              if (totalExpense > 0)
-                AppText(
-                  '-${context.formatMoney(totalExpense)}',
-                  style: AppTextStyle.labelMedium,
-                  color: context.semantic.error,
-                  fontWeight: FontWeight.w600,
-                ),
-            ],
+            ),
           ),
         ],
       ),

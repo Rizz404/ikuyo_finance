@@ -464,6 +464,22 @@
     "inUseByAutoBlocked": "This category is used by {count} automatic item(s). Change or delete them first.",
     "inUseTypeChangeBlocked": "The type of a category that is already used by transactions, budgets or automatic items cannot be changed."
   },
+  "currency": {
+    "assetLocked": "The currency cannot be changed once the asset has had transactions or automatic items.",
+    "budgetUnknown": "No exchange rates yet, so progress cannot be calculated.",
+    "changeFailed": "The main currency could not be changed",
+    "emptyAssetsAsk": "Also switch {count} empty asset(s), with no history and a zero balance, to {code}?",
+    "emptyAssetsChange": "Switch them",
+    "emptyAssetsKeep": "Keep as they are",
+    "estimate": "Estimate, rates from {date}",
+    "label": "Currency",
+    "listNotFiltered": "No exchange rates yet: the list is grouped by currency, and the amount range applies to {code} only.",
+    "mainChanged": "Main currency changed. Amounts stay as they are.",
+    "mixed": "Mixed",
+    "newAmountNeeded": "Enter the amount in {to}. The {from} figure is not converted.",
+    "orphanOnly": "Only assets in {code} are listed, because these amounts are in {code}.",
+    "ratesMissing": "No exchange rates yet, so each currency is shown on its own."
+  },
   "dataCheck": {
     "empty": "Nothing needs fixing",
     "entity": {
@@ -599,6 +615,7 @@
         "categoryType": "Category Type",
         "color": "Color",
         "createdAt": "Created At",
+        "currency": "Currency",
         "date": "Date",
         "description": "Description",
         "icon": "Icon",
@@ -663,11 +680,9 @@
     "setting": {
       "appearance": "APPEARANCE",
       "currency": "CURRENCY",
-      "currencyChangeSuccess": "Currency changed successfully",
-      "currencyLabel": "Currency",
-      "currencyLocked": "Currency is locked because amounts already exist",
-      "currencySubtitle": "Can be changed while there are no amounts yet",
-      "currencyTitle": "Currency",
+      "currencyLabel": "Main currency",
+      "currencySubtitle": "Used for totals. Assets keep their own currency.",
+      "currencyTitle": "Main currency",
       "language": "Language",
       "languageSubtitle": "Choose app language",
       "languageTitle": "Language",

@@ -1,3 +1,4 @@
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
@@ -22,6 +23,10 @@ class CreateTransactionParams extends Equatable {
   /// Diisi penjadwal; ID transaksinya diturunkan dari sini
   final RecurringOrigin? recurring;
 
+  /// Mata uang yang dilihat pengguna saat mengisi nominal; ditolak kalau
+  /// berbeda dari mata uang asetnya
+  final CurrencyCode? amountCurrency;
+
   const CreateTransactionParams({
     required this.assetUlid,
     this.categoryUlid,
@@ -32,6 +37,7 @@ class CreateTransactionParams extends Equatable {
     this.description,
     this.imagePath,
     this.recurring,
+    this.amountCurrency,
   });
 
   CreateTransactionParams copyWith({
@@ -56,6 +62,7 @@ class CreateTransactionParams extends Equatable {
       description: description != null ? description() : this.description,
       imagePath: imagePath != null ? imagePath() : this.imagePath,
       recurring: recurring,
+      amountCurrency: amountCurrency,
     );
   }
 
@@ -108,5 +115,6 @@ class CreateTransactionParams extends Equatable {
     description,
     imagePath,
     recurring,
+    amountCurrency,
   ];
 }

@@ -1,3 +1,4 @@
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
@@ -11,11 +12,15 @@ class CreateAssetParams extends Equatable {
   final double balance;
   final String? icon;
 
+  /// Null berarti mata uang utama
+  final CurrencyCode? currency;
+
   const CreateAssetParams({
     required this.name,
     required this.type,
     this.balance = 0,
     this.icon,
+    this.currency,
   });
 
   CreateAssetParams copyWith({

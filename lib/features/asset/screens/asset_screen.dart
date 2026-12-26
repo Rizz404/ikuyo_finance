@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/features/asset/models/get_assets_params.dart';
+import 'package:ikuyo_finance/shared/widgets/rate_note.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
@@ -96,7 +98,21 @@ class _AssetScreenState extends State<AssetScreen>
             controller: _tabController,
             children: [
               // * Tab 1: Daftar Aset
-              ScreenWrapper(child: _buildListView(context, state)),
+              ScreenWrapper(
+                child: Column(
+                  children: [
+                    // * Daftarnya hanya perlu keterangan kalau nominal
+                    // * dibandingkan
+                    MixedCurrencyNote(
+                      show:
+                          state.currentSortBy == AssetSortBy.balance ||
+                          state.currentMinBalance != null ||
+                          state.currentMaxBalance != null,
+                    ),
+                    Expanded(child: _buildListView(context, state)),
+                  ],
+                ),
+              ),
               // * Tab 2: Statistik
               ScreenWrapper(child: _AssetStatisticTab(state: state)),
             ],

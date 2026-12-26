@@ -1,3 +1,4 @@
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
@@ -14,6 +15,10 @@ class UpdateTransactionParams extends Equatable {
   final String? description;
   final String? imagePath;
 
+  /// Mata uang yang dilihat pengguna saat mengisi nominal; wajib kalau
+  /// transaksinya pindah ke aset bermata uang lain
+  final CurrencyCode? amountCurrency;
+
   const UpdateTransactionParams({
     required this.ulid,
     this.assetUlid,
@@ -23,6 +28,7 @@ class UpdateTransactionParams extends Equatable {
     this.transactionDate,
     this.description,
     this.imagePath,
+    this.amountCurrency,
   });
 
   UpdateTransactionParams copyWith({
@@ -46,6 +52,7 @@ class UpdateTransactionParams extends Equatable {
           : this.transactionDate,
       description: description != null ? description() : this.description,
       imagePath: imagePath != null ? imagePath() : this.imagePath,
+      amountCurrency: amountCurrency,
     );
   }
 
@@ -99,5 +106,6 @@ class UpdateTransactionParams extends Equatable {
     transactionDate,
     description,
     imagePath,
+    amountCurrency,
   ];
 }

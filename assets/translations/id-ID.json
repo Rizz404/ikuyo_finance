@@ -464,6 +464,22 @@
     "inUseByAutoBlocked": "Kategori ini dipakai oleh {count} item otomatis. Ubah atau hapus item itu terlebih dahulu.",
     "inUseTypeChangeBlocked": "Tipe kategori yang sudah dipakai transaksi, anggaran, atau item otomatis tidak dapat diubah."
   },
+  "currency": {
+    "assetLocked": "Mata uang tidak bisa diganti setelah aset pernah punya transaksi atau item otomatis.",
+    "budgetUnknown": "Kurs belum ada, jadi progres tidak bisa dihitung.",
+    "changeFailed": "Mata uang utama gagal diganti",
+    "emptyAssetsAsk": "Ganti juga {count} aset kosong, tanpa riwayat dan bersaldo nol, ke {code}?",
+    "emptyAssetsChange": "Ganti",
+    "emptyAssetsKeep": "Biarkan",
+    "estimate": "Perkiraan, kurs {date}",
+    "label": "Mata uang",
+    "listNotFiltered": "Kurs belum ada: daftar dikelompokkan per mata uang, dan rentang nominal hanya berlaku untuk {code}.",
+    "mainChanged": "Mata uang utama diganti. Nominal tidak berubah.",
+    "mixed": "Campuran",
+    "newAmountNeeded": "Isi nominal dalam {to}. Angka {from} tidak dikonversi.",
+    "orphanOnly": "Hanya aset bermata uang {code} yang ditampilkan, karena nominalnya dalam {code}.",
+    "ratesMissing": "Kurs belum ada, jadi tiap mata uang ditampilkan sendiri."
+  },
   "dataCheck": {
     "empty": "Tidak ada data yang perlu diperbaiki",
     "entity": {
@@ -599,6 +615,7 @@
         "categoryType": "Tipe Kategori",
         "color": "Warna",
         "createdAt": "Dibuat Pada",
+        "currency": "Mata Uang",
         "date": "Tanggal",
         "description": "Deskripsi",
         "icon": "Ikon",
@@ -663,11 +680,9 @@
     "setting": {
       "appearance": "TAMPILAN",
       "currency": "MATA UANG",
-      "currencyChangeSuccess": "Mata uang berhasil diubah",
-      "currencyLabel": "Mata Uang",
-      "currencyLocked": "Mata uang tidak bisa diganti karena sudah ada nominal",
-      "currencySubtitle": "Bisa diganti selama belum ada nominal",
-      "currencyTitle": "Mata Uang",
+      "currencyLabel": "Mata uang utama",
+      "currencySubtitle": "Dipakai untuk total. Aset tetap dengan mata uangnya.",
+      "currencyTitle": "Mata uang utama",
       "language": "Bahasa",
       "languageSubtitle": "Pilih bahasa aplikasi",
       "languageTitle": "Bahasa",

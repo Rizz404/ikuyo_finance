@@ -10,7 +10,6 @@ import 'package:excel_community/excel_community.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/features/asset/models/get_assets_params.dart';
 import 'package:ikuyo_finance/features/budget/models/get_budgets_params.dart';
@@ -45,11 +44,7 @@ Object _categories(List<CategorySummary> summaries) => [
 ];
 
 /// Angka dari repository, tanpa tanggal yang bergantung pada zona waktu
-Future<Map<String, Object>> _numbers(
-  TestApp app,
-  String exportDir,
-  String symbol,
-) async {
+Future<Map<String, Object>> _numbers(TestApp app, String exportDir) async {
   T get<T>(dynamic either) =>
       either.getOrElse((f) => throw Exception(f.message)).data as T;
 
@@ -160,7 +155,6 @@ Future<Map<String, Object>> _numbers(
           params: const ExportParams(),
           exportDirectory: exportDir,
           labels: const {},
-          currencySymbol: symbol,
         )
         .run(),
   );
@@ -209,11 +203,7 @@ void main() {
           install = Install.fromFixture(fixture);
           await install.migrate(preference: currency.name, currency: currency);
           app = await TestApp.boot(directory: install.database);
-          snapshot = await _numbers(
-            app,
-            '${install.root.path}/export',
-            Currency.getByCode(currency).symbol,
-          );
+          snapshot = await _numbers(app, '${install.root.path}/export');
         });
         addTearDown(() {
           app.close();
@@ -222,15 +212,26 @@ void main() {
 
         await tester.pumpWidget(app.build());
         await tester.pumpAndSettle();
+        // * Hanya layar yang tidak bergantung pada tanggal hari ini
         app.router.go('/asset');
         await tester.pumpAndSettle();
         snapshot['screenAssetList'] = _moneyOnScreen(tester);
-        await tester.tap(find.text('Statistics').first);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(TabBar),
+            matching: find.text('Statistic'),
+          ),
+        );
         await tester.pumpAndSettle();
         snapshot['screenAssetStatistic'] = _moneyOnScreen(tester);
-        app.router.go('/data-check');
-        await tester.pumpAndSettle();
-        snapshot['screenDataCheck'] = _moneyOnScreen(tester);
+        for (final (name, route) in [
+          ('screenDataCheck', '/data-check'),
+          ('screenOrphans', '/orphan-transactions'),
+        ]) {
+          app.router.go(route);
+          await tester.pumpAndSettle();
+          snapshot[name] = _moneyOnScreen(tester);
+        }
         await tester.pump(const Duration(seconds: 6));
         await tester.pumpAndSettle();
 

@@ -262,7 +262,8 @@ class AutoGroupTile extends StatelessWidget {
 
     final txName = item.description ?? '—';
     final category = item.category.target?.name;
-    final amount = context.amountOf(item.amountMinor);
+    final currency = context.currencyOf(item.asset.target?.currency);
+    final amount = context.amountOf(item.amountMinor, currency);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -299,7 +300,7 @@ class AutoGroupTile extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           AppText(
-            context.formatMoney(amount),
+            context.formatMoney(amount, currency),
             style: AppTextStyle.bodySmall,
             fontWeight: FontWeight.w600,
             color: context.colorScheme.primary,

@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
-import 'package:ikuyo_finance/core/currency/utils/currency_input.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/utils/toast_helper.dart';
@@ -22,6 +20,7 @@ import 'package:ikuyo_finance/shared/widgets/app_date_time_picker.dart';
 import 'package:ikuyo_finance/shared/widgets/app_dropdown.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text_field.dart';
+import 'package:ikuyo_finance/shared/widgets/currency_dropdown.dart';
 import 'package:ikuyo_finance/shared/widgets/screen_wrapper.dart';
 
 class BudgetUpsertScreen extends StatefulWidget {
@@ -49,6 +48,13 @@ class _BudgetUpsertScreenState extends State<BudgetUpsertScreen> {
   }
 
   List<Category> _categories = const [];
+  CurrencyCode? _picked;
+
+  CurrencyCode get _currency => _picked ?? _originalCurrency;
+
+  CurrencyCode get _originalCurrency =>
+      CurrencyCode.values.asNameMap()[widget.budget?.currency] ??
+      context.mainCurrency;
 
   // * Semua kategori pengeluaran, bukan hanya halaman pertama (AAOB-7)
   Future<void> _loadCategories() async {
@@ -100,10 +106,7 @@ class _BudgetUpsertScreenState extends State<BudgetUpsertScreen> {
       final categoryUlid = values['categoryUlid'] as String?;
       final amountLimitStr = values['amountLimit'] as String?;
       final amountLimit =
-          CurrencyInput.parse(
-            amountLimitStr,
-            context.read<CurrencyCubit>().state.currency,
-          ) ??
+          CurrencyInput.parse(amountLimitStr, Currency.getByCode(_currency)) ??
           0;
       final period = BudgetPeriod.values[values['period'] as int];
       // * Tanggal hanya berlaku untuk periode kustom (AAOB-8)
@@ -118,6 +121,7 @@ class _BudgetUpsertScreenState extends State<BudgetUpsertScreen> {
               ulid: widget.budget!.ulid,
               categoryUlid: categoryUlid,
               amountLimit: amountLimit,
+              currency: _currency,
               period: period,
               startDate: startDate,
               endDate: endDate,
@@ -131,6 +135,7 @@ class _BudgetUpsertScreenState extends State<BudgetUpsertScreen> {
             params: CreateBudgetParams(
               categoryUlid: categoryUlid,
               amountLimit: amountLimit,
+              currency: _currency,
               period: period,
               startDate: startDate,
               endDate: endDate,
@@ -244,32 +249,58 @@ class _BudgetUpsertScreenState extends State<BudgetUpsertScreen> {
                   ),
                   const SizedBox(height: 24),
 
+                  CurrencyDropdown(
+                    value: _currency,
+                    onChanged: (code) {
+                      final old = widget.budget?.amountLimitMinor;
+                      _formKey.currentState?.fields['amountLimit']?.didChange(
+                        code == _originalCurrency && old != null
+                            ? CurrencyInput.formatMinor(
+                                old,
+                                Currency.getByCode(code),
+                              )
+                            : '',
+                      );
+                      setState(() => _picked = code);
+                    },
+                  ),
+                  if (widget.isEdit && _currency != _originalCurrency) ...[
+                    const SizedBox(height: 4),
+                    AppText(
+                      LocaleKeys.currencyNewAmountNeeded.tr(
+                        namedArgs: {
+                          'from': _originalCurrency.name.toUpperCase(),
+                          'to': _currency.name.toUpperCase(),
+                        },
+                      ),
+                      style: AppTextStyle.bodySmall,
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+
                   // * Amount Limit Field
                   AppTextField(
+                    key: ValueKey('amountLimit_${_currency.name}'),
                     name: 'amountLimit',
                     label: LocaleKeys.budgetUpsertAmountLimitLabel.tr(),
-                    // * Format mengikuti mata uang aktif agar desimal tidak
+                    currency: _currency,
+                    // * Format mengikuti mata uang anggaran agar desimal tidak
                     // * dibulatkan saat edit (A16)
-                    initialValue: widget.budget == null
+                    initialValue:
+                        widget.budget == null || _currency != _originalCurrency
                         ? null
                         : context
-                              .amountOf(widget.budget!.amountLimitMinor)
-                              .toStringAsFixed(
-                                context
-                                    .read<CurrencyCubit>()
-                                    .state
-                                    .currency
-                                    .decimalDigits,
-                              ),
+                              .amountOf(
+                                widget.budget!.amountLimitMinor,
+                                _currency,
+                              )
+                              .toStringAsFixed(CurrencyBook.digits(_currency)),
                     placeHolder: LocaleKeys.budgetUpsertAmountLimitPlaceholder
                         .tr(),
                     type: AppTextFieldType.currency,
                     validator: (value) {
-                      final currency = context
-                          .read<CurrencyCubit>()
-                          .state
-                          .currency;
-                      return widget.isEdit
+                      final currency = Currency.getByCode(_currency);
+                      return widget.isEdit && _currency == _originalCurrency
                           ? UpdateBudgetValidator.amountLimit(value, currency)
                           : CreateBudgetValidator.amountLimit(value, currency);
                     },

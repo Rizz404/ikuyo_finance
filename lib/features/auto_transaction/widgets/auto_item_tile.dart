@@ -52,7 +52,10 @@ class AutoItemTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           AppText(
-            context.formatMinor(item.amountMinor),
+            context.formatMinor(
+              item.amountMinor,
+              context.currencyOf(item.asset.target?.currency),
+            ),
             style: AppTextStyle.bodySmall,
             color: context.colorScheme.outline,
           ),

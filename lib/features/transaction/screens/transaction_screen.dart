@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/features/transaction/models/get_transactions_params.dart';
+import 'package:ikuyo_finance/shared/widgets/rate_note.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
@@ -205,6 +207,12 @@ class _TransactionScreenState extends State<TransactionScreen>
                       );
                     },
                   ),
+                MixedCurrencyNote(
+                  byAmount:
+                      state.currentSortBy == TransactionSortBy.amount ||
+                      state.currentMinAmount != null ||
+                      state.currentMaxAmount != null,
+                ),
                 Expanded(child: _buildBody(context, state)),
               ],
             ),

@@ -4,7 +4,8 @@ import 'package:excel_community/excel_community.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
-import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/features/asset/services/asset_balance.dart';
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
@@ -67,15 +68,13 @@ class ExportRepositoryImpl implements ExportRepository {
     required ExportParams params,
     required String exportDirectory,
     required Map<String, String> labels,
-    required String currencySymbol,
   }) {
     return TaskEither.tryCatch(
       () async {
         logService('Export Excel', 'Memulai proses ekspor');
 
         // * Query data
-        final digits = storedCurrency(_storage.store).decimalDigits;
-        double amountOf(int minor) => minorToAmount(minor, digits);
+        final book = CurrencyBook.read(_storage.store);
         final allAssets = _liveAssets();
         fillBalances(_storage.store, allAssets);
         final allCategories = _liveCategories();
@@ -147,14 +146,8 @@ class ExportRepositoryImpl implements ExportRepository {
         // * Hapus default sheet
         excel.delete('Sheet1');
 
-        _buildTransactionSheet(
-          excel,
-          transactions,
-          labels,
-          currencySymbol,
-          amountOf,
-        );
-        _buildAssetSheet(excel, assets, labels, currencySymbol, amountOf);
+        _buildTransactionSheet(excel, transactions, labels, book);
+        _buildAssetSheet(excel, assets, labels, book);
         _buildCategorySheet(excel, categories, labels);
 
         // * Simpan file
@@ -187,8 +180,7 @@ class ExportRepositoryImpl implements ExportRepository {
     Excel excel,
     List<Transaction> transactions,
     Map<String, String> labels,
-    String currencySymbol,
-    double Function(int minor) amountOf,
+    CurrencyBook book,
   ) {
     final sheetName = labels['sheet.transactions'] ?? 'Transactions';
     final sheet = excel[sheetName];
@@ -205,6 +197,7 @@ class ExportRepositoryImpl implements ExportRepository {
       labels['col.amount'] ?? 'Amount',
       labels['col.description'] ?? 'Description',
       labels['col.createdAt'] ?? 'Created At',
+      labels['col.currency'] ?? 'Currency',
     ];
 
     _writeHeaderRow(sheet, headers);
@@ -212,8 +205,9 @@ class ExportRepositoryImpl implements ExportRepository {
     final dateFormat = DateFormat('dd MMM yyyy');
     final dateTimeFormat = DateFormat('dd MMM yyyy HH:mm');
 
-    var totalIncome = 0;
-    var totalExpense = 0;
+    // * Mata uang berbeda tidak pernah dijumlahkan
+    final income = <CurrencyCode, int>{};
+    final expense = <CurrencyCode, int>{};
 
     // * Data rows
     for (var i = 0; i < transactions.length; i++) {
@@ -226,12 +220,9 @@ class ExportRepositoryImpl implements ExportRepository {
       final categoryTypeName = _categoryTypeLabel(t.direction, labels);
 
       // * Arah sama dengan perhitungan saldo aset
-      final isIncome = t.direction == CategoryType.income;
-      if (isIncome) {
-        totalIncome += t.amountMinor!;
-      } else {
-        totalExpense += t.amountMinor!;
-      }
+      final currency = book.ofTransaction(t);
+      final totals = t.direction == CategoryType.income ? income : expense;
+      totals[currency] = (totals[currency] ?? 0) + t.amountMinor!;
 
       final row = [
         (i + 1).toString(),
@@ -241,34 +232,37 @@ class ExportRepositoryImpl implements ExportRepository {
         category?.name ?? '-',
         categoryTypeName,
         category?.parent.target?.name ?? '-',
-        '$currencySymbol ${_formatNumber(amountOf(t.amountMinor!))}',
+        _money(currency, t.amountMinor!),
         t.description ?? '-',
         dateTimeFormat.format(t.createdAt),
+        currency.name.toUpperCase(),
       ];
 
       _writeDataRow(sheet, i + 1, row);
     }
 
-    // * Summary rows (kosong satu baris dulu)
-    final summaryStartRow = transactions.length + 2;
-    _writeSummaryRow(
-      sheet,
-      summaryStartRow,
-      labels['summary.totalIncome'] ?? 'Total Income',
-      '$currencySymbol ${_formatNumber(amountOf(totalIncome))}',
-    );
-    _writeSummaryRow(
-      sheet,
-      summaryStartRow + 1,
-      labels['summary.totalExpense'] ?? 'Total Expense',
-      '$currencySymbol ${_formatNumber(amountOf(totalExpense))}',
-    );
-    _writeSummaryRow(
-      sheet,
-      summaryStartRow + 2,
-      labels['summary.net'] ?? 'Net',
-      '$currencySymbol ${_formatNumber(amountOf(totalIncome - totalExpense))}',
-    );
+    // * Summary rows (kosong satu baris dulu), satu blok per mata uang
+    var row = transactions.length + 2;
+    final currencies = _ordered({...income.keys, ...expense.keys}, book.main);
+    for (final currency in currencies) {
+      final suffix = currencies.length == 1
+          ? ''
+          : ' (${currency.name.toUpperCase()})';
+      final totalIncome = income[currency] ?? 0;
+      final totalExpense = expense[currency] ?? 0;
+      for (final (label, minor) in [
+        (labels['summary.totalIncome'] ?? 'Total Income', totalIncome),
+        (labels['summary.totalExpense'] ?? 'Total Expense', totalExpense),
+        (labels['summary.net'] ?? 'Net', totalIncome - totalExpense),
+      ]) {
+        _writeSummaryRow(
+          sheet,
+          row++,
+          '$label$suffix',
+          _money(currency, minor),
+        );
+      }
+    }
   }
 
   // ── Sheet 2: Assets ──────────────────────────────────────────────────────
@@ -277,8 +271,7 @@ class ExportRepositoryImpl implements ExportRepository {
     Excel excel,
     List<Asset> assets,
     Map<String, String> labels,
-    String currencySymbol,
-    double Function(int minor) amountOf,
+    CurrencyBook book,
   ) {
     final sheetName = labels['sheet.assets'] ?? 'Assets';
     final sheet = excel[sheetName];
@@ -289,35 +282,44 @@ class ExportRepositoryImpl implements ExportRepository {
       labels['col.type'] ?? 'Type',
       labels['col.balance'] ?? 'Balance',
       labels['col.createdAt'] ?? 'Created At',
+      labels['col.currency'] ?? 'Currency',
     ];
 
     _writeHeaderRow(sheet, headers);
 
     final dateTimeFormat = DateFormat('dd MMM yyyy HH:mm');
-    var totalBalance = 0;
+    final balances = <CurrencyCode, int>{};
 
     for (var i = 0; i < assets.length; i++) {
       final a = assets[i];
-      totalBalance += a.balanceMinor!;
+      final currency = book.of(a);
+      balances[currency] = (balances[currency] ?? 0) + a.balanceMinor!;
 
       final row = [
         (i + 1).toString(),
         a.name,
         _assetTypeLabel(a.assetType, labels),
-        '$currencySymbol ${_formatNumber(amountOf(a.balanceMinor!))}',
+        _money(currency, a.balanceMinor!),
         dateTimeFormat.format(a.createdAt),
+        currency.name.toUpperCase(),
       ];
 
       _writeDataRow(sheet, i + 1, row);
     }
 
-    final summaryRow = assets.length + 2;
-    _writeSummaryRow(
-      sheet,
-      summaryRow,
-      labels['summary.totalBalance'] ?? 'Total Balance',
-      '$currencySymbol ${_formatNumber(amountOf(totalBalance))}',
-    );
+    var row = assets.length + 2;
+    final currencies = _ordered(balances.keys.toSet(), book.main);
+    for (final currency in currencies) {
+      final suffix = currencies.length == 1
+          ? ''
+          : ' (${currency.name.toUpperCase()})';
+      _writeSummaryRow(
+        sheet,
+        row++,
+        '${labels['summary.totalBalance'] ?? 'Total Balance'}$suffix',
+        _money(currency, balances[currency]!),
+      );
+    }
   }
 
   // ── Sheet 3: Categories ──────────────────────────────────────────────────
@@ -415,6 +417,17 @@ class ExportRepositoryImpl implements ExportRepository {
       CategoryType.income => labels['categoryType.income'] ?? 'Income',
       CategoryType.expense => labels['categoryType.expense'] ?? 'Expense',
     };
+  }
+
+  List<CurrencyCode> _ordered(Set<CurrencyCode> found, CurrencyCode main) => [
+    if (found.contains(main)) main,
+    ...CurrencyCode.values.where((c) => c != main && found.contains(c)),
+  ];
+
+  String _money(CurrencyCode code, int minor) {
+    final currency = Currency.getByCode(code);
+    final amount = minorToAmount(minor, currency.decimalDigits);
+    return '${currency.symbol} ${_formatNumber(amount)}';
   }
 
   String _formatNumber(double value) {

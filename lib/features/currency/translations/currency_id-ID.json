@@ -1,0 +1,18 @@
+{
+  "currency": {
+    "label": "Mata uang",
+    "newAmountNeeded": "Isi nominal dalam {to}. Angka {from} tidak dikonversi.",
+    "assetLocked": "Mata uang tidak bisa diganti setelah aset pernah punya transaksi atau item otomatis.",
+    "estimate": "Perkiraan, kurs {date}",
+    "ratesMissing": "Kurs belum ada, jadi tiap mata uang ditampilkan sendiri.",
+    "mixed": "Campuran",
+    "budgetUnknown": "Kurs belum ada, jadi progres tidak bisa dihitung.",
+    "orphanOnly": "Hanya aset bermata uang {code} yang ditampilkan, karena nominalnya dalam {code}.",
+    "mainChanged": "Mata uang utama diganti. Nominal tidak berubah.",
+    "changeFailed": "Mata uang utama gagal diganti",
+    "emptyAssetsAsk": "Ganti juga {count} aset kosong, tanpa riwayat dan bersaldo nol, ke {code}?",
+    "emptyAssetsChange": "Ganti",
+    "emptyAssetsKeep": "Biarkan",
+    "listNotFiltered": "Kurs belum ada: daftar dikelompokkan per mata uang, dan rentang nominal hanya berlaku untuk {code}."
+  }
+}

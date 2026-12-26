@@ -4,7 +4,9 @@ import 'package:ikuyo_finance/core/storage/query_extensions.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/service/app_file_storage.dart';
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
-import 'package:ikuyo_finance/core/currency/utils/stored_currency.dart';
+import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
+import 'package:ikuyo_finance/core/currency/utils/money.dart';
+import 'package:ikuyo_finance/features/asset/services/asset_history.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/wrapper/failure.dart';
@@ -19,6 +21,10 @@ import 'package:ikuyo_finance/features/asset/services/asset_balance.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
+const _currencyLockedMessage =
+    'Mata uang aset yang pernah punya transaksi atau item otomatis tidak bisa diganti';
+const _newBalanceMessage = 'Isi saldo dalam mata uang yang baru';
+
 // * Subfolder for asset icons in app storage
 const _kAssetIconsFolder = 'asset_icons';
 
@@ -26,7 +32,9 @@ class AssetRepositoryImpl implements AssetRepository {
   final ObjectBoxStorage _storage;
   final AppFileStorage _fileStorage;
 
-  const AssetRepositoryImpl(this._storage, this._fileStorage);
+  final RateReader? _rates;
+
+  const AssetRepositoryImpl(this._storage, this._fileStorage, [this._rates]);
 
   Box<Asset> get _box => _storage.box<Asset>();
 
@@ -34,7 +42,11 @@ class AssetRepositoryImpl implements AssetRepository {
       .query(Asset_.ulid.equals(ulid).and(Asset_.deletedAt.isNull()))
       .findFirstAndClose();
 
-  int get _digits => storedCurrency(_storage.store).decimalDigits;
+  CurrencyBook get _book => CurrencyBook.read(_storage.store);
+
+  @override
+  bool isCurrencyLocked(Asset asset) =>
+      assetHasHistory(_storage.store, asset.id);
 
   @override
   TaskEither<Failure, Success<Asset>> createAsset(CreateAssetParams params) {
@@ -49,15 +61,15 @@ class AssetRepositoryImpl implements AssetRepository {
         );
 
         // * Aset baru belum punya transaksi: saldo awal = saldo
-        final currency = storedCurrency(_storage.store);
+        final currency = params.currency ?? _book.main;
         final asset = Asset(
           name: params.name,
           type: params.type.index,
           openingBalanceMinor: amountToMinor(
             params.balance,
-            currency.decimalDigits,
+            CurrencyBook.digits(currency),
           ),
-          currency: currency.code.name,
+          currency: currency.name,
           icon: savedIconPath,
         );
 
@@ -133,24 +145,42 @@ class AssetRepositoryImpl implements AssetRepository {
         if (byBalance) {
           final all = queryBuilder.findAndClose();
           fillBalances(_storage.store, all);
-          final digits = _digits;
+          final book = _book;
           final min = params.minBalance, max = params.maxBalance;
-          if (min != null) {
-            final limit = amountToMinor(min, digits);
-            all.removeWhere((a) => a.balanceMinor! < limit);
+          final sorted = params.sortBy == AssetSortBy.balance;
+          final List<Asset> arranged;
+          if (all.every((a) => book.of(a) == book.main)) {
+            final digits = CurrencyBook.digits(book.main);
+            if (min != null) {
+              final limit = amountToMinor(min, digits);
+              all.removeWhere((a) => a.balanceMinor! < limit);
+            }
+            if (max != null) {
+              final limit = amountToMinor(max, digits);
+              all.removeWhere((a) => a.balanceMinor! > limit);
+            }
+            if (sorted) {
+              all.sort((a, b) {
+                final order = a.balanceMinor!.compareTo(b.balanceMinor!);
+                if (order == 0) return a.id.compareTo(b.id);
+                return descending ? -order : order;
+              });
+            }
+            arranged = all;
+          } else {
+            arranged = arrangeByAmount(
+              all,
+              currencyOf: book.of,
+              minorOf: (a) => a.balanceMinor!,
+              main: book.main,
+              rates: _rates?.call(),
+              min: min,
+              max: max,
+              descending: sorted ? descending : null,
+              tieBreak: (a, b) => a.id.compareTo(b.id),
+            );
           }
-          if (max != null) {
-            final limit = amountToMinor(max, digits);
-            all.removeWhere((a) => a.balanceMinor! > limit);
-          }
-          if (params.sortBy == AssetSortBy.balance) {
-            all.sort((a, b) {
-              final order = a.balanceMinor!.compareTo(b.balanceMinor!);
-              if (order == 0) return a.id.compareTo(b.id);
-              return descending ? -order : order;
-            });
-          }
-          results = all.skip(offset).take(params.limit + 1).toList();
+          results = arranged.skip(offset).take(params.limit + 1).toList();
         } else {
           results = queryBuilder.findPageAndClose(
             offset: offset,
@@ -222,6 +252,18 @@ class AssetRepositoryImpl implements AssetRepository {
           throw Exception('Aset tidak ditemukan');
         }
 
+        final current = _book.of(asset);
+        final currency = params.currency ?? current;
+        if (currency != current) {
+          if (assetHasHistory(_storage.store, asset.id)) {
+            throw Exception(_currencyLockedMessage);
+          }
+          // * Saldo lama tidak boleh berganti arti diam-diam
+          if (params.balance == null && asset.openingBalanceMinor != 0) {
+            throw Exception(_newBalanceMessage);
+          }
+        }
+
         // * Update fields jika ada
         if (params.name != null) asset.name = params.name!;
         if (params.type != null) asset.type = params.type!.index;
@@ -238,9 +280,10 @@ class AssetRepositoryImpl implements AssetRepository {
 
         // * Edit saldo menyesuaikan saldo awal, tanpa transaksi koreksi
         _storage.store.runInTransaction(TxMode.write, () {
+          asset.currency = currency.name;
           if (params.balance != null) {
             asset.openingBalanceMinor =
-                amountToMinor(params.balance!, _digits) -
+                amountToMinor(params.balance!, CurrencyBook.digits(currency)) -
                 assetEffectMinor(_storage.store, asset.id);
           }
           asset.updatedAt = DateTime.now();
@@ -256,6 +299,10 @@ class AssetRepositoryImpl implements AssetRepository {
         return Failure(
           message: error.toString().contains('tidak ditemukan')
               ? 'Aset tidak ditemukan'
+              : error.toString().contains(_currencyLockedMessage)
+              ? _currencyLockedMessage
+              : error.toString().contains(_newBalanceMessage)
+              ? _newBalanceMessage
               : 'Gagal memperbarui aset. Silakan coba lagi.',
         );
       },

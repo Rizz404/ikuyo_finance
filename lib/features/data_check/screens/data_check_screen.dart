@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
 import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/router/app_routes.dart';
@@ -41,8 +41,19 @@ class _DataCheckScreenState extends State<DataCheckScreen> {
     DataIssueKind.amountOverLimit ||
     DataIssueKind.uncategorizedIncome => context.formatMinor(
       int.parse(issue.value!),
+      _currencyOf(issue.source),
     ),
     _ => issue.value,
+  };
+
+  CurrencyCode _currencyOf(Object source) => switch (source) {
+    final Asset a => context.currencyOf(a.currency),
+    final Transaction t => context.currencyOf(t.asset.target?.currency),
+    final AutoTransactionItem i => context.currencyOf(i.asset.target?.currency),
+    final Budget b => CurrencyCode.values.byName(
+      b.currency ?? context.mainCurrency.name,
+    ),
+    _ => context.mainCurrency,
   };
 
   void _reinspect() {

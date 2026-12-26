@@ -45,7 +45,8 @@
         "type": "Type",
         "balance": "Balance",
         "icon": "Icon",
-        "color": "Color"
+        "color": "Color",
+        "currency": "Currency"
       },
       "summary": {
         "totalIncome": "Total Income",

@@ -33,7 +33,10 @@ class _Prefs implements SharedPreferences {
 
 class _OfflineRates implements ExchangeRateService {
   @override
-  Future<Map<CurrencyCode, double>> fetchRates() async => const {};
+  Future<ExchangeRates?> refresh() async => null;
+
+  @override
+  ExchangeRates? cached() => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -73,32 +76,34 @@ void main() {
     await healed.close();
   });
 
-  test('legacy install without a DB marker adopts the stored preference',
-      () async {
-    final prefs = _Prefs({StorageKeys.currency: 'usd'});
+  test(
+    'legacy install without a DB marker adopts the stored preference',
+    () async {
+      final prefs = _Prefs({StorageKeys.currency: 'usd'});
 
-    final cubit = cubitFor(prefs);
-    expect(cubit.state.currentCurrency, CurrencyCode.usd);
-    expect(
-      CurrencyMigrationService(store.storage).readMarker(),
-      CurrencyCode.usd,
-    );
-    await cubit.close();
-  });
+      final cubit = cubitFor(prefs);
+      expect(cubit.state.currentCurrency, CurrencyCode.usd);
+      expect(
+        CurrencyMigrationService(store.storage).readMarker(),
+        CurrencyCode.usd,
+      );
+      await cubit.close();
+    },
+  );
 
-  test('a change is refused once amounts exist and the preference follows the '
+  test('a change with amounts keeps them and the preference follows the '
       'marker', () async {
     final prefs = _Prefs({StorageKeys.currency: 'idr'});
     final cubit = cubitFor(prefs);
     store.storage.box<Transaction>().put(Transaction(amountMinor: 168000));
 
-    expect(await cubit.setCurrency(CurrencyCode.usd), isFalse);
+    expect(await cubit.setCurrency(CurrencyCode.usd), isTrue);
 
-    expect(cubit.state.currentCurrency, CurrencyCode.idr);
-    expect(prefs.getString(StorageKeys.currency), 'idr');
+    expect(cubit.state.currentCurrency, CurrencyCode.usd);
+    expect(prefs.getString(StorageKeys.currency), 'usd');
     expect(
-      CurrencyMigrationService(store.storage).readMarker(),
-      CurrencyCode.idr,
+      store.storage.box<Transaction>().getAll().single.amountMinor,
+      168000,
     );
     await cubit.close();
   });

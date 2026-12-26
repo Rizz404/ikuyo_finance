@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/currency/service/currency_migration_service.dart';
 import 'package:ikuyo_finance/core/currency/service/exchange_rate_service.dart';
-import 'package:ikuyo_finance/core/currency/utils/currency_converter.dart';
+import 'package:ikuyo_finance/core/currency/utils/money.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 
@@ -20,14 +20,14 @@ class CurrencyCubit extends Cubit<CurrencyState> {
     : super(
         CurrencyState(
           currentCurrency: _loadCurrency(_prefs, _migrationService),
+          legacyCurrency: _migrationService.readLegacyCurrency(),
+          rates: _exchangeRateService.cached(),
         ),
       ) {
     logInfo('CurrencyCubit initialized with ${state.currentCurrency}');
     _syncPreference(state.currentCurrency);
-    // * Fetch live exchange rates on init
     refreshExchangeRates();
   }
-
   static CurrencyCode _loadCurrency(
     SharedPreferences prefs,
     CurrencyMigrationService migrationService,
@@ -59,20 +59,33 @@ class CurrencyCubit extends Cubit<CurrencyState> {
     }
   }
 
-  /// Mengganti mata uang; false kalau sudah ada nominal (tidak ada konversi)
+  /// Mengganti mata uang utama; false kalau gagal disimpan
   Future<bool> setCurrency(CurrencyCode code) async {
     if (code == state.currentCurrency) return true;
     try {
-      if (!_migrationService.changeCurrency(code)) return false;
+      _migrationService.changeCurrency(code);
       // * Penanda sudah commit; prefs hanya cermin
       await _syncPreference(code);
-      if (!isClosed) emit(state.copyWith(currentCurrency: code));
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            currentCurrency: code,
+            legacyCurrency: _migrationService.readLegacyCurrency,
+          ),
+        );
+      }
       return true;
     } catch (e, s) {
       logError('Failed to change currency', e, s);
       return false;
     }
   }
+
+  int emptyAssetsNotIn(CurrencyCode code) =>
+      _migrationService.emptyAssetsNotIn(code).length;
+
+  void useCurrencyForEmptyAssets(CurrencyCode code) =>
+      _migrationService.useCurrencyForEmptyAssets(code);
 
   /// Muat ulang mata uang dari penanda DB (mis. setelah impor backup
   /// commit), lalu selaraskan prefs sebagai cermin
@@ -81,44 +94,34 @@ class CurrencyCubit extends Cubit<CurrencyState> {
       final code = _migrationService.readMarker();
       if (code == null) return;
       await _syncPreference(code);
-      if (isClosed || code == state.currentCurrency) return;
-      emit(state.copyWith(currentCurrency: code));
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          currentCurrency: code,
+          legacyCurrency: _migrationService.readLegacyCurrency,
+        ),
+      );
       logInfo('Currency reloaded from store: ${code.name}');
     } catch (e, s) {
       logError('Failed to reload currency from store', e, s);
     }
   }
 
-  /// Format amount in current currency (no conversion needed now)
-  String formatAmount(double amount, {bool compact = false}) {
-    return CurrencyConverter.format(
-      amount: amount,
-      currency: state.currency,
-      compact: compact,
-    );
-  }
-
-  /// Get current currency symbol
-  String get symbol => state.currency.symbol;
+  /// Apakah ada data yang bukan dalam mata uang utama
+  bool get hasOtherCurrencies => _migrationService.hasOtherCurrencies();
 
   /// Get all available currencies
   List<Currency> get availableCurrencies => Currency.currencies.values.toList();
 
-  /// Fetch live exchange rates from API and update Currency model
   Future<void> refreshExchangeRates() async {
+    emit(state.copyWith(isLoadingRates: true));
+    ExchangeRates? rates;
     try {
-      emit(state.copyWith(isLoadingRates: true));
-      final rates = await _exchangeRateService.fetchRates();
-      Currency.updateRates(rates);
-      if (isClosed) return;
-      emit(
-        state.copyWith(isLoadingRates: false, ratesLastUpdated: DateTime.now()),
-      );
-      logInfo('Exchange rates refreshed successfully');
+      rates = await _exchangeRateService.refresh();
     } catch (e, s) {
       logError('Failed to refresh exchange rates', e, s);
-      if (isClosed) return;
-      emit(state.copyWith(isLoadingRates: false));
     }
+    if (isClosed) return;
+    emit(state.copyWith(isLoadingRates: false, rates: rates));
   }
 }

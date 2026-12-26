@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
@@ -74,7 +75,10 @@ class _OrphanTransactionsScreenState extends State<OrphanTransactionsScreen> {
   Widget build(BuildContext context) {
     final assets = [
       for (final a in widget.storage.box<Asset>().getAll())
-        if (a.deletedAt == null) a,
+        // * Tanpa konversi: hanya aset bermata uang sama
+        if (a.deletedAt == null &&
+            context.currencyOf(a.currency) == context.legacyCurrency)
+          a,
     ];
     final date = DateFormat.yMMMd(context.locale.toString());
 
@@ -90,6 +94,13 @@ class _OrphanTransactionsScreenState extends State<OrphanTransactionsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(LocaleKeys.dataCheckOrphanNote.tr()),
+                  Text(
+                    LocaleKeys.currencyOrphanOnly.tr(
+                      namedArgs: {
+                        'code': context.legacyCurrency.name.toUpperCase(),
+                      },
+                    ),
+                  ),
                   CheckboxListTile(
                     key: const Key('orphan_select_all'),
                     contentPadding: EdgeInsets.zero,
@@ -121,7 +132,7 @@ class _OrphanTransactionsScreenState extends State<OrphanTransactionsScreen> {
                           subtitle: Text(
                             '${date.format(t.transactionDate ?? t.createdAt)} · '
                             '${t.isExpense ? '-' : '+'}'
-                            '${context.formatMinor(t.amountMinor)}',
+                            '${context.formatMinor(t.amountMinor, context.legacyCurrency)}',
                           ),
                           value: _selected.contains(t.ulid),
                           onChanged: (on) => setState(

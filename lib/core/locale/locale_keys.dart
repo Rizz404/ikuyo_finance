@@ -543,9 +543,6 @@ abstract class LocaleKeys {
   static const otherSettingTitle = 'other.setting.title';
   static const otherSettingAppearance = 'other.setting.appearance';
   static const otherSettingCurrency = 'other.setting.currency';
-  static const otherSettingCurrencyLocked = 'other.setting.currencyLocked';
-  static const otherSettingCurrencyChangeSuccess =
-      'other.setting.currencyChangeSuccess';
   static const otherSettingTheme = 'other.setting.theme';
   static const otherSettingThemeTitle = 'other.setting.themeTitle';
   static const otherSettingThemeSubtitle = 'other.setting.themeSubtitle';
@@ -1219,4 +1216,19 @@ abstract class LocaleKeys {
   static const autoTransactionValidatorAmountTooLarge =
       'autoTransaction.validator.amountTooLarge';
   static const dataMigrationCopiesTotal = 'dataMigration.copiesTotal';
+  static const currencyLabel = 'currency.label';
+  static const currencyNewAmountNeeded = 'currency.newAmountNeeded';
+  static const currencyAssetLocked = 'currency.assetLocked';
+  static const currencyEstimate = 'currency.estimate';
+  static const currencyRatesMissing = 'currency.ratesMissing';
+  static const currencyMixed = 'currency.mixed';
+  static const currencyBudgetUnknown = 'currency.budgetUnknown';
+  static const currencyOrphanOnly = 'currency.orphanOnly';
+  static const currencyMainChanged = 'currency.mainChanged';
+  static const currencyChangeFailed = 'currency.changeFailed';
+  static const currencyEmptyAssetsAsk = 'currency.emptyAssetsAsk';
+  static const currencyEmptyAssetsChange = 'currency.emptyAssetsChange';
+  static const currencyEmptyAssetsKeep = 'currency.emptyAssetsKeep';
+  static const currencyListNotFiltered = 'currency.listNotFiltered';
+  static const exportExcelColCurrency = 'export.excel.col.currency';
 }

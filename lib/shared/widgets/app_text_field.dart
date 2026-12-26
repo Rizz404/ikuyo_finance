@@ -22,6 +22,9 @@ enum AppTextFieldType {
 class AppTextField extends StatefulWidget {
   final String name;
   final String? initialValue;
+
+  /// Mata uang nominal yang diketik; null berarti mata uang utama
+  final CurrencyCode? currency;
   final String label;
   final String? placeHolder;
   final AppTextFieldType type;
@@ -40,6 +43,7 @@ class AppTextField extends StatefulWidget {
     super.key,
     required this.name,
     this.initialValue,
+    this.currency,
     required this.label,
     this.placeHolder,
     this.type = AppTextFieldType.text,
@@ -61,6 +65,10 @@ class AppTextField extends StatefulWidget {
 
 class _AppTextFieldState extends State<AppTextField> {
   bool _obscureText = true;
+
+  Currency _currency(BuildContext context) => Currency.getByCode(
+    widget.currency ?? context.read<CurrencyCubit>().state.currentCurrency,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +108,7 @@ class _AppTextFieldState extends State<AppTextField> {
           return TextInputType.number;
         case AppTextFieldType.currency:
           // * Mata uang berdesimal butuh tombol desimal (iOS number pad)
-          final currency = context.read<CurrencyCubit>().state.currency;
+          final currency = _currency(context);
           return TextInputType.numberWithOptions(
             decimal: currency.decimalDigits > 0,
           );
@@ -136,7 +144,7 @@ class _AppTextFieldState extends State<AppTextField> {
         case AppTextFieldType.number:
           return [FilteringTextInputFormatter.digitsOnly];
         case AppTextFieldType.currency:
-          final currency = context.read<CurrencyCubit>().state.currency;
+          final currency = _currency(context);
           if (currency.decimalDigits > 0) {
             return [
               FilteringTextInputFormatter.allow(
@@ -164,7 +172,7 @@ class _AppTextFieldState extends State<AppTextField> {
 
       switch (widget.type) {
         case AppTextFieldType.currency:
-          final currency = context.read<CurrencyCubit>().state.currency;
+          final currency = _currency(context);
           return currency.symbol;
         default:
           return null;
@@ -175,7 +183,7 @@ class _AppTextFieldState extends State<AppTextField> {
     String? formattedInitialValue = widget.initialValue;
     if (widget.type == AppTextFieldType.currency &&
         widget.initialValue != null) {
-      final currency = context.read<CurrencyCubit>().state.currency;
+      final currency = _currency(context);
       formattedInitialValue = _CurrencyFormatter.formatValue(
         widget.initialValue!,
         currency,

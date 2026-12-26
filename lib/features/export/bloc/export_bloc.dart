@@ -23,7 +23,8 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
   ) async {
     final result = await _repository.getAssetsForFilter().run();
     result.fold(
-      (failure) => logError('Gagal memuat aset', failure.message, StackTrace.current),
+      (failure) =>
+          logError('Gagal memuat aset', failure.message, StackTrace.current),
       (success) => emit(state.copyWith(assets: success.data ?? [])),
     );
   }
@@ -49,12 +50,13 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
   ) async {
     emit(state.copyWith(status: ExportStatus.loading));
 
-    final result = await _repository.exportToExcel(
-      params: event.params,
-      exportDirectory: event.exportDirectory,
-      labels: event.labels,
-      currencySymbol: event.currencySymbol,
-    ).run();
+    final result = await _repository
+        .exportToExcel(
+          params: event.params,
+          exportDirectory: event.exportDirectory,
+          labels: event.labels,
+        )
+        .run();
 
     result.fold(
       (failure) {

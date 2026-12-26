@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:ikuyo_finance/core/extensions/currency_extension.dart';
+import 'package:ikuyo_finance/shared/widgets/rate_note.dart';
+import 'package:ikuyo_finance/core/currency/currency.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/statistic/bloc/statistic_bloc.dart';
@@ -13,6 +14,9 @@ import 'package:ikuyo_finance/shared/widgets/app_text.dart';
 class StatisticContentView extends StatelessWidget {
   final List<CategorySummary> summaries;
   final double total;
+
+  /// Total per mata uang dan tanda perkiraannya
+  final MoneyTotal? money;
   final StatisticChartType chartType;
   final bool isIncome;
   final ValueChanged<StatisticChartType> onChartTypeChanged;
@@ -22,6 +26,7 @@ class StatisticContentView extends StatelessWidget {
     super.key,
     required this.summaries,
     required this.total,
+    this.money,
     required this.chartType,
     required this.isIncome,
     required this.onChartTypeChanged,
@@ -40,13 +45,17 @@ class StatisticContentView extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: StatisticChartView(
-                summaries: summaries,
-                total: total,
-                chartType: chartType,
-                isIncome: isIncome,
-                onChartTypeChanged: onChartTypeChanged,
-              ),
+              // * Tanpa kurs tidak ada perbandingan antar kategori
+              child: money != null && money!.amount == null
+                  ? const SizedBox.shrink()
+                  : StatisticChartView(
+                      summaries: summaries,
+                      total: total,
+                      money: money,
+                      chartType: chartType,
+                      isIncome: isIncome,
+                      onChartTypeChanged: onChartTypeChanged,
+                    ),
             ),
           ),
           // * Category list
@@ -113,11 +122,14 @@ class StatisticContentView extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           AppText(
-            context.formatMoney(total),
+            money == null
+                ? context.formatMoney(total, context.mainCurrency)
+                : context.formatTotal(money!),
             style: AppTextStyle.headlineMedium,
             fontWeight: FontWeight.bold,
             color: Colors.white,
           ),
+          if (money != null) RateNote(money!, color: Colors.white),
           const SizedBox(height: 8),
           AppText(
             '${summaries.length} ${LocaleKeys.statisticCommonCategoryCount.tr()} • ${_getTotalTransactionCount()} ${LocaleKeys.statisticCommonTransactionCount.tr()}',
