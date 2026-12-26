@@ -33,12 +33,12 @@ class _AutoTransactionScreenState extends State<AutoTransactionScreen> {
   ) {
     AppBatchDeleteDialog.show<AutoTransactionGroup>(
       context: context,
-      title: 'Hapus Auto Transaction',
+      title: LocaleKeys.autoGroupBatchBatchTitle.tr(),
       items: groups,
       getId: (g) => g.ulid,
       searchStringOf: (g) => g.name,
       initialSelectedId: initialSelected.ulid,
-      searchHint: 'Cari nama grup...',
+      searchHint: LocaleKeys.autoGroupBatchBatchSearch.tr(),
       itemBuilder: (group, isSelected, onToggle) => AutoGroupTile(
         group: group,
         onTap: onToggle,
@@ -67,7 +67,7 @@ class _AutoTransactionScreenState extends State<AutoTransactionScreen> {
     if (state.writeStatus == AutoTransactionWriteStatus.success) {
       ToastHelper.instance.showSuccess(
         context: context,
-        title: state.writeSuccessMessage ?? 'Done',
+        title: state.writeSuccessMessage ?? LocaleKeys.sharedMessageDone.tr(),
       );
       context.read<AutoTransactionBloc>().add(const AutoWriteStatusReset());
     } else if (state.writeStatus == AutoTransactionWriteStatus.failure) {

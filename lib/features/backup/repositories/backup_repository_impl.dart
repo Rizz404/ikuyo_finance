@@ -46,11 +46,18 @@ class BackupRepositoryImpl implements BackupRepository {
         logService('Ekspor data', 'Memulai ekspor cadangan');
         final backup = exportBackupV3(_storage.store);
         logInfo('Ekspor selesai: ${backup.totalItems} item');
-        return Success(message: 'Data berhasil diekspor', data: backup);
+        return Success(
+          message: LocaleKeys.backupMessageExported.tr(),
+          data: backup,
+        );
       },
       (error, stackTrace) {
         logError('Gagal mengekspor data', error, stackTrace);
-        return Failure(message: 'Gagal mengekspor data: ${error.toString()}');
+        return Failure(
+          message: LocaleKeys.backupMessageExportFailed.tr(
+            namedArgs: {'error': '$error'},
+          ),
+        );
       },
     );
   }
@@ -79,14 +86,18 @@ class BackupRepositoryImpl implements BackupRepository {
 
         logInfo('Impor selesai: ${backup.totalItems} item');
 
-        return const Success(message: 'Data berhasil diimpor');
+        return Success(message: LocaleKeys.backupMessageImported.tr());
       },
       (error, stackTrace) {
         logError('Gagal mengimpor data', error, stackTrace);
         if (error is BackupCurrencyException) {
           return Failure(message: error.message);
         }
-        return Failure(message: 'Gagal mengimpor data: ${error.toString()}');
+        return Failure(
+          message: LocaleKeys.backupMessageImportFailed.tr(
+            namedArgs: {'error': '$error'},
+          ),
+        );
       },
     );
   }
@@ -440,7 +451,7 @@ class BackupRepositoryImpl implements BackupRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil ringkasan data', error, stackTrace);
-        return Failure(message: 'Gagal mengambil ringkasan data');
+        return Failure(message: LocaleKeys.backupMessageSummaryFailed.tr());
       },
     );
   }

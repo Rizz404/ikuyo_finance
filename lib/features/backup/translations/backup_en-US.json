@@ -83,5 +83,33 @@
       "keySetupFailed": "The backup passphrase could not be saved securely. Auto backup was not changed and nothing is written unencrypted.",
       "keyClearFailed": "Auto backup is off, but the saved backup key could not be removed."
     }
+  },
+  "backupMessage": {
+    "exported": "Data exported",
+    "imported": "Data imported",
+    "summaryFailed": "Could not load the data summary",
+    "exportFailed": "Could not export the data: {error}",
+    "importFailed": "Could not import the data: {error}"
+  },
+  "backupDirectory": {
+    "permissionTitle": "Permission needed",
+    "permissionBody": "All files access is needed to save to the chosen folder.",
+    "pickTitle": "Choose an export folder",
+    "deniedTitle": "Cannot be accessed",
+    "deniedBody": "This folder cannot be written to. Choose another one.",
+    "saveTo": "Save to a folder",
+    "pick": "Choose a folder..."
+  },
+  "backupNotification": {
+    "successTitle": "Auto Backup Succeeded",
+    "successBody": "Data backed up to: {path}",
+    "failureTitle": "Auto Backup Failed",
+    "failureBody": "Could not back up data: {error}",
+    "keyMissingReason": "Set a backup passphrase in the app to resume encrypted automatic backups. No file was written.",
+    "keyUnreadableReason": "The backup key cannot be read. Open the app and set the backup passphrase again. No file was written.",
+    "tooLargeReason": "The data is over the backup size limit. No file was written.",
+    "busyReason": "Automatic backup postponed.",
+    "notMigratedReason": "Open the app to finish updating your data. Automatic backup is paused until then.",
+    "otherReason": "Automatic backup failed. Older backups are kept."
   }
 }

@@ -67,12 +67,12 @@ class _TransactionScreenState extends State<TransactionScreen>
   ) {
     AppBatchDeleteDialog.show<Transaction>(
       context: context,
-      title: 'Hapus Transaksi',
+      title: LocaleKeys.transactionBatchBatchTitle.tr(),
       items: transactions,
       getId: (t) => t.ulid,
       searchStringOf: (t) => t.description ?? '',
       initialSelectedId: initialSelected.ulid,
-      searchHint: 'Cari transaksi...',
+      searchHint: LocaleKeys.transactionBatchBatchSearch.tr(),
       itemBuilder: (transaction, isSelected, onToggle) => ListTile(
         onTap: onToggle,
         title: AppText(
@@ -103,7 +103,9 @@ class _TransactionScreenState extends State<TransactionScreen>
         if (state.writeStatus == TransactionWriteStatus.success) {
           ToastHelper.instance.showSuccess(
             context: context,
-            title: state.writeSuccessMessage ?? 'Berhasil dihapus',
+            title:
+                state.writeSuccessMessage ??
+                LocaleKeys.sharedMessageDeleted.tr(),
           );
           context.read<TransactionBloc>().add(
             const TransactionWriteStatusReset(),
@@ -111,7 +113,9 @@ class _TransactionScreenState extends State<TransactionScreen>
         } else if (state.writeStatus == TransactionWriteStatus.failure) {
           ToastHelper.instance.showError(
             context: context,
-            title: state.writeErrorMessage ?? 'Gagal menghapus',
+            title:
+                state.writeErrorMessage ??
+                LocaleKeys.sharedMessageDeleteFailed.tr(),
           );
           context.read<TransactionBloc>().add(
             const TransactionWriteStatusReset(),

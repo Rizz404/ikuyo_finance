@@ -54,13 +54,17 @@ class _AssetScreenState extends State<AssetScreen>
         if (state.writeStatus == AssetWriteStatus.success) {
           ToastHelper.instance.showSuccess(
             context: context,
-            title: state.writeSuccessMessage ?? 'Berhasil dihapus',
+            title:
+                state.writeSuccessMessage ??
+                LocaleKeys.sharedMessageDeleted.tr(),
           );
           context.read<AssetBloc>().add(const AssetWriteStatusReset());
         } else if (state.writeStatus == AssetWriteStatus.failure) {
           ToastHelper.instance.showError(
             context: context,
-            title: state.writeErrorMessage ?? 'Gagal menghapus',
+            title:
+                state.writeErrorMessage ??
+                LocaleKeys.sharedMessageDeleteFailed.tr(),
           );
           context.read<AssetBloc>().add(const AssetWriteStatusReset());
         }
@@ -214,12 +218,12 @@ class _AssetScreenState extends State<AssetScreen>
   ) {
     AppBatchDeleteDialog.show<Asset>(
       context: context,
-      title: 'Hapus Aset',
+      title: LocaleKeys.assetBatchBatchTitle.tr(),
       items: assets,
       getId: (a) => a.ulid,
       searchStringOf: (a) => a.name,
       initialSelectedId: initialSelected.ulid,
-      searchHint: 'Cari aset...',
+      searchHint: LocaleKeys.assetBatchBatchSearch.tr(),
       itemBuilder: (asset, isSelected, onToggle) =>
           AssetCard(asset: asset, onTap: onToggle),
       onDelete: (selected) {

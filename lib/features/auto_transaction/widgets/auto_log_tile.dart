@@ -14,7 +14,7 @@ class AutoLogTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('dd MMM yyyy HH:mm');
+    final fmt = DateFormat('dd MMM yyyy HH:mm', context.locale.toString());
     final statusColor = _statusColor(context);
     final statusLabel = _statusLabel();
 

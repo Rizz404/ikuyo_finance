@@ -47,7 +47,7 @@ class _AutoTransactionItemListScreenState
     if (state.writeStatus == AutoTransactionWriteStatus.success) {
       ToastHelper.instance.showSuccess(
         context: context,
-        title: state.writeSuccessMessage ?? 'Done',
+        title: state.writeSuccessMessage ?? LocaleKeys.sharedMessageDone.tr(),
       );
       context.read<AutoTransactionBloc>().add(const AutoWriteStatusReset());
     } else if (state.writeStatus == AutoTransactionWriteStatus.failure) {
@@ -68,12 +68,12 @@ class _AutoTransactionItemListScreenState
   ) {
     AppBatchDeleteDialog.show<AutoTransactionItem>(
       context: context,
-      title: 'Hapus Auto Item',
+      title: LocaleKeys.autoItemBatchBatchTitle.tr(),
       items: items,
       getId: (i) => i.ulid,
       searchStringOf: (i) => i.description ?? i.ulid,
       initialSelectedId: initialSelected.ulid,
-      searchHint: 'Cari item...',
+      searchHint: LocaleKeys.autoItemBatchBatchSearch.tr(),
       itemBuilder: (item, isSelected, onToggle) => AutoItemTile(
         key: ValueKey(item.ulid),
         item: item,

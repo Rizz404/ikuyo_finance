@@ -70,13 +70,17 @@ class _CategoryScreenState extends State<CategoryScreen>
         if (state.writeStatus == CategoryWriteStatus.success) {
           ToastHelper.instance.showSuccess(
             context: context,
-            title: state.writeSuccessMessage ?? 'Berhasil dihapus',
+            title:
+                state.writeSuccessMessage ??
+                LocaleKeys.sharedMessageDeleted.tr(),
           );
           context.read<CategoryBloc>().add(const CategoryWriteStatusReset());
         } else if (state.writeStatus == CategoryWriteStatus.failure) {
           ToastHelper.instance.showError(
             context: context,
-            title: state.writeErrorMessage ?? 'Gagal menghapus',
+            title:
+                state.writeErrorMessage ??
+                LocaleKeys.sharedMessageDeleteFailed.tr(),
           );
           context.read<CategoryBloc>().add(const CategoryWriteStatusReset());
         }
@@ -214,12 +218,12 @@ class _CategoryScreenState extends State<CategoryScreen>
   ) {
     AppBatchDeleteDialog.show<Category>(
       context: context,
-      title: 'Hapus Kategori',
+      title: LocaleKeys.categoryBatchBatchTitle.tr(),
       items: categories,
       getId: (c) => c.ulid,
       searchStringOf: (c) => c.name,
       initialSelectedId: initialSelected.ulid,
-      searchHint: 'Cari kategori...',
+      searchHint: LocaleKeys.categoryBatchBatchSearch.tr(),
       itemBuilder: (category, isSelected, onToggle) =>
           CategoryCard(category: category, onTap: onToggle),
       onDelete: (selected) {

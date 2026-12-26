@@ -14,5 +14,10 @@
     "emptyAssetsChange": "Ganti",
     "emptyAssetsKeep": "Biarkan",
     "listNotFiltered": "Kurs belum ada: daftar dikelompokkan per mata uang, dan rentang nominal hanya berlaku untuk {code}."
+  },
+  "currencyShort": {
+    "billion": "{value}M",
+    "million": "{value}jt",
+    "thousand": "{value}rb"
   }
 }

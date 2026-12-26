@@ -40,7 +40,8 @@ class _AutoTransactionLogScreenState extends State<AutoTransactionLogScreen> {
     if (state.writeStatus == AutoTransactionWriteStatus.success) {
       ToastHelper.instance.showSuccess(
         context: context,
-        title: state.writeSuccessMessage ?? 'Berhasil dihapus',
+        title:
+            state.writeSuccessMessage ?? LocaleKeys.sharedMessageDeleted.tr(),
       );
       context.read<AutoTransactionBloc>().add(const AutoWriteStatusReset());
     } else if (state.writeStatus == AutoTransactionWriteStatus.failure) {
@@ -61,13 +62,15 @@ class _AutoTransactionLogScreenState extends State<AutoTransactionLogScreen> {
   ) {
     AppBatchDeleteDialog.show<AutoTransactionLog>(
       context: context,
-      title: 'Hapus Log',
+      title: LocaleKeys.autoLogBatchBatchTitle.tr(),
       items: logs,
       getId: (l) => l.ulid,
-      searchStringOf: (l) =>
-          DateFormat('dd MMM yyyy HH:mm').format(l.scheduledAt),
+      searchStringOf: (l) => DateFormat(
+        'dd MMM yyyy HH:mm',
+        context.locale.toString(),
+      ).format(l.scheduledAt),
       initialSelectedId: initialSelected.ulid,
-      searchHint: 'Cari log...',
+      searchHint: LocaleKeys.autoLogBatchBatchSearch.tr(),
       itemBuilder: (log, isSelected, onToggle) =>
           AutoLogTile(log: log, onLongPress: onToggle),
       onDelete: (selected) {

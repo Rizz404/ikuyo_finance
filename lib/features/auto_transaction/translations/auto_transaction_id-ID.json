@@ -111,5 +111,71 @@
       "startDateRequired": "Tanggal mulai wajib diisi",
       "amountTooLarge": "Nominal terlalu besar"
     }
+  },
+  "autoMessage": {
+    "failed": "Tindakan gagal. Silakan coba lagi.",
+    "nameTooLong": "Nama grup maksimal {max} karakter",
+    "sameTimeLimit": "Maksimal 10 grup dengan jadwal {time} yang sama",
+    "assetNotFound": "Aset tidak ditemukan",
+    "newAmount": "Isi nominal dalam mata uang aset tujuan",
+    "categoryNotFound": "Kategori tidak ditemukan",
+    "kindMismatch": "Jenis transaksi harus sama dengan jenis kategori",
+    "invalidAmount": "Nominal item tidak valid",
+    "fixSchedule": "Perbaiki jadwal grup sebelum mengaktifkannya",
+    "groupCreated": "Grup berhasil dibuat",
+    "groupNotFound": "Grup tidak ditemukan",
+    "groupUpdated": "Grup berhasil diperbarui",
+    "groupDeleted": "Grup berhasil dihapus",
+    "groupsFailed": "Gagal mengambil daftar grup",
+    "itemLimit": "Maksimal 20 item aktif per grup",
+    "itemAdded": "Item berhasil ditambahkan",
+    "itemNotFound": "Item tidak ditemukan",
+    "itemUpdated": "Item berhasil diperbarui",
+    "itemDeleted": "Item berhasil dihapus",
+    "orderSaved": "Urutan item berhasil disimpan",
+    "paused": "Grup berhasil di-pause",
+    "resumed": "Grup berhasil di-resume",
+    "chooseMissed": "Pilih dulu jadwal yang terlewat",
+    "activated": "Grup diaktifkan",
+    "deactivated": "Grup dinonaktifkan",
+    "pendingFailed": "Gagal mengambil grup yang menunggu eksekusi",
+    "logSaveFailed": "Gagal menyimpan log",
+    "logNotFound": "Log tidak ditemukan",
+    "logDeleted": "Log berhasil dihapus",
+    "groupsDeletedMany": "{count} grup berhasil dihapus",
+    "itemsDeletedMany": "{count} item berhasil dihapus",
+    "logsDeletedMany": "{count} log berhasil dihapus"
+  },
+  "autoGroupBatch": {
+    "batchTitle": "Hapus Auto Transaction",
+    "batchSearch": "Cari nama grup..."
+  },
+  "autoItemBatch": {
+    "batchTitle": "Hapus Auto Item",
+    "batchSearch": "Cari item..."
+  },
+  "autoLogBatch": {
+    "batchTitle": "Hapus Log",
+    "batchSearch": "Cari log..."
+  },
+  "autoTile": {
+    "items": "Item",
+    "log": "Riwayat"
+  },
+  "autoNotification": {
+    "channel": "Transaksi Otomatis",
+    "warningChannel": "Peringatan Transaksi Otomatis",
+    "errorChannel": "Kesalahan Transaksi Otomatis",
+    "successTitle": "Transaksi Otomatis Berhasil",
+    "partialTitle": "Transaksi Otomatis Sebagian Berhasil",
+    "failedTitle": "Transaksi Otomatis Gagal",
+    "skippedTitle": "Transaksi Otomatis Dilewati",
+    "successBody": "{name}: {count} transaksi berhasil dibuat",
+    "partialBody": "{name}: {success} berhasil, {failure} gagal",
+    "failedBody": "{name}: {count} transaksi gagal dieksekusi",
+    "skippedBody": "{name}: jadwal dilewati ({count} kali)",
+    "channelAbout": "Notifikasi keberhasilan eksekusi transaksi otomatis",
+    "warningAbout": "Notifikasi peringatan eksekusi transaksi otomatis",
+    "errorAbout": "Notifikasi kesalahan eksekusi transaksi otomatis"
   }
 }

@@ -1,3 +1,4 @@
+import 'package:ikuyo_finance/core/wrapper/user_exception.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/storage/query_extensions.dart';
@@ -20,10 +21,6 @@ import 'package:ikuyo_finance/features/asset/repositories/asset_repository.dart'
 import 'package:ikuyo_finance/features/asset/services/asset_balance.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
-
-const _currencyLockedMessage =
-    'Mata uang aset yang pernah punya transaksi atau item otomatis tidak bisa diganti';
-const _newBalanceMessage = 'Isi saldo dalam mata uang yang baru';
 
 // * Subfolder for asset icons in app storage
 const _kAssetIconsFolder = 'asset_icons';
@@ -77,11 +74,14 @@ class AssetRepositoryImpl implements AssetRepository {
         asset.balanceMinor = asset.openingBalanceMinor;
         logInfo('Aset berhasil dibuat');
 
-        return Success(message: 'Aset berhasil dibuat', data: asset);
+        return Success(
+          message: LocaleKeys.assetMessageCreated.tr(),
+          data: asset,
+        );
       },
       (error, stackTrace) {
         logError('Gagal membuat aset', error, stackTrace);
-        return Failure(message: 'Gagal membuat aset. Silakan coba lagi.');
+        return Failure(message: LocaleKeys.assetMessageCreateFailed.tr());
       },
     );
   }
@@ -208,7 +208,7 @@ class AssetRepositoryImpl implements AssetRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil aset', error, stackTrace);
-        return Failure(message: 'Gagal mengambil aset. Silakan coba lagi.');
+        return Failure(message: LocaleKeys.assetMessageLoadFailed.tr());
       },
     );
   }
@@ -222,7 +222,7 @@ class AssetRepositoryImpl implements AssetRepository {
         final asset = _findAsset(ulid);
 
         if (asset == null) {
-          throw Exception('Aset tidak ditemukan');
+          throw UserException(LocaleKeys.assetMessageNotFound.tr());
         }
 
         fillBalances(_storage.store, [asset]);
@@ -232,9 +232,9 @@ class AssetRepositoryImpl implements AssetRepository {
       (error, stackTrace) {
         logError('Gagal mengambil aset berdasarkan id', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Aset tidak ditemukan'
-              : 'Gagal mengambil aset. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.assetMessageLoadFailed.tr(),
         );
       },
     );
@@ -249,18 +249,18 @@ class AssetRepositoryImpl implements AssetRepository {
         final asset = _findAsset(params.ulid);
 
         if (asset == null) {
-          throw Exception('Aset tidak ditemukan');
+          throw UserException(LocaleKeys.assetMessageNotFound.tr());
         }
 
         final current = _book.of(asset);
         final currency = params.currency ?? current;
         if (currency != current) {
           if (assetHasHistory(_storage.store, asset.id)) {
-            throw Exception(_currencyLockedMessage);
+            throw UserException(LocaleKeys.assetMessageCurrencyLocked.tr());
           }
           // * Saldo lama tidak boleh berganti arti diam-diam
           if (params.balance == null && asset.openingBalanceMinor != 0) {
-            throw Exception(_newBalanceMessage);
+            throw UserException(LocaleKeys.assetMessageNewBalance.tr());
           }
         }
 
@@ -292,18 +292,17 @@ class AssetRepositoryImpl implements AssetRepository {
         });
 
         logInfo('Aset berhasil diperbarui');
-        return Success(message: 'Aset berhasil diperbarui', data: asset);
+        return Success(
+          message: LocaleKeys.assetMessageUpdated.tr(),
+          data: asset,
+        );
       },
       (error, stackTrace) {
         logError('Gagal memperbarui aset', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Aset tidak ditemukan'
-              : error.toString().contains(_currencyLockedMessage)
-              ? _currencyLockedMessage
-              : error.toString().contains(_newBalanceMessage)
-              ? _newBalanceMessage
-              : 'Gagal memperbarui aset. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.assetMessageUpdateFailed.tr(),
         );
       },
     );
@@ -318,7 +317,7 @@ class AssetRepositoryImpl implements AssetRepository {
         final asset = _findAsset(ulid);
 
         if (asset == null) {
-          throw Exception('Aset tidak ditemukan');
+          throw UserException(LocaleKeys.assetMessageNotFound.tr());
         }
 
         // ! Blokir hapus jika masih dipakai transaksi (tanpa cascade)
@@ -333,7 +332,7 @@ class AssetRepositoryImpl implements AssetRepository {
         final transactionCount = usageQuery.count();
         usageQuery.close();
         if (transactionCount > 0) {
-          throw _AssetInUseException(
+          throw UserException(
             LocaleKeys.assetUpsertInUseDeleteBlocked.tr(
               namedArgs: {'count': '$transactionCount'},
             ),
@@ -349,7 +348,7 @@ class AssetRepositoryImpl implements AssetRepository {
             )
             .countAndClose();
         if (itemCount > 0) {
-          throw _AssetInUseException(
+          throw UserException(
             LocaleKeys.assetUpsertInUseByAutoBlocked.tr(
               namedArgs: {'count': '$itemCount'},
             ),
@@ -364,17 +363,14 @@ class AssetRepositoryImpl implements AssetRepository {
         _box.put(asset);
         logInfo('Aset berhasil dihapus');
 
-        return const ActionSuccess(message: 'Aset berhasil dihapus');
+        return ActionSuccess(message: LocaleKeys.assetMessageDeleted.tr());
       },
       (error, stackTrace) {
         logError('Gagal menghapus aset', error, stackTrace);
-        if (error is _AssetInUseException) {
-          return Failure(message: error.message);
-        }
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Aset tidak ditemukan'
-              : 'Gagal menghapus aset. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.assetMessageDeleteFailed.tr(),
         );
       },
     );
@@ -382,10 +378,3 @@ class AssetRepositoryImpl implements AssetRepository {
 }
 
 // * Error khusus: aset masih dipakai transaksi
-class _AssetInUseException implements Exception {
-  final String message;
-  const _AssetInUseException(this.message);
-
-  @override
-  String toString() => message;
-}

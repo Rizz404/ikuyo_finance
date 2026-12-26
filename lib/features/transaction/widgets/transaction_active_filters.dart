@@ -81,7 +81,7 @@ class TransactionActiveFilters extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     hasActiveFilters
-                        ? 'Filter & Sorting aktif' // TODO: add key for this if needed
+                        ? LocaleKeys.transactionSortActive.tr()
                         : LocaleKeys.transactionFilterSort.tr(),
                     style: TextStyle(
                       color: context.colorScheme.primary,
@@ -206,9 +206,13 @@ class TransactionActiveFilters extends StatelessWidget {
 
   String _formatAmount(double amount) {
     if (amount >= 1000000) {
-      return '${(amount / 1000000).toStringAsFixed(1)}jt';
+      return LocaleKeys.currencyShortMillion.tr(
+        namedArgs: {'value': (amount / 1000000).toStringAsFixed(1)},
+      );
     } else if (amount >= 1000) {
-      return '${(amount / 1000).toStringAsFixed(0)}rb';
+      return LocaleKeys.currencyShortThousand.tr(
+        namedArgs: {'value': (amount / 1000).toStringAsFixed(0)},
+      );
     }
     return amount.toStringAsFixed(0);
   }

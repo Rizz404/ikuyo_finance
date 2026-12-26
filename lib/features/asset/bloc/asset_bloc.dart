@@ -1,3 +1,6 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';
@@ -504,7 +507,9 @@ class AssetBloc extends Bloc<AssetEvent, AssetState> {
             : AssetWriteStatus.failure,
         writeAction: AssetWriteAction.batchDelete,
         writeSuccessMessage: deleted.isNotEmpty
-            ? () => '${deleted.length} aset berhasil dihapus'
+            ? () => LocaleKeys.assetMessageDeletedMany.tr(
+                namedArgs: {'count': '${deleted.length}'},
+              )
             : null,
         writeErrorMessage: errorMsg != null ? () => errorMsg : null,
         assets: state.assets.where((a) => !deleted.contains(a.ulid)).toList(),

@@ -2,7 +2,7 @@
   "other": {
     "screen": {
       "title": "Lainnya",
-      "comingSoon": "Coming Soon",
+      "comingSoon": "Segera Hadir",
       "featureInDevelopment": "Fitur ini sedang dalam pengembangan",
       "settings": "Pengaturan",
       "manageAssets": "Kelola Aset",
@@ -32,5 +32,11 @@
       "languageTitle": "Bahasa",
       "languageSubtitle": "Pilih bahasa aplikasi"
     }
+  },
+  "sharedMessage": {
+    "deleted": "Berhasil dihapus",
+    "deleteFailed": "Gagal menghapus",
+    "done": "Selesai",
+    "cancel": "Batal"
   }
 }

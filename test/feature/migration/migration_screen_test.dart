@@ -5,6 +5,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/translations.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/theme/cubit/theme_cubit.dart';
 import 'package:ikuyo_finance/features/data_check/models/data_issue.dart';
@@ -73,6 +75,7 @@ void main() {
       EasyLocalization(
         supportedLocales: const [Locale('en', 'US')],
         path: 'assets/translations',
+        assetLoader: const TestTranslations(),
         fallbackLocale: const Locale('en', 'US'),
         child: MigrationApp(
           theme: ThemeCubit(prefs),

@@ -76,5 +76,28 @@
   "categoryUpsert": {
     "inUseByAutoBlocked": "This category is used by {count} automatic item(s). Change or delete them first.",
     "inUseTypeChangeBlocked": "The type of a category that is already used by transactions, budgets or automatic items cannot be changed."
+  },
+  "categoryMessage": {
+    "parentNotFound": "Parent category not found",
+    "nestedSub": "A sub-category cannot have its own sub-categories",
+    "typeMismatch": "The category type must match its parent or sub-categories",
+    "created": "Category created",
+    "createFailed": "Could not create the category. Please try again.",
+    "loadFailed": "Could not load categories. Please try again.",
+    "notFound": "Category not found",
+    "selfParent": "A category cannot be its own parent",
+    "hasChildrenCannotNest": "A category with sub-categories cannot become a sub-category",
+    "updated": "Category updated",
+    "updateFailed": "Could not update the category. Please try again.",
+    "hasChildrenCannotDelete": "A category with sub-categories cannot be deleted",
+    "deleted": "Category deleted",
+    "deleteFailed": "Could not delete the category. Please try again.",
+    "parentsFailed": "Could not load parent categories. Please try again.",
+    "childCheckFailed": "Could not check sub-categories.",
+    "deletedMany": "{count} categories deleted"
+  },
+  "categoryBatch": {
+    "batchTitle": "Delete Categories",
+    "batchSearch": "Search categories..."
   }
 }

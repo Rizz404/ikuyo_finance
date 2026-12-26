@@ -40,6 +40,13 @@
       "subtitle": "Type to search by asset name",
       "title": "Search Assets"
     },
+    "statistic": {
+      "assetCount": "assets",
+      "byType": "By Type",
+      "noData": "No data yet",
+      "noDataSubtitle": "Add an asset to see statistics",
+      "totalBalance": "Total Balance"
+    },
     "types": {
       "bank": "Bank",
       "cash": "Cash",
@@ -83,6 +90,23 @@
       "ulidRequired": "ULID is required"
     }
   },
+  "assetBatch": {
+    "batchSearch": "Search assets...",
+    "batchTitle": "Delete Assets"
+  },
+  "assetMessage": {
+    "createFailed": "Could not create the asset. Please try again.",
+    "created": "Asset created",
+    "currencyLocked": "The currency of an asset that has had transactions or auto items cannot be changed",
+    "deleteFailed": "Could not delete the asset. Please try again.",
+    "deleted": "Asset deleted",
+    "deletedMany": "{count} assets deleted",
+    "loadFailed": "Could not load assets. Please try again.",
+    "newBalance": "Enter the balance in the new currency",
+    "notFound": "Asset not found",
+    "updateFailed": "Could not update the asset. Please try again.",
+    "updated": "Asset updated"
+  },
   "assetUpsert": {
     "inUseByAutoBlocked": "This asset is used by {count} automatic item(s). Change or delete them first."
   },
@@ -93,6 +117,72 @@
     "signUp": {
       "title": "Sign Up"
     }
+  },
+  "autoGroupBatch": {
+    "batchSearch": "Search group names...",
+    "batchTitle": "Delete Auto Transactions"
+  },
+  "autoItemBatch": {
+    "batchSearch": "Search items...",
+    "batchTitle": "Delete Auto Items"
+  },
+  "autoLogBatch": {
+    "batchSearch": "Search logs...",
+    "batchTitle": "Delete Logs"
+  },
+  "autoMessage": {
+    "activated": "Group activated",
+    "assetNotFound": "Asset not found",
+    "categoryNotFound": "Category not found",
+    "chooseMissed": "Decide on the missed schedules first",
+    "deactivated": "Group deactivated",
+    "failed": "The action failed. Please try again.",
+    "fixSchedule": "Fix the group schedule before activating it",
+    "groupCreated": "Group created",
+    "groupDeleted": "Group deleted",
+    "groupNotFound": "Group not found",
+    "groupUpdated": "Group updated",
+    "groupsDeletedMany": "{count} groups deleted",
+    "groupsFailed": "Could not load the groups",
+    "invalidAmount": "The item amount is invalid",
+    "itemAdded": "Item added",
+    "itemDeleted": "Item deleted",
+    "itemLimit": "A group can have at most 20 active items",
+    "itemNotFound": "Item not found",
+    "itemUpdated": "Item updated",
+    "itemsDeletedMany": "{count} items deleted",
+    "kindMismatch": "The transaction type must match the category type",
+    "logDeleted": "Log deleted",
+    "logNotFound": "Log not found",
+    "logSaveFailed": "Could not save the log",
+    "logsDeletedMany": "{count} logs deleted",
+    "nameTooLong": "The group name can be at most {max} characters",
+    "newAmount": "Enter the amount in the destination asset's currency",
+    "orderSaved": "Item order saved",
+    "paused": "Group paused",
+    "pendingFailed": "Could not load the groups waiting to run",
+    "resumed": "Group resumed",
+    "sameTimeLimit": "At most 10 groups can share the {time} schedule"
+  },
+  "autoNotification": {
+    "channel": "Auto Transaction",
+    "channelAbout": "Successful auto transactions",
+    "errorAbout": "Auto transaction errors",
+    "errorChannel": "Auto Transaction Errors",
+    "failedBody": "{name}: {count} transactions failed",
+    "failedTitle": "Auto Transaction Failed",
+    "partialBody": "{name}: {success} succeeded, {failure} failed",
+    "partialTitle": "Auto Transaction Partly Succeeded",
+    "skippedBody": "{name}: schedule skipped ({count} times)",
+    "skippedTitle": "Auto Transaction Skipped",
+    "successBody": "{name}: {count} transactions created",
+    "successTitle": "Auto Transaction Succeeded",
+    "warningAbout": "Auto transaction warnings",
+    "warningChannel": "Auto Transaction Warnings"
+  },
+  "autoTile": {
+    "items": "Items",
+    "log": "Log"
   },
   "autoTransaction": {
     "frequency": {
@@ -292,6 +382,34 @@
       "transactions": "Transactions"
     }
   },
+  "backupDirectory": {
+    "deniedBody": "This folder cannot be written to. Choose another one.",
+    "deniedTitle": "Cannot be accessed",
+    "permissionBody": "All files access is needed to save to the chosen folder.",
+    "permissionTitle": "Permission needed",
+    "pick": "Choose a folder...",
+    "pickTitle": "Choose an export folder",
+    "saveTo": "Save to a folder"
+  },
+  "backupMessage": {
+    "exportFailed": "Could not export the data: {error}",
+    "exported": "Data exported",
+    "importFailed": "Could not import the data: {error}",
+    "imported": "Data imported",
+    "summaryFailed": "Could not load the data summary"
+  },
+  "backupNotification": {
+    "busyReason": "Automatic backup postponed.",
+    "failureBody": "Could not back up data: {error}",
+    "failureTitle": "Auto Backup Failed",
+    "keyMissingReason": "Set a backup passphrase in the app to resume encrypted automatic backups. No file was written.",
+    "keyUnreadableReason": "The backup key cannot be read. Open the app and set the backup passphrase again. No file was written.",
+    "notMigratedReason": "Open the app to finish updating your data. Automatic backup is paused until then.",
+    "otherReason": "Automatic backup failed. Older backups are kept.",
+    "successBody": "Data backed up to: {path}",
+    "successTitle": "Auto Backup Succeeded",
+    "tooLargeReason": "The data is over the backup size limit. No file was written."
+  },
   "budget": {
     "card": {
       "overspent": "Over budget by {amount}",
@@ -386,6 +504,22 @@
       "ulidRequired": "ULID is required"
     }
   },
+  "budgetMessage": {
+    "categoryNotFound": "Category not found",
+    "createFailed": "Could not create the budget. Please try again.",
+    "created": "Budget created",
+    "customDates": "A custom period needs a start and end date",
+    "deleteFailed": "Could not delete the budget. Please try again.",
+    "deleted": "Budget deleted",
+    "endBeforeStart": "The end date must be on or after the start date",
+    "limitPositive": "The budget limit must be greater than 0",
+    "loadFailed": "Could not load budgets. Please try again.",
+    "newLimit": "Enter the budget limit in the new currency",
+    "notFound": "Budget not found",
+    "spentFailed": "Could not calculate the budget spending.",
+    "updateFailed": "Could not update the budget. Please try again.",
+    "updated": "Budget updated"
+  },
   "category": {
     "filter": {
       "apply": "Apply Filter",
@@ -460,6 +594,29 @@
       "ulidRequired": "ULID is required"
     }
   },
+  "categoryBatch": {
+    "batchSearch": "Search categories...",
+    "batchTitle": "Delete Categories"
+  },
+  "categoryMessage": {
+    "childCheckFailed": "Could not check sub-categories.",
+    "createFailed": "Could not create the category. Please try again.",
+    "created": "Category created",
+    "deleteFailed": "Could not delete the category. Please try again.",
+    "deleted": "Category deleted",
+    "deletedMany": "{count} categories deleted",
+    "hasChildrenCannotDelete": "A category with sub-categories cannot be deleted",
+    "hasChildrenCannotNest": "A category with sub-categories cannot become a sub-category",
+    "loadFailed": "Could not load categories. Please try again.",
+    "nestedSub": "A sub-category cannot have its own sub-categories",
+    "notFound": "Category not found",
+    "parentNotFound": "Parent category not found",
+    "parentsFailed": "Could not load parent categories. Please try again.",
+    "selfParent": "A category cannot be its own parent",
+    "typeMismatch": "The category type must match its parent or sub-categories",
+    "updateFailed": "Could not update the category. Please try again.",
+    "updated": "Category updated"
+  },
   "categoryUpsert": {
     "inUseByAutoBlocked": "This category is used by {count} automatic item(s). Change or delete them first.",
     "inUseTypeChangeBlocked": "The type of a category that is already used by transactions, budgets or automatic items cannot be changed."
@@ -479,6 +636,11 @@
     "newAmountNeeded": "Enter the amount in {to}. The {from} figure is not converted.",
     "orphanOnly": "Only assets in {code} are listed, because these amounts are in {code}.",
     "ratesMissing": "No exchange rates yet, so each currency is shown on its own."
+  },
+  "currencyShort": {
+    "billion": "{value}B",
+    "million": "{value}M",
+    "thousand": "{value}K"
   },
   "dataCheck": {
     "empty": "Nothing needs fixing",
@@ -661,6 +823,13 @@
       "title": "Export to Excel"
     }
   },
+  "exportMessage": {
+    "assetsFailed": "Could not load assets: {error}",
+    "categoriesFailed": "Could not load categories: {error}",
+    "done": "Export finished",
+    "encodeFailed": "Could not build the Excel file",
+    "failed": "Could not export: {error}"
+  },
   "other": {
     "screen": {
       "autoTransaction": "Auto Transaction",
@@ -783,6 +952,12 @@
       "screenOff": "When Screen Turned Off"
     }
   },
+  "sharedMessage": {
+    "cancel": "Cancel",
+    "deleteFailed": "Delete failed",
+    "deleted": "Deleted",
+    "done": "Done"
+  },
   "sharedWidgets": {
     "batchDelete": {
       "cancel": "Cancel",
@@ -898,6 +1073,11 @@
       "title": "Statistics",
       "tryAgain": "Try Again"
     }
+  },
+  "statisticEmpty": {
+    "hint": "Transactions will appear here",
+    "noExpense": "No expenses yet",
+    "noIncome": "No income yet"
   },
   "transaction": {
     "bulkCopy": {
@@ -1036,5 +1216,40 @@
       "descriptionMaxLength": "Description must be at most 500 characters",
       "ulidRequired": "ULID is required"
     }
+  },
+  "transactionBatch": {
+    "batchSearch": "Search transactions...",
+    "batchTitle": "Delete Transactions"
+  },
+  "transactionBulk": {
+    "andMore": "...and {count} more",
+    "needsFix": "Data to fix:"
+  },
+  "transactionMessage": {
+    "assetNotFound": "Asset not found",
+    "categoryNotFound": "Category not found",
+    "createFailed": "Could not create the transaction. Please try again.",
+    "created": "Transaction created",
+    "createdMany": "{count} transactions created",
+    "createdPartly": "{success} succeeded, {failure} failed",
+    "deleteFailed": "Could not delete the transaction. Please try again.",
+    "deleted": "Transaction deleted",
+    "deletedMany": "{count} transactions deleted",
+    "kindMismatch": "The transaction type must match the category type",
+    "loadFailed": "Could not load transactions. Please try again.",
+    "newAmount": "Enter the amount in the destination asset's currency",
+    "notFound": "Transaction not found",
+    "orphanCurrency": "A transaction without an asset can only move to an asset with the same currency",
+    "statisticFailed": "Could not load the statistics. Please try again.",
+    "updateFailed": "Could not update the transaction. Please try again.",
+    "updated": "Transaction updated"
+  },
+  "transactionSort": {
+    "active": "Filter & sorting active",
+    "amount": "Amount",
+    "created": "Created",
+    "createdAt": "Date Created",
+    "date": "Date",
+    "transactionDate": "Transaction Date"
   }
 }

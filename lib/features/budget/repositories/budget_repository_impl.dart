@@ -1,3 +1,7 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/wrapper/user_exception.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
@@ -43,10 +47,10 @@ class BudgetRepositoryImpl implements BudgetRepository {
   void _ensureValidRange(BudgetPeriod period, DateTime? start, DateTime? end) {
     if (period != BudgetPeriod.custom) return;
     if (start == null || end == null) {
-      throw Exception('Periode kustom membutuhkan tanggal mulai dan akhir');
+      throw UserException(LocaleKeys.budgetMessageCustomDates.tr());
     }
     if (end.isBefore(start)) {
-      throw Exception('Tanggal akhir harus sama atau setelah tanggal mulai');
+      throw UserException(LocaleKeys.budgetMessageEndBeforeStart.tr());
     }
   }
 
@@ -57,7 +61,9 @@ class BudgetRepositoryImpl implements BudgetRepository {
   // * Nilai yang menjadi nol dalam satuan terkecil juga ditolak
   int _validLimitMinor(double limit, CurrencyCode code) {
     final minor = limit.isFinite ? _toMinor(limit, code) : 0;
-    if (minor <= 0) throw Exception('Batas anggaran harus lebih dari 0');
+    if (minor <= 0) {
+      throw UserException(LocaleKeys.budgetMessageLimitPositive.tr());
+    }
     return minor;
   }
 
@@ -71,7 +77,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
         final category = _findCategory(params.categoryUlid);
 
         if (category == null) {
-          throw Exception('Kategori tidak ditemukan');
+          throw UserException(LocaleKeys.budgetMessageCategoryNotFound.tr());
         }
 
         _ensureValidRange(params.period, params.startDate, params.endDate);
@@ -91,16 +97,17 @@ class BudgetRepositoryImpl implements BudgetRepository {
         _box.put(budget);
         logInfo('Anggaran berhasil dibuat');
 
-        return Success(message: 'Anggaran berhasil dibuat', data: budget);
+        return Success(
+          message: LocaleKeys.budgetMessageCreated.tr(),
+          data: budget,
+        );
       },
       (error, stackTrace) {
         logError('Gagal membuat anggaran', error, stackTrace);
         return Failure(
-          message:
-              error.toString().contains('tidak ditemukan') ||
-                  error.toString().contains('Batas anggaran')
-              ? error.toString()
-              : 'Gagal membuat anggaran. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.budgetMessageCreateFailed.tr(),
         );
       },
     );
@@ -270,7 +277,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil anggaran', error, stackTrace);
-        return Failure(message: 'Gagal mengambil anggaran. Silakan coba lagi.');
+        return Failure(message: LocaleKeys.budgetMessageLoadFailed.tr());
       },
     );
   }
@@ -284,7 +291,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
         final budget = _findBudget(ulid);
 
         if (budget == null) {
-          throw Exception('Anggaran tidak ditemukan');
+          throw UserException(LocaleKeys.budgetMessageNotFound.tr());
         }
 
         logInfo('Anggaran berhasil diambil');
@@ -293,9 +300,9 @@ class BudgetRepositoryImpl implements BudgetRepository {
       (error, stackTrace) {
         logError('Gagal mengambil anggaran berdasarkan id', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Anggaran tidak ditemukan'
-              : 'Gagal mengambil anggaran. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.budgetMessageLoadFailed.tr(),
         );
       },
     );
@@ -310,14 +317,14 @@ class BudgetRepositoryImpl implements BudgetRepository {
         final budget = _findBudget(params.ulid);
 
         if (budget == null) {
-          throw Exception('Anggaran tidak ditemukan');
+          throw UserException(LocaleKeys.budgetMessageNotFound.tr());
         }
 
         final current = _book.ofBudget(budget);
         final currency = params.currency ?? current;
         // * Batas lama tidak boleh berganti arti diam-diam
         if (currency != current && params.amountLimit == null) {
-          throw Exception('Batas anggaran harus diisi dalam mata uang baru');
+          throw UserException(LocaleKeys.budgetMessageNewLimit.tr());
         }
 
         // * Update fields jika ada
@@ -350,7 +357,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
           final category = _findCategory(params.categoryUlid!);
 
           if (category == null) {
-            throw Exception('Kategori tidak ditemukan');
+            throw UserException(LocaleKeys.budgetMessageCategoryNotFound.tr());
           }
 
           budget.category.target = category;
@@ -360,16 +367,17 @@ class BudgetRepositoryImpl implements BudgetRepository {
         _box.put(budget);
 
         logInfo('Anggaran berhasil diperbarui');
-        return Success(message: 'Anggaran berhasil diperbarui', data: budget);
+        return Success(
+          message: LocaleKeys.budgetMessageUpdated.tr(),
+          data: budget,
+        );
       },
       (error, stackTrace) {
         logError('Gagal memperbarui anggaran', error, stackTrace);
         return Failure(
-          message:
-              error.toString().contains('tidak ditemukan') ||
-                  error.toString().contains('Batas anggaran')
-              ? error.toString()
-              : 'Gagal memperbarui anggaran. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.budgetMessageUpdateFailed.tr(),
         );
       },
     );
@@ -384,21 +392,21 @@ class BudgetRepositoryImpl implements BudgetRepository {
         final budget = _findBudget(ulid);
 
         if (budget == null) {
-          throw Exception('Anggaran tidak ditemukan');
+          throw UserException(LocaleKeys.budgetMessageNotFound.tr());
         }
 
         budget.deletedAt = budget.updatedAt = DateTime.now();
         _box.put(budget);
         logInfo('Anggaran berhasil dihapus');
 
-        return const ActionSuccess(message: 'Anggaran berhasil dihapus');
+        return ActionSuccess(message: LocaleKeys.budgetMessageDeleted.tr());
       },
       (error, stackTrace) {
         logError('Gagal menghapus anggaran', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Anggaran tidak ditemukan'
-              : 'Gagal menghapus anggaran. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.budgetMessageDeleteFailed.tr(),
         );
       },
     );
@@ -413,7 +421,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
       () async {
         final budget = _findBudget(ulid);
         if (budget == null) {
-          throw Exception('Anggaran tidak ditemukan');
+          throw UserException(LocaleKeys.budgetMessageNotFound.tr());
         }
         final progress = _computeProgressBatch([budget], now ?? DateTime.now());
         return Success(data: progress[budget.ulid]!);
@@ -421,9 +429,9 @@ class BudgetRepositoryImpl implements BudgetRepository {
       (error, stackTrace) {
         logError('Gagal menghitung realisasi anggaran', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? error.toString()
-              : 'Gagal menghitung realisasi anggaran.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.budgetMessageSpentFailed.tr(),
         );
       },
     );
@@ -439,7 +447,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
           Success(data: _computeProgressBatch(budgets, now ?? DateTime.now())),
       (error, stackTrace) {
         logError('Gagal menghitung realisasi anggaran', error, stackTrace);
-        return const Failure(message: 'Gagal menghitung realisasi anggaran.');
+        return Failure(message: LocaleKeys.budgetMessageSpentFailed.tr());
       },
     );
   }

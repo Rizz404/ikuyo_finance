@@ -94,9 +94,8 @@ class _BackupScreenState extends State<BackupScreen> {
         if (!requested.isGranted && mounted) {
           ToastHelper.instance.showError(
             context: context,
-            title: 'Izin diperlukan',
-            description:
-                'Izin akses semua file diperlukan untuk menyimpan ke direktori yang dipilih.',
+            title: LocaleKeys.backupDirectoryPermissionTitle.tr(),
+            description: LocaleKeys.backupDirectoryPermissionBody.tr(),
           );
           return;
         }
@@ -104,7 +103,7 @@ class _BackupScreenState extends State<BackupScreen> {
     }
 
     final result = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: 'Pilih direktori ekspor',
+      dialogTitle: LocaleKeys.backupDirectoryPickTitle.tr(),
       initialDirectory: _exportDirectory.isNotEmpty ? _exportDirectory : null,
     );
     if (result == null || !mounted) return;
@@ -118,8 +117,8 @@ class _BackupScreenState extends State<BackupScreen> {
       if (!mounted) return;
       ToastHelper.instance.showError(
         context: context,
-        title: 'Tidak bisa diakses',
-        description: 'Direktori ini tidak dapat ditulis. Pilih direktori lain.',
+        title: LocaleKeys.backupDirectoryDeniedTitle.tr(),
+        description: LocaleKeys.backupDirectoryDeniedBody.tr(),
       );
       return;
     }
@@ -760,7 +759,7 @@ class _BackupScreenState extends State<BackupScreen> {
           const SizedBox(height: 16),
           // * Directory picker
           AppText(
-            'Simpan ke direktori',
+            LocaleKeys.backupDirectorySaveTo.tr(),
             style: AppTextStyle.bodySmall,
             color: colors.textSecondary,
           ),
@@ -782,7 +781,7 @@ class _BackupScreenState extends State<BackupScreen> {
                   Expanded(
                     child: AppText(
                       _exportDirectory.isEmpty
-                          ? 'Pilih direktori...'
+                          ? LocaleKeys.backupDirectoryPick.tr()
                           : _exportDirectory,
                       style: AppTextStyle.bodySmall,
                       color: _exportDirectory.isEmpty

@@ -10,10 +10,10 @@
       "budgets": "Budget",
       "total": "Total",
       "totalItems": "{count} item",
-      "exportTitle": "Export Data",
+      "exportTitle": "Ekspor Data",
       "exportDescription": "Simpan semua data ke file backup terenkripsi di perangkat.",
       "exportButton": "Export Sekarang",
-      "importTitle": "Import Data",
+      "importTitle": "Impor Data",
       "importDescription": "Pulihkan data dari file backup (.ikuyo atau .json lama). Data yang ada saat ini akan diganti.",
       "importButton": "Pilih File Backup",
       "importConfirmTitle": "Konfirmasi Import",
@@ -25,11 +25,11 @@
       "success": "Berhasil",
       "backupSavedTo": "Backup disimpan ke: {path}",
       "importSuccess": "Data berhasil diimpor",
-      "error": "Error",
+      "error": "Gagal",
       "errorOccurred": "Terjadi kesalahan",
       "readBackupFailed": "Gagal membaca file backup: {error}",
       "saveFileFailed": "Gagal menyimpan file: {error}",
-      "comingSoon": "Coming Soon",
+      "comingSoon": "Segera Hadir",
       "featureInDevelopment": "Fitur ini sedang dalam pengembangan",
       "autoTitle": "Backup Otomatis",
       "autoDescription": "Cadangkan data secara otomatis sesuai jadwal sebagai file .ikuyo terenkripsi.",
@@ -83,5 +83,33 @@
       "keySetupFailed": "Passphrase backup tidak bisa disimpan dengan aman. Backup otomatis tidak diubah dan tidak ada yang ditulis tanpa enkripsi.",
       "keyClearFailed": "Backup otomatis sudah mati, tetapi kunci backup yang tersimpan tidak bisa dihapus."
     }
+  },
+  "backupMessage": {
+    "exported": "Data berhasil diekspor",
+    "imported": "Data berhasil diimpor",
+    "summaryFailed": "Gagal mengambil ringkasan data",
+    "exportFailed": "Gagal mengekspor data: {error}",
+    "importFailed": "Gagal mengimpor data: {error}"
+  },
+  "backupDirectory": {
+    "permissionTitle": "Izin diperlukan",
+    "permissionBody": "Izin akses semua file diperlukan untuk menyimpan ke direktori yang dipilih.",
+    "pickTitle": "Pilih direktori ekspor",
+    "deniedTitle": "Tidak bisa diakses",
+    "deniedBody": "Direktori ini tidak dapat ditulis. Pilih direktori lain.",
+    "saveTo": "Simpan ke direktori",
+    "pick": "Pilih direktori..."
+  },
+  "backupNotification": {
+    "successTitle": "Auto Backup Berhasil",
+    "successBody": "Data berhasil dicadangkan ke: {path}",
+    "failureTitle": "Auto Backup Gagal",
+    "failureBody": "Gagal mencadangkan data: {error}",
+    "keyMissingReason": "Atur passphrase backup di aplikasi untuk melanjutkan backup otomatis terenkripsi. Tidak ada file yang ditulis.",
+    "keyUnreadableReason": "Kunci backup tidak dapat dibaca. Buka aplikasi dan atur ulang passphrase backup. Tidak ada file yang ditulis.",
+    "tooLargeReason": "Data melebihi batas ukuran backup. Tidak ada file yang ditulis.",
+    "busyReason": "Backup otomatis ditunda.",
+    "notMigratedReason": "Buka aplikasi untuk menyelesaikan pembaruan data. Backup otomatis dijeda sampai selesai.",
+    "otherReason": "Backup otomatis gagal. Backup lama tetap disimpan."
   }
 }

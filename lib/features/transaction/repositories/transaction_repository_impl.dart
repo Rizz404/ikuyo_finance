@@ -1,3 +1,7 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/wrapper/user_exception.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/currency/utils/minor_units.dart';
 import 'package:ikuyo_finance/core/id/entity_id.dart';
@@ -32,11 +36,6 @@ CategoryType _resolveDirection(Category? category, CategoryType? type) {
 // * Server menolak transaksi yang jenisnya berbeda dari kategorinya
 bool _isKindMismatch(Category category, CategoryType? type) =>
     type != null && type != category.categoryType;
-
-const _kindMismatchMessage = 'Jenis transaksi harus sama dengan jenis kategori';
-const _currencyMismatchMessage =
-    'Transaksi tanpa aset hanya bisa dipindahkan ke aset bermata uang sama';
-const _newAmountMessage = 'Isi nominal dalam mata uang aset tujuan';
 
 class TransactionRepositoryImpl implements TransactionRepository {
   final ObjectBoxStorage _storage;
@@ -94,10 +93,12 @@ class TransactionRepositoryImpl implements TransactionRepository {
           final asset = _findAsset(params.assetUlid);
 
           if (asset == null) {
-            throw Exception('Aset tidak ditemukan');
+            throw UserException(
+              LocaleKeys.transactionMessageAssetNotFound.tr(),
+            );
           }
           if (_wrongCurrency(params.amountCurrency, asset)) {
-            throw Exception(_newAmountMessage);
+            throw UserException(LocaleKeys.transactionMessageNewAmount.tr());
           }
 
           // * Tanpa tanggal pilihan: tanggal tercatat = saat dibuat (F6)
@@ -122,11 +123,15 @@ class TransactionRepositoryImpl implements TransactionRepository {
             final category = _findCategory(params.categoryUlid!);
 
             if (category == null) {
-              throw Exception('Kategori tidak ditemukan');
+              throw UserException(
+                LocaleKeys.transactionMessageCategoryNotFound.tr(),
+              );
             }
 
             if (_isKindMismatch(category, params.type)) {
-              throw Exception(_kindMismatchMessage);
+              throw UserException(
+                LocaleKeys.transactionMessageKindMismatch.tr(),
+              );
             }
 
             transaction.category.target = category;
@@ -142,7 +147,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
           logInfo('Transaksi berhasil dibuat');
 
           return Success(
-            message: 'Transaksi berhasil dibuat',
+            message: LocaleKeys.transactionMessageCreated.tr(),
             data: transaction,
           );
         });
@@ -150,12 +155,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
       (error, stackTrace) {
         logError('Gagal membuat transaksi', error, stackTrace);
         return Failure(
-          message:
-              error.toString().contains('tidak ditemukan') ||
-                  error.toString().contains(_kindMismatchMessage) ||
-                  error.toString().contains(_newAmountMessage)
-              ? error.toString()
-              : 'Gagal membuat transaksi. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.transactionMessageCreateFailed.tr(),
         );
       },
     );
@@ -172,14 +174,21 @@ class TransactionRepositoryImpl implements TransactionRepository {
         final result = _createMany(paramsList, rejectKindMismatch: true);
         final failedTransactions = result.failedTransactions;
         final message = failedTransactions.isEmpty
-            ? '${result.successfulTransactions.length} transaksi berhasil dibuat'
-            : '${result.successfulTransactions.length} berhasil, ${failedTransactions.length} gagal';
+            ? LocaleKeys.transactionMessageCreatedMany.tr(
+                namedArgs: {'count': '${result.successfulTransactions.length}'},
+              )
+            : LocaleKeys.transactionMessageCreatedPartly.tr(
+                namedArgs: {
+                  'success': '${result.successfulTransactions.length}',
+                  'failure': '${failedTransactions.length}',
+                },
+              );
 
         return Success(message: message, data: result);
       },
       (error, stackTrace) {
         logError('Gagal membuat banyak transaksi', error, stackTrace);
-        return Failure(message: 'Gagal membuat transaksi. Silakan coba lagi.');
+        return Failure(message: LocaleKeys.transactionMessageCreateFailed.tr());
       },
     );
   }
@@ -214,7 +223,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
             failedTransactions.add(
               BulkCreateFailure(
                 params: params,
-                errorMessage: 'Aset tidak ditemukan',
+                errorMessage: LocaleKeys.transactionMessageAssetNotFound.tr(),
                 index: i,
               ),
             );
@@ -225,7 +234,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
             failedTransactions.add(
               BulkCreateFailure(
                 params: params,
-                errorMessage: _newAmountMessage,
+                errorMessage: LocaleKeys.transactionMessageNewAmount.tr(),
                 index: i,
               ),
             );
@@ -267,7 +276,8 @@ class TransactionRepositoryImpl implements TransactionRepository {
               failedTransactions.add(
                 BulkCreateFailure(
                   params: params,
-                  errorMessage: 'Kategori tidak ditemukan',
+                  errorMessage: LocaleKeys.transactionMessageCategoryNotFound
+                      .tr(),
                   index: i,
                 ),
               );
@@ -278,7 +288,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
               failedTransactions.add(
                 BulkCreateFailure(
                   params: params,
-                  errorMessage: _kindMismatchMessage,
+                  errorMessage: LocaleKeys.transactionMessageKindMismatch.tr(),
                   index: i,
                 ),
               );
@@ -468,9 +478,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil transaksi', error, stackTrace);
-        return Failure(
-          message: 'Gagal mengambil transaksi. Silakan coba lagi.',
-        );
+        return Failure(message: LocaleKeys.transactionMessageLoadFailed.tr());
       },
     );
   }
@@ -486,7 +494,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
         final transaction = _findTransaction(ulid);
 
         if (transaction == null) {
-          throw Exception('Transaksi tidak ditemukan');
+          throw UserException(LocaleKeys.transactionMessageNotFound.tr());
         }
 
         logInfo('Transaksi berhasil diambil');
@@ -498,9 +506,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
       (error, stackTrace) {
         logError('Gagal mengambil transaksi berdasarkan id', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Transaksi tidak ditemukan'
-              : 'Gagal mengambil transaksi. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.transactionMessageLoadFailed.tr(),
         );
       },
     );
@@ -518,7 +526,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
           final transaction = _findTransaction(params.ulid);
 
           if (transaction == null) {
-            throw Exception('Transaksi tidak ditemukan');
+            throw UserException(LocaleKeys.transactionMessageNotFound.tr());
           }
 
           final oldCategory = transaction.category.target;
@@ -541,7 +549,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
             final newAsset = _findAsset(params.assetUlid!);
 
             if (newAsset == null) {
-              throw Exception('Aset tidak ditemukan');
+              throw UserException(
+                LocaleKeys.transactionMessageAssetNotFound.tr(),
+              );
             }
 
             final book = _book;
@@ -549,11 +559,15 @@ class TransactionRepositoryImpl implements TransactionRepository {
               // * Tanpa aset: angkanya milik mata uang lama, jadi hanya boleh
               // * ke aset bermata uang sama
               if (transaction.asset.target == null) {
-                throw Exception(_currencyMismatchMessage);
+                throw UserException(
+                  LocaleKeys.transactionMessageOrphanCurrency.tr(),
+                );
               }
               // * Angka lama tidak boleh berganti arti diam-diam
               if (params.amount == null || params.amountCurrency == null) {
-                throw Exception(_newAmountMessage);
+                throw UserException(
+                  LocaleKeys.transactionMessageNewAmount.tr(),
+                );
               }
             }
 
@@ -565,7 +579,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
               params.amountCurrency,
               transaction.asset.target,
             )) {
-              throw Exception(_newAmountMessage);
+              throw UserException(LocaleKeys.transactionMessageNewAmount.tr());
             }
             transaction.amountMinor = _toMinor(
               params.amount!,
@@ -578,11 +592,15 @@ class TransactionRepositoryImpl implements TransactionRepository {
             final category = _findCategory(params.categoryUlid!);
 
             if (category == null) {
-              throw Exception('Kategori tidak ditemukan');
+              throw UserException(
+                LocaleKeys.transactionMessageCategoryNotFound.tr(),
+              );
             }
 
             if (_isKindMismatch(category, params.type)) {
-              throw Exception(_kindMismatchMessage);
+              throw UserException(
+                LocaleKeys.transactionMessageKindMismatch.tr(),
+              );
             }
 
             transaction.category.target = category;
@@ -604,7 +622,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
           logInfo('Transaksi berhasil diperbarui');
           return Success(
-            message: 'Transaksi berhasil diperbarui',
+            message: LocaleKeys.transactionMessageUpdated.tr(),
             data: transaction,
           );
         });
@@ -612,13 +630,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
       (error, stackTrace) {
         logError('Gagal memperbarui transaksi', error, stackTrace);
         return Failure(
-          message:
-              error.toString().contains('tidak ditemukan') ||
-                  error.toString().contains(_kindMismatchMessage) ||
-                  error.toString().contains(_currencyMismatchMessage) ||
-                  error.toString().contains(_newAmountMessage)
-              ? error.toString()
-              : 'Gagal memperbarui transaksi. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.transactionMessageUpdateFailed.tr(),
         );
       },
     );
@@ -634,22 +648,24 @@ class TransactionRepositoryImpl implements TransactionRepository {
           final transaction = _findTransaction(ulid);
 
           if (transaction == null) {
-            throw Exception('Transaksi tidak ditemukan');
+            throw UserException(LocaleKeys.transactionMessageNotFound.tr());
           }
 
           transaction.deletedAt = transaction.updatedAt = DateTime.now();
           _box.put(transaction);
           logInfo('Transaksi berhasil dihapus');
 
-          return const ActionSuccess(message: 'Transaksi berhasil dihapus');
+          return ActionSuccess(
+            message: LocaleKeys.transactionMessageDeleted.tr(),
+          );
         });
       },
       (error, stackTrace) {
         logError('Gagal menghapus transaksi', error, stackTrace);
         return Failure(
-          message: error.toString().contains('tidak ditemukan')
-              ? 'Transaksi tidak ditemukan'
-              : 'Gagal menghapus transaksi. Silakan coba lagi.',
+          message: error is UserException
+              ? error.message
+              : LocaleKeys.transactionMessageDeleteFailed.tr(),
         );
       },
     );
@@ -765,7 +781,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
       (error, stackTrace) {
         logError('Gagal mengambil ringkasan statistik', error, stackTrace);
         return Failure(
-          message: 'Gagal mengambil ringkasan statistik. Silakan coba lagi.',
+          message: LocaleKeys.transactionMessageStatisticFailed.tr(),
         );
       },
     );

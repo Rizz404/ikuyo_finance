@@ -265,9 +265,10 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
       if (invalidDescriptions.isNotEmpty) {
         final items = invalidDescriptions.map((e) => '• $e').join('\n');
         final suffix = invalidCount > 3
-            ? '\n• ...dan ${invalidCount - 3} lainnya'
+            ? '\n• ${LocaleKeys.transactionBulkAndMore.tr(namedArgs: {'count': '${invalidCount - 3}'})}'
             : '';
-        description = 'Data yang perlu diperbaiki:\n$items$suffix';
+        description =
+            '${LocaleKeys.transactionBulkNeedsFix.tr()}\n$items$suffix';
       }
 
       ToastHelper.instance.showError(

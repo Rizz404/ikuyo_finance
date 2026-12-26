@@ -37,5 +37,10 @@
       "yearly": "Yearly",
       "custom": "Period"
     }
+  },
+  "statisticEmpty": {
+    "noIncome": "No income yet",
+    "noExpense": "No expenses yet",
+    "hint": "Transactions will appear here"
   }
 }

@@ -9,6 +9,8 @@ import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'translations.dart';
+
 /// Boots a minimal [EasyLocalization] tree so that `LocaleKeys.xxx.tr()`
 /// calls made by validators (outside of any widget context) resolve
 /// against the real `assets/translations/en-US.json` bundle instead of
@@ -18,6 +20,7 @@ Future<void> loadTestLocale(WidgetTester tester) async {
     EasyLocalization(
       supportedLocales: const [Locale('en', 'US'), Locale('id', 'ID')],
       path: 'assets/translations',
+      assetLoader: const TestTranslations(),
       fallbackLocale: const Locale('en', 'US'),
       startLocale: const Locale('en', 'US'),
       child: const MaterialApp(home: SizedBox()),

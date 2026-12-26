@@ -81,9 +81,33 @@
       "addAsset": "Add Asset",
       "copyAsset": "Copy Asset",
       "deleteAsset": "Delete Asset"
+    },
+    "statistic": {
+      "totalBalance": "Total Balance",
+      "assetCount": "assets",
+      "byType": "By Type",
+      "noData": "No data yet",
+      "noDataSubtitle": "Add an asset to see statistics"
     }
   },
   "assetUpsert": {
     "inUseByAutoBlocked": "This asset is used by {count} automatic item(s). Change or delete them first."
+  },
+  "assetMessage": {
+    "currencyLocked": "The currency of an asset that has had transactions or auto items cannot be changed",
+    "newBalance": "Enter the balance in the new currency",
+    "created": "Asset created",
+    "createFailed": "Could not create the asset. Please try again.",
+    "loadFailed": "Could not load assets. Please try again.",
+    "notFound": "Asset not found",
+    "updated": "Asset updated",
+    "updateFailed": "Could not update the asset. Please try again.",
+    "deleted": "Asset deleted",
+    "deleteFailed": "Could not delete the asset. Please try again.",
+    "deletedMany": "{count} assets deleted"
+  },
+  "assetBatch": {
+    "batchTitle": "Delete Assets",
+    "batchSearch": "Search assets..."
   }
 }

@@ -1,3 +1,5 @@
+import 'package:ikuyo_finance/core/locale/translator.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -262,21 +264,18 @@ class AutoBackupService {
   }
 
   static Future<void> _notifyFailure(AutoBackupOutcome outcome) async {
-    final message = switch (outcome) {
+    final t = await loadTranslator();
+    final message = t(switch (outcome) {
       AutoBackupOutcome.keyMissing =>
-        'Atur passphrase backup di aplikasi untuk melanjutkan backup '
-            'otomatis terenkripsi. Tidak ada file yang ditulis.',
+        LocaleKeys.backupNotificationKeyMissingReason,
       AutoBackupOutcome.keyUnreadable =>
-        'Kunci backup tidak dapat dibaca. Buka aplikasi dan atur ulang '
-            'passphrase backup. Tidak ada file yang ditulis.',
-      AutoBackupOutcome.tooLarge =>
-        'Data melebihi batas ukuran backup. Tidak ada file yang ditulis.',
-      AutoBackupOutcome.busy => 'Backup otomatis ditunda.',
+        LocaleKeys.backupNotificationKeyUnreadableReason,
+      AutoBackupOutcome.tooLarge => LocaleKeys.backupNotificationTooLargeReason,
+      AutoBackupOutcome.busy => LocaleKeys.backupNotificationBusyReason,
       AutoBackupOutcome.notMigrated =>
-        'Buka aplikasi untuk menyelesaikan pembaruan data. Backup otomatis '
-            'dijeda sampai selesai.',
-      _ => 'Backup otomatis gagal. Backup lama tetap disimpan.',
-    };
+        LocaleKeys.backupNotificationNotMigratedReason,
+      _ => LocaleKeys.backupNotificationOtherReason,
+    });
     final service = AutoBackupNotificationService();
     await service.initializeForBackground();
     await service.showFailure(message);

@@ -1,3 +1,6 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:ikuyo_finance/core/currency/currency.dart';
@@ -67,13 +70,15 @@ class _StatisticChartViewState extends State<StatisticChartView> {
           ),
           const SizedBox(height: 16),
           AppText(
-            widget.isIncome ? 'Belum ada pendapatan' : 'Belum ada pengeluaran',
+            widget.isIncome
+                ? LocaleKeys.statisticEmptyNoIncome.tr()
+                : LocaleKeys.statisticEmptyNoExpense.tr(),
             style: AppTextStyle.bodyLarge,
             color: context.colorScheme.outline,
           ),
           const SizedBox(height: 8),
           AppText(
-            'Transaksi akan muncul di sini',
+            LocaleKeys.statisticEmptyHint.tr(),
             style: AppTextStyle.bodySmall,
             color: context.colorScheme.outline.withValues(alpha: 0.7),
           ),
@@ -114,13 +119,9 @@ class _StatisticChartViewState extends State<StatisticChartView> {
   }
 
   String _amountOf(BuildContext context, CategorySummary summary) =>
-
       summary.total == null
-
       ? context.formatMoney(summary.totalAmount, context.mainCurrency)
-
       : context.formatTotal(summary.total!);
-
 
   Widget _buildTotalDisplay(BuildContext context) {
     final color = widget.isIncome
@@ -130,7 +131,9 @@ class _StatisticChartViewState extends State<StatisticChartView> {
     return Column(
       children: [
         AppText(
-          widget.isIncome ? 'Total Pendapatan' : 'Total Pengeluaran',
+          widget.isIncome
+              ? LocaleKeys.statisticChartTotalIncome.tr()
+              : LocaleKeys.statisticChartTotalExpense.tr(),
           style: AppTextStyle.bodyMedium,
           color: context.colorScheme.onSurfaceVariant,
         ),
@@ -512,21 +515,27 @@ class _StatisticChartViewState extends State<StatisticChartView> {
   String _getChartLabel(StatisticChartType type) {
     switch (type) {
       case StatisticChartType.pie:
-        return 'Pie';
+        return LocaleKeys.statisticChartPie.tr();
       case StatisticChartType.bar:
-        return 'Bar';
+        return LocaleKeys.statisticChartBar.tr();
       case StatisticChartType.line:
-        return 'Line';
+        return LocaleKeys.statisticChartLine.tr();
     }
   }
 
   String _formatShortAmount(double amount) {
     if (amount >= 1000000000) {
-      return '${(amount / 1000000000).toStringAsFixed(1)}M';
+      return LocaleKeys.currencyShortBillion.tr(
+        namedArgs: {'value': (amount / 1000000000).toStringAsFixed(1)},
+      );
     } else if (amount >= 1000000) {
-      return '${(amount / 1000000).toStringAsFixed(1)}jt';
+      return LocaleKeys.currencyShortMillion.tr(
+        namedArgs: {'value': (amount / 1000000).toStringAsFixed(1)},
+      );
     } else if (amount >= 1000) {
-      return '${(amount / 1000).toStringAsFixed(0)}rb';
+      return LocaleKeys.currencyShortThousand.tr(
+        namedArgs: {'value': (amount / 1000).toStringAsFixed(0)},
+      );
     }
     return amount.toStringAsFixed(0);
   }

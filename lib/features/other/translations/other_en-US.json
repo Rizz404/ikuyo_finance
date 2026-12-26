@@ -32,5 +32,11 @@
       "languageTitle": "Language",
       "languageSubtitle": "Choose app language"
     }
+  },
+  "sharedMessage": {
+    "deleted": "Deleted",
+    "deleteFailed": "Delete failed",
+    "done": "Done",
+    "cancel": "Cancel"
   }
 }

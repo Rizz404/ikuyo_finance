@@ -111,5 +111,71 @@
       "startDateRequired": "Start date is required",
       "amountTooLarge": "The amount is too large"
     }
+  },
+  "autoMessage": {
+    "failed": "The action failed. Please try again.",
+    "nameTooLong": "The group name can be at most {max} characters",
+    "sameTimeLimit": "At most 10 groups can share the {time} schedule",
+    "assetNotFound": "Asset not found",
+    "newAmount": "Enter the amount in the destination asset's currency",
+    "categoryNotFound": "Category not found",
+    "kindMismatch": "The transaction type must match the category type",
+    "invalidAmount": "The item amount is invalid",
+    "fixSchedule": "Fix the group schedule before activating it",
+    "groupCreated": "Group created",
+    "groupNotFound": "Group not found",
+    "groupUpdated": "Group updated",
+    "groupDeleted": "Group deleted",
+    "groupsFailed": "Could not load the groups",
+    "itemLimit": "A group can have at most 20 active items",
+    "itemAdded": "Item added",
+    "itemNotFound": "Item not found",
+    "itemUpdated": "Item updated",
+    "itemDeleted": "Item deleted",
+    "orderSaved": "Item order saved",
+    "paused": "Group paused",
+    "resumed": "Group resumed",
+    "chooseMissed": "Decide on the missed schedules first",
+    "activated": "Group activated",
+    "deactivated": "Group deactivated",
+    "pendingFailed": "Could not load the groups waiting to run",
+    "logSaveFailed": "Could not save the log",
+    "logNotFound": "Log not found",
+    "logDeleted": "Log deleted",
+    "groupsDeletedMany": "{count} groups deleted",
+    "itemsDeletedMany": "{count} items deleted",
+    "logsDeletedMany": "{count} logs deleted"
+  },
+  "autoGroupBatch": {
+    "batchTitle": "Delete Auto Transactions",
+    "batchSearch": "Search group names..."
+  },
+  "autoItemBatch": {
+    "batchTitle": "Delete Auto Items",
+    "batchSearch": "Search items..."
+  },
+  "autoLogBatch": {
+    "batchTitle": "Delete Logs",
+    "batchSearch": "Search logs..."
+  },
+  "autoTile": {
+    "items": "Items",
+    "log": "Log"
+  },
+  "autoNotification": {
+    "channel": "Auto Transaction",
+    "warningChannel": "Auto Transaction Warnings",
+    "errorChannel": "Auto Transaction Errors",
+    "successTitle": "Auto Transaction Succeeded",
+    "partialTitle": "Auto Transaction Partly Succeeded",
+    "failedTitle": "Auto Transaction Failed",
+    "skippedTitle": "Auto Transaction Skipped",
+    "successBody": "{name}: {count} transactions created",
+    "partialBody": "{name}: {success} succeeded, {failure} failed",
+    "failedBody": "{name}: {count} transactions failed",
+    "skippedBody": "{name}: schedule skipped ({count} times)",
+    "channelAbout": "Successful auto transactions",
+    "warningAbout": "Auto transaction warnings",
+    "errorAbout": "Auto transaction errors"
   }
 }

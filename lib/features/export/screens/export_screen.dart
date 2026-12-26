@@ -244,7 +244,7 @@ class _ExportScreenState extends State<ExportScreen> {
 
   Widget _buildDateRangeSection() {
     final colors = context.colors;
-    final dateFormat = DateFormat('dd MMM yyyy');
+    final dateFormat = DateFormat('dd MMM yyyy', context.locale.toString());
     return _buildSectionCard(
       title: LocaleKeys.exportScreenDateRange.tr(),
       icon: Icons.date_range_outlined,

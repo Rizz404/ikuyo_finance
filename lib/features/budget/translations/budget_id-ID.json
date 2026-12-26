@@ -92,5 +92,21 @@
       "remaining": "Sisa {amount}",
       "overspent": "Melebihi anggaran {amount}"
     }
+  },
+  "budgetMessage": {
+    "customDates": "Periode kustom membutuhkan tanggal mulai dan akhir",
+    "endBeforeStart": "Tanggal akhir harus sama atau setelah tanggal mulai",
+    "limitPositive": "Batas anggaran harus lebih dari 0",
+    "categoryNotFound": "Kategori tidak ditemukan",
+    "created": "Anggaran berhasil dibuat",
+    "createFailed": "Gagal membuat anggaran. Silakan coba lagi.",
+    "loadFailed": "Gagal mengambil anggaran. Silakan coba lagi.",
+    "notFound": "Anggaran tidak ditemukan",
+    "newLimit": "Batas anggaran harus diisi dalam mata uang baru",
+    "updated": "Anggaran berhasil diperbarui",
+    "updateFailed": "Gagal memperbarui anggaran. Silakan coba lagi.",
+    "deleted": "Anggaran berhasil dihapus",
+    "deleteFailed": "Gagal menghapus anggaran. Silakan coba lagi.",
+    "spentFailed": "Gagal menghitung realisasi anggaran."
   }
 }

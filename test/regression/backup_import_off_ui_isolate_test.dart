@@ -22,6 +22,7 @@ import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 
+import '../support/locale_test_helper.dart';
 import '../support/objectbox_test_store.dart';
 import '../support/test_logger.dart';
 
@@ -53,6 +54,7 @@ class _FailOffTestIsolate<E> extends ListBase<E> {
 }
 
 void main() {
+  setUpAll(() => loadAssetTranslations('id-ID'));
   setUpAll(() {
     bootstrapTestLogger();
     _onTestIsolate = true;
@@ -77,9 +79,9 @@ void main() {
           ..asset.target = a
           ..category.target = c,
       );
-      CurrencyMigrationService(store.storage).markStoredCurrency(
-        CurrencyCode.usd,
-      );
+      CurrencyMigrationService(
+        store.storage,
+      ).markStoredCurrency(CurrencyCode.usd);
     });
     tearDown(() => store.close());
 
@@ -367,29 +369,39 @@ void main() {
       expect(ticks, greaterThan(0));
     }, timeout: const Timeout(Duration(minutes: 2)));
 
-    test('worker errors keep the public error contract (notABackup)', () async {
-      Future<BackupCryptoError?> errorOf(List<int> b) async {
-        try {
-          await BackupCrypto.decodeBackup(b);
-          return null;
-        } on BackupCryptoException catch (e) {
-          return e.error;
+    test(
+      'worker errors keep the public error contract (notABackup)',
+      () async {
+        Future<BackupCryptoError?> errorOf(List<int> b) async {
+          try {
+            await BackupCrypto.decodeBackup(b);
+            return null;
+          } on BackupCryptoException catch (e) {
+            return e.error;
+          }
         }
-      }
 
-      // * JSON valid tetapi bukan BackupData, JSON terpotong, UTF-8 rusak
-      expect(await errorOf(utf8.encode('{"x":1}')), BackupCryptoError.notABackup);
-      expect(
-        await errorOf(utf8.encode('{"version":"2.0.0",')),
-        BackupCryptoError.notABackup,
-      );
-      expect(
-        await errorOf([0x7B, 0xFF, 0xFE, 0x7D]),
-        BackupCryptoError.notABackup,
-      );
-      // * BOM masih diterima
-      final ok = [0xEF, 0xBB, 0xBF, ...utf8.encode(big().toJsonString())];
-      expect((await BackupCrypto.decodeBackup(ok)).data.categories.length, 80000);
-    }, timeout: const Timeout(Duration(minutes: 2)));
+        // * JSON valid tetapi bukan BackupData, JSON terpotong, UTF-8 rusak
+        expect(
+          await errorOf(utf8.encode('{"x":1}')),
+          BackupCryptoError.notABackup,
+        );
+        expect(
+          await errorOf(utf8.encode('{"version":"2.0.0",')),
+          BackupCryptoError.notABackup,
+        );
+        expect(
+          await errorOf([0x7B, 0xFF, 0xFE, 0x7D]),
+          BackupCryptoError.notABackup,
+        );
+        // * BOM masih diterima
+        final ok = [0xEF, 0xBB, 0xBF, ...utf8.encode(big().toJsonString())];
+        expect(
+          (await BackupCrypto.decodeBackup(ok)).data.categories.length,
+          80000,
+        );
+      },
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
   });
 }

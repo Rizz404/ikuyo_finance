@@ -35,7 +35,7 @@
       "amountLabel": "Jumlah",
       "amountRequired": "Jumlah harus diisi",
       "amountMustBePositive": "Jumlah harus lebih dari 0",
-      "assetLabel": "Asset",
+      "assetLabel": "Aset",
       "assetHint": "Pilih asset",
       "assetRequired": "Asset harus dipilih",
       "addAsset": "Tambah Asset",
@@ -90,7 +90,7 @@
       "title": "Filter Transaksi",
       "reset": "Reset",
       "category": "Kategori",
-      "asset": "Asset",
+      "asset": "Aset",
       "type": "Jenis",
       "range": "Rentang",
       "min": "Minimum",
@@ -136,5 +136,40 @@
     "summary": {
       "topExpense": "Top Pengeluaran"
     }
+  },
+  "transactionMessage": {
+    "kindMismatch": "Jenis transaksi harus sama dengan jenis kategori",
+    "orphanCurrency": "Transaksi tanpa aset hanya bisa dipindahkan ke aset bermata uang sama",
+    "newAmount": "Isi nominal dalam mata uang aset tujuan",
+    "createdMany": "{count} transaksi berhasil dibuat",
+    "createdPartly": "{success} berhasil, {failure} gagal",
+    "assetNotFound": "Aset tidak ditemukan",
+    "categoryNotFound": "Kategori tidak ditemukan",
+    "created": "Transaksi berhasil dibuat",
+    "createFailed": "Gagal membuat transaksi. Silakan coba lagi.",
+    "loadFailed": "Gagal mengambil transaksi. Silakan coba lagi.",
+    "notFound": "Transaksi tidak ditemukan",
+    "updated": "Transaksi berhasil diperbarui",
+    "updateFailed": "Gagal memperbarui transaksi. Silakan coba lagi.",
+    "deleted": "Transaksi berhasil dihapus",
+    "deleteFailed": "Gagal menghapus transaksi. Silakan coba lagi.",
+    "statisticFailed": "Gagal mengambil ringkasan statistik. Silakan coba lagi.",
+    "deletedMany": "{count} transaksi berhasil dihapus"
+  },
+  "transactionBatch": {
+    "batchTitle": "Hapus Transaksi",
+    "batchSearch": "Cari transaksi..."
+  },
+  "transactionSort": {
+    "active": "Filter & urutan aktif",
+    "transactionDate": "Tanggal Transaksi",
+    "amount": "Jumlah",
+    "createdAt": "Tanggal Dibuat",
+    "date": "Tanggal",
+    "created": "Dibuat"
+  },
+  "transactionBulk": {
+    "andMore": "...dan {count} lainnya",
+    "needsFix": "Data yang perlu diperbaiki:"
   }
 }

@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../test/support/translations.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ikuyo_finance/features/security/cubit/security_cubit.dart';
@@ -30,7 +32,8 @@ import '../test/support/test_logger.dart';
 /// / `canUsePin` / `canUsePassword` change, so once settings finish loading
 /// the screen lands on the PIN view on its own — no manual "Use PIN" tap
 /// required, even though biometric is unavailable here.
-class MockSecurityStorageService extends Mock implements SecurityStorageService {}
+class MockSecurityStorageService extends Mock
+    implements SecurityStorageService {}
 
 class MockBiometricService extends Mock implements BiometricService {}
 
@@ -47,7 +50,9 @@ void main() {
     storageService = MockSecurityStorageService();
     biometricService = MockBiometricService();
     when(() => biometricService.isAvailable).thenAnswer((_) async => false);
-    when(() => biometricService.isDeviceSupported).thenAnswer((_) async => false);
+    when(
+      () => biometricService.isDeviceSupported,
+    ).thenAnswer((_) async => false);
     when(() => storageService.lockEnabledHint).thenReturn(null);
     when(() => storageService.load()).thenAnswer(
       (_) async => SecuritySettings(
@@ -63,6 +68,7 @@ void main() {
     return EasyLocalization(
       supportedLocales: const [Locale('en', 'US'), Locale('id', 'ID')],
       path: 'assets/translations',
+      assetLoader: const TestTranslations(),
       fallbackLocale: const Locale('en', 'US'),
       startLocale: const Locale('en', 'US'),
       child: BlocProvider<SecurityCubit>(
@@ -77,16 +83,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets(
-    'lands directly on the PIN view once settings finish loading, '
-    'with no manual "Use PIN" tap needed',
-    (tester) async {
-      await goToPinView(tester);
+  testWidgets('lands directly on the PIN view once settings finish loading, '
+      'with no manual "Use PIN" tap needed', (tester) async {
+    await goToPinView(tester);
 
-      expect(find.byType(TextField), findsOneWidget);
-      expect(find.byIcon(Icons.fingerprint), findsNothing);
-    },
-  );
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byIcon(Icons.fingerprint), findsNothing);
+  });
 
   testWidgets('entering the correct PIN unlocks the cubit', (tester) async {
     await goToPinView(tester);
@@ -98,7 +101,9 @@ void main() {
     expect(cubit.state.status, SecurityStatus.unlocked);
   });
 
-  testWidgets('entering an incorrect PIN fails and clears the field', (tester) async {
+  testWidgets('entering an incorrect PIN fails and clears the field', (
+    tester,
+  ) async {
     await goToPinView(tester);
 
     await tester.enterText(find.byType(TextField), '0000');

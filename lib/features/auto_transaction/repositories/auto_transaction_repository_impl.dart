@@ -1,3 +1,7 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/wrapper/user_exception.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:ikuyo_finance/core/constants/server_limits.dart';
 import 'package:ikuyo_finance/core/currency/utils/currency_book.dart';
@@ -24,6 +28,9 @@ import 'package:ikuyo_finance/features/auto_transaction/models/update_auto_item_
 import 'package:ikuyo_finance/features/auto_transaction/repositories/auto_transaction_repository.dart';
 import 'package:ikuyo_finance/features/auto_transaction/services/item_templates.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
+
+String _messageOf(Object error) =>
+    error is UserException ? error.message : LocaleKeys.autoMessageFailed.tr();
 
 class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   final ObjectBoxStorage _storage;
@@ -60,7 +67,9 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
           Asset_.ulid.equals(template.assetUlid).and(Asset_.deletedAt.isNull()),
         )
         .findFirstAndClose();
-    if (asset == null) throw Exception('Aset tidak ditemukan');
+    if (asset == null) {
+      throw UserException(LocaleKeys.autoMessageAssetNotFound.tr());
+    }
 
     final book = CurrencyBook.read(_storage.store);
     final currency = book.of(asset);
@@ -70,7 +79,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         item.amountMinor != null &&
             book.of(item.asset.target) != currency &&
             template.currency == null;
-    if (wrong) throw Exception('Isi nominal dalam mata uang aset tujuan');
+    if (wrong) throw UserException(LocaleKeys.autoMessageNewAmount.tr());
 
     Category? category;
     if (template.categoryUlid case final ulid?) {
@@ -78,15 +87,17 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
           .box<Category>()
           .query(Category_.ulid.equals(ulid).and(Category_.deletedAt.isNull()))
           .findFirstAndClose();
-      if (category == null) throw Exception('Kategori tidak ditemukan');
+      if (category == null) {
+        throw UserException(LocaleKeys.autoMessageCategoryNotFound.tr());
+      }
       if (category.categoryType != template.type) {
-        throw Exception('Jenis transaksi harus sama dengan jenis kategori');
+        throw UserException(LocaleKeys.autoMessageKindMismatch.tr());
       }
     }
 
     if (template.amountMinor <= 0 ||
         !isWithinServerLimit(template.amountMinor)) {
-      throw Exception('Nominal item tidak valid');
+      throw UserException(LocaleKeys.autoMessageInvalidAmount.tr());
     }
     // * Deskripsi lama yang terlalu panjang boleh tetap selama tidak diubah
     if (template.description != item.description) {
@@ -127,10 +138,14 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   // * yang sudah terlalu panjang tetap bisa diubah bagian lainnya
   void _ensureTextLimits({String? name, String? description}) {
     if ((name?.runes.length ?? 0) > maxNameLength) {
-      throw Exception('Nama grup maksimal $maxNameLength karakter');
+      throw UserException(
+        LocaleKeys.autoMessageNameTooLong.tr(
+          namedArgs: {'max': '$maxNameLength'},
+        ),
+      );
     }
     if ((description?.runes.length ?? 0) > maxDescriptionLength) {
-      throw Exception('Deskripsi maksimal $maxDescriptionLength karakter');
+      throw UserException('Deskripsi maksimal $maxDescriptionLength karakter');
     }
   }
 
@@ -147,7 +162,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       intervalDays: group.intervalDays,
       activeDaysMask: group.activeDaysMask,
     )) {
-      throw Exception('Perbaiki jadwal grup sebelum mengaktifkannya');
+      throw UserException(LocaleKeys.autoMessageFixSchedule.tr());
     }
   }
 
@@ -179,8 +194,13 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
             .count();
 
         if (conflictCount >= 10) {
-          throw Exception(
-            'Maksimal 10 grup dengan jadwal ${params.scheduleHour.toString().padLeft(2, '0')}:${params.scheduleMinute.toString().padLeft(2, '0')} yang sama',
+          throw UserException(
+            LocaleKeys.autoMessageSameTimeLimit.tr(
+              namedArgs: {
+                'time':
+                    '${params.scheduleHour.toString().padLeft(2, '0')}:${params.scheduleMinute.toString().padLeft(2, '0')}',
+              },
+            ),
           );
         }
 
@@ -205,11 +225,14 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         _groupBox.put(group);
         logInfo('Auto transaction group berhasil dibuat: ${group.ulid}');
 
-        return Success(message: 'Grup berhasil dibuat', data: group);
+        return Success(
+          message: LocaleKeys.autoMessageGroupCreated.tr(),
+          data: group,
+        );
       },
       (error, stackTrace) {
         logError('Gagal membuat auto transaction group', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -225,7 +248,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(params.ulid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         _ensureNotWaiting(group);
@@ -248,8 +271,13 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
               .count();
 
           if (conflictCount >= 10) {
-            throw Exception(
-              'Maksimal 10 grup dengan jadwal ${newHour.toString().padLeft(2, '0')}:${newMinute.toString().padLeft(2, '0')} yang sama',
+            throw UserException(
+              LocaleKeys.autoMessageSameTimeLimit.tr(
+                namedArgs: {
+                  'time':
+                      '${newHour.toString().padLeft(2, '0')}:${newMinute.toString().padLeft(2, '0')}',
+                },
+              ),
             );
           }
         }
@@ -299,11 +327,14 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         _groupBox.put(group);
 
         logInfo('Auto transaction group berhasil diupdate: ${group.ulid}');
-        return Success(message: 'Grup berhasil diperbarui', data: group);
+        return Success(
+          message: LocaleKeys.autoMessageGroupUpdated.tr(),
+          data: group,
+        );
       },
       (error, stackTrace) {
         logError('Gagal update auto transaction group', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -317,7 +348,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(ulid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         _storage.store.runInTransaction(TxMode.write, () {
@@ -341,11 +372,11 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         });
 
         logInfo('Auto transaction group berhasil dihapus: $ulid');
-        return const ActionSuccess(message: 'Grup berhasil dihapus');
+        return ActionSuccess(message: LocaleKeys.autoMessageGroupDeleted.tr());
       },
       (error, stackTrace) {
         logError('Gagal hapus auto transaction group', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -365,7 +396,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil auto transaction groups', error, stackTrace);
-        return Failure(message: 'Gagal mengambil daftar grup');
+        return Failure(message: LocaleKeys.autoMessageGroupsFailed.tr());
       },
     );
   }
@@ -379,14 +410,14 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(ulid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         return Success(data: group);
       },
       (error, stackTrace) {
         logError('Gagal mengambil auto transaction group', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -404,7 +435,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(params.groupUlid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         // * Validasi batas 20 item aktif per grup
@@ -418,7 +449,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
             .count();
 
         if (activeItemCount >= 20) {
-          throw Exception('Maksimal 20 item aktif per grup');
+          throw UserException(LocaleKeys.autoMessageItemLimit.tr());
         }
 
         final item = AutoTransactionItem(sortOrder: params.sortOrder);
@@ -428,11 +459,14 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         _itemBox.put(item);
 
         logInfo('Auto transaction item berhasil dibuat: ${item.ulid}');
-        return Success(message: 'Item berhasil ditambahkan', data: item);
+        return Success(
+          message: LocaleKeys.autoMessageItemAdded.tr(),
+          data: item,
+        );
       },
       (error, stackTrace) {
         logError('Gagal membuat auto transaction item', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -448,7 +482,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final item = _findItem(params.ulid);
 
         if (item == null) {
-          throw Exception('Item tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageItemNotFound.tr());
         }
 
         if (params.sortOrder != null) item.sortOrder = params.sortOrder!;
@@ -456,17 +490,20 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         if (params.template != null) _applyTemplate(item, params.template!);
 
         if (item.isActive && !item.isComplete) {
-          throw Exception('Lengkapi isi item sebelum mengaktifkannya');
+          throw UserException('Lengkapi isi item sebelum mengaktifkannya');
         }
         item.updatedAt = DateTime.now();
         _itemBox.put(item);
 
         logInfo('Auto transaction item berhasil diupdate: ${item.ulid}');
-        return Success(message: 'Item berhasil diperbarui', data: item);
+        return Success(
+          message: LocaleKeys.autoMessageItemUpdated.tr(),
+          data: item,
+        );
       },
       (error, stackTrace) {
         logError('Gagal update auto transaction item', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -480,17 +517,17 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final item = _findItem(ulid);
 
         if (item == null) {
-          throw Exception('Item tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageItemNotFound.tr());
         }
 
         item.deletedAt = item.updatedAt = DateTime.now();
         _itemBox.put(item);
         logInfo('Auto transaction item berhasil dihapus: $ulid');
-        return const ActionSuccess(message: 'Item berhasil dihapus');
+        return ActionSuccess(message: LocaleKeys.autoMessageItemDeleted.tr());
       },
       (error, stackTrace) {
         logError('Gagal hapus auto transaction item', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -504,7 +541,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(groupUlid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         final items = _itemBox
@@ -517,7 +554,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil items grup', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -534,7 +571,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(groupUlid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         final items = _itemBox.query(_liveItemsOf(group.id)).findAndClose();
@@ -551,11 +588,11 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         }
 
         _itemBox.putMany(items);
-        return const ActionSuccess(message: 'Urutan item berhasil disimpan');
+        return ActionSuccess(message: LocaleKeys.autoMessageOrderSaved.tr());
       },
       (error, stackTrace) {
         logError('Gagal reorder items', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -575,7 +612,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(ulid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         group.isPaused = true;
@@ -585,11 +622,11 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         _groupBox.put(group);
 
         logInfo('Grup di-pause: $ulid');
-        return const ActionSuccess(message: 'Grup berhasil di-pause');
+        return ActionSuccess(message: LocaleKeys.autoMessagePaused.tr());
       },
       (error, stackTrace) {
         logError('Gagal pause grup', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -603,7 +640,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(ulid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         // * Jeda berjangka berakhir pada waktunya, bukan saat aplikasi dibuka.
@@ -622,11 +659,11 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         _groupBox.put(group);
 
         logInfo('Grup di-resume: $ulid');
-        return const ActionSuccess(message: 'Grup berhasil di-resume');
+        return ActionSuccess(message: LocaleKeys.autoMessageResumed.tr());
       },
       (error, stackTrace) {
         logError('Gagal resume grup', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -638,7 +675,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(ulid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         group.missedPending = false;
@@ -648,7 +685,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal menyimpan pilihan jadwal', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -656,7 +693,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
   // * Mengubah jadwal akan menghapus jadwal terlewat tanpa pilihan
   void _ensureNotWaiting(AutoTransactionGroup group) {
     if (group.missedPending ?? false) {
-      throw Exception('Pilih dulu jadwal yang terlewat');
+      throw UserException(LocaleKeys.autoMessageChooseMissed.tr());
     }
   }
 
@@ -670,7 +707,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(ulid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         _ensureNotWaiting(group);
@@ -687,12 +724,14 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         _groupBox.put(group);
 
         return ActionSuccess(
-          message: isActive ? 'Grup diaktifkan' : 'Grup dinonaktifkan',
+          message: isActive
+              ? LocaleKeys.autoMessageActivated.tr()
+              : LocaleKeys.autoMessageDeactivated.tr(),
         );
       },
       (error, stackTrace) {
         logError('Gagal toggle grup', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -722,7 +761,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal menyiapkan jadwal', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -754,7 +793,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil pending groups', error, stackTrace);
-        return Failure(message: 'Gagal mengambil grup yang menunggu eksekusi');
+        return Failure(message: LocaleKeys.autoMessagePendingFailed.tr());
       },
     );
   }
@@ -773,7 +812,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
           final group = _findGroup(ulid);
 
           if (group == null) {
-            throw Exception('Grup tidak ditemukan');
+            throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
           }
 
           if (expectedNext != null &&
@@ -800,7 +839,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal update grup setelah eksekusi', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -828,7 +867,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal klaim tick grup', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -863,7 +902,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal commit tick grup', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -898,7 +937,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal menyimpan log eksekusi', error, stackTrace);
-        return Failure(message: 'Gagal menyimpan log');
+        return Failure(message: LocaleKeys.autoMessageLogSaveFailed.tr());
       },
     );
   }
@@ -912,7 +951,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         final group = _findGroup(groupUlid);
 
         if (group == null) {
-          throw Exception('Grup tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
         final logs = _logBox
@@ -925,7 +964,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
       },
       (error, stackTrace) {
         logError('Gagal mengambil log grup', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }
@@ -942,16 +981,16 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
             .findFirst();
 
         if (log == null) {
-          throw Exception('Log tidak ditemukan');
+          throw UserException(LocaleKeys.autoMessageLogNotFound.tr());
         }
 
         _logBox.remove(log.id);
         logInfo('Auto transaction log berhasil dihapus: $ulid');
-        return const ActionSuccess(message: 'Log berhasil dihapus');
+        return ActionSuccess(message: LocaleKeys.autoMessageLogDeleted.tr());
       },
       (error, stackTrace) {
         logError('Gagal hapus auto transaction log', error, stackTrace);
-        return Failure(message: error.toString());
+        return Failure(message: _messageOf(error));
       },
     );
   }

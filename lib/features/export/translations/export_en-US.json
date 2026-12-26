@@ -66,5 +66,12 @@
         "expense": "Expense"
       }
     }
+  },
+  "exportMessage": {
+    "encodeFailed": "Could not build the Excel file",
+    "done": "Export finished",
+    "assetsFailed": "Could not load assets: {error}",
+    "categoriesFailed": "Could not load categories: {error}",
+    "failed": "Could not export: {error}"
   }
 }

@@ -1,3 +1,5 @@
+import 'package:ikuyo_finance/core/locale/translator.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 
@@ -30,10 +32,11 @@ class AutoBackupNotificationService {
   }
 
   Future<void> showSuccess(String filePath) async {
+    final t = await loadTranslator();
     await _plugin.show(
       id: _notifIdSuccess,
-      title: 'Auto Backup Berhasil',
-      body: 'Data berhasil dicadangkan ke: $filePath',
+      title: t(LocaleKeys.backupNotificationSuccessTitle),
+      body: t(LocaleKeys.backupNotificationSuccessBody, {'path': filePath}),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
@@ -51,10 +54,13 @@ class AutoBackupNotificationService {
   }
 
   Future<void> showFailure(String errorMessage) async {
+    final t = await loadTranslator();
     await _plugin.show(
       id: _notifIdFailure,
-      title: 'Auto Backup Gagal',
-      body: 'Gagal mencadangkan data: $errorMessage',
+      title: t(LocaleKeys.backupNotificationFailureTitle),
+      body: t(LocaleKeys.backupNotificationFailureBody, {
+        'error': errorMessage,
+      }),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,

@@ -48,6 +48,7 @@ import 'package:ikuyo_finance/main.dart'
     show AppDataSyncListener, AppSecurityWrapper;
 
 import 'fake_app_file_storage.dart';
+import 'translations.dart';
 import 'objectbox_test_store.dart';
 import 'test_logger.dart';
 
@@ -143,15 +144,17 @@ class TestApp {
     when(() => alarmService.cancelById(any())).thenAnswer((_) async {});
 
     final securityStorageService = MockSecurityStorageService();
-    when(() => securityStorageService.load())
-        .thenAnswer((_) async => const SecuritySettings());
+    when(
+      () => securityStorageService.load(),
+    ).thenAnswer((_) async => const SecuritySettings());
     when(() => securityStorageService.save(any())).thenAnswer((_) async {});
     when(() => securityStorageService.lockEnabledHint).thenReturn(null);
 
     final biometricService = MockBiometricService();
     when(() => biometricService.isAvailable).thenAnswer((_) async => false);
-    when(() => biometricService.isDeviceSupported)
-        .thenAnswer((_) async => false);
+    when(
+      () => biometricService.isDeviceSupported,
+    ).thenAnswer((_) async => false);
 
     // * SupabaseStatusService(null) -> no session -> auth-gated redirects
     // * never fire; the app's own redirect logic only kicks people OUT of
@@ -187,8 +190,9 @@ class TestApp {
     MockAutoBackupService? autoBackupServiceOverride,
   }) {
     final authRepository = MockAuthRepository();
-    when(() => authRepository.authStateChanges)
-        .thenAnswer((_) => const Stream.empty());
+    when(
+      () => authRepository.authStateChanges,
+    ).thenAnswer((_) => const Stream.empty());
     when(() => authRepository.getCurrentUser()).thenAnswer(
       (_) => TaskEither.left(const Failure(message: 'Not authenticated')),
     );
@@ -196,15 +200,18 @@ class TestApp {
     final autoBackupService =
         autoBackupServiceOverride ?? MockAutoBackupService();
     if (autoBackupServiceOverride == null) {
-      when(() => autoBackupService.loadSettings())
-          .thenReturn(autoBackupSettings);
-      when(() => autoBackupService.keyState())
-          .thenAnswer((_) async => autoBackupKeyState);
+      when(
+        () => autoBackupService.loadSettings(),
+      ).thenReturn(autoBackupSettings);
+      when(
+        () => autoBackupService.keyState(),
+      ).thenAnswer((_) async => autoBackupKeyState);
     }
 
     return EasyLocalization(
       supportedLocales: const [Locale('en', 'US'), Locale('id', 'ID')],
       path: 'assets/translations',
+      assetLoader: const TestTranslations(),
       fallbackLocale: const Locale('en', 'US'),
       startLocale: const Locale('en', 'US'),
       child: MultiBlocProvider(
@@ -218,21 +225,25 @@ class TestApp {
                 CategoryBloc(categoryRepository)..add(const CategoryFetched()),
           ),
           BlocProvider<AssetBloc>(
-            create: (_) => AssetBloc(assetRepository)..add(const AssetFetched()),
+            create: (_) =>
+                AssetBloc(assetRepository)..add(const AssetFetched()),
           ),
           BlocProvider<BudgetBloc>(
-            create: (_) => BudgetBloc(budgetRepository)..add(const BudgetFetched()),
+            create: (_) =>
+                BudgetBloc(budgetRepository)..add(const BudgetFetched()),
           ),
           BlocProvider<TransactionBloc>(
-            create: (_) => TransactionBloc(transactionRepository)
-              ..add(const TransactionFetched()),
+            create: (_) =>
+                TransactionBloc(transactionRepository)
+                  ..add(const TransactionFetched()),
           ),
           BlocProvider<StatisticBloc>(
             create: (_) => StatisticBloc(transactionRepository),
           ),
           BlocProvider<BackupBloc>(
-            create: (_) => BackupBloc(backupRepository, autoBackupService)
-              ..add(BackupScheduleLoaded()),
+            create: (_) =>
+                BackupBloc(backupRepository, autoBackupService)
+                  ..add(BackupScheduleLoaded()),
           ),
           BlocProvider<ExportBloc>(create: (_) => ExportBloc(exportRepository)),
           BlocProvider<AutoTransactionBloc>(
@@ -241,7 +252,8 @@ class TestApp {
                   ..add(const AutoGroupFetched()),
           ),
           BlocProvider<SecurityCubit>(
-            create: (_) => SecurityCubit(securityStorageService, biometricService),
+            create: (_) =>
+                SecurityCubit(securityStorageService, biometricService),
           ),
         ],
         child: Builder(
@@ -251,14 +263,18 @@ class TestApp {
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const MaterialApp(
-                    home: Scaffold(body: Center(child: CircularProgressIndicator())),
+                    home: Scaffold(
+                      body: Center(child: CircularProgressIndicator()),
+                    ),
                   );
                 }
                 final prefs = snapshot.data!;
                 return MultiBlocProvider(
                   providers: [
                     BlocProvider<ThemeCubit>(create: (_) => ThemeCubit(prefs)),
-                    BlocProvider<LocaleCubit>(create: (_) => LocaleCubit(prefs)),
+                    BlocProvider<LocaleCubit>(
+                      create: (_) => LocaleCubit(prefs),
+                    ),
                     BlocProvider<CurrencyCubit>(
                       create: (_) => CurrencyCubit(
                         prefs,

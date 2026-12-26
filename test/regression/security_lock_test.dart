@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/translations.dart';
 import 'package:ikuyo_finance/features/security/cubit/security_cubit.dart';
 import 'package:ikuyo_finance/features/security/models/security_settings.dart';
 import 'package:ikuyo_finance/features/security/screens/lock_screen.dart';
@@ -110,6 +112,7 @@ Future<void> _settle(WidgetTester tester) async {
 Widget _host(SecurityCubit cubit, Widget home) => EasyLocalization(
   supportedLocales: const [Locale('en', 'US'), Locale('id', 'ID')],
   path: 'assets/translations',
+  assetLoader: const TestTranslations(),
   fallbackLocale: const Locale('en', 'US'),
   startLocale: const Locale('en', 'US'),
   child: Builder(

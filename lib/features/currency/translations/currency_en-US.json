@@ -14,5 +14,10 @@
     "emptyAssetsChange": "Switch them",
     "emptyAssetsKeep": "Keep as they are",
     "listNotFiltered": "No exchange rates yet: the list is grouped by currency, and the amount range applies to {code} only."
+  },
+  "currencyShort": {
+    "billion": "{value}B",
+    "million": "{value}M",
+    "thousand": "{value}K"
   }
 }

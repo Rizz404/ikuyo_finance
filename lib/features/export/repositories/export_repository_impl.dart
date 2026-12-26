@@ -1,3 +1,7 @@
+import 'package:easy_localization/easy_localization.dart'
+    show StringTranslateExtension;
+import 'package:ikuyo_finance/core/wrapper/user_exception.dart';
+import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'dart:io';
 
 import 'package:excel_community/excel_community.dart';
@@ -44,7 +48,11 @@ class ExportRepositoryImpl implements ExportRepository {
       },
       (error, stackTrace) {
         logError('Gagal memuat aset untuk filter', error, stackTrace);
-        return Failure(message: 'Gagal memuat aset: ${error.toString()}');
+        return Failure(
+          message: LocaleKeys.exportMessageAssetsFailed.tr(
+            namedArgs: {'error': '$error'},
+          ),
+        );
       },
     );
   }
@@ -58,7 +66,11 @@ class ExportRepositoryImpl implements ExportRepository {
       },
       (error, stackTrace) {
         logError('Gagal memuat kategori untuk filter', error, stackTrace);
-        return Failure(message: 'Gagal memuat kategori: ${error.toString()}');
+        return Failure(
+          message: LocaleKeys.exportMessageCategoriesFailed.tr(
+            namedArgs: {'error': '$error'},
+          ),
+        );
       },
     );
   }
@@ -159,17 +171,24 @@ class ExportRepositoryImpl implements ExportRepository {
 
         final bytes = excel.save();
         if (bytes == null) {
-          throw Exception('Gagal mengenkode file Excel');
+          throw UserException(LocaleKeys.exportMessageEncodeFailed.tr());
         }
 
         await File(filePath).writeAsBytes(bytes);
         logInfo('File Excel disimpan: $filePath');
 
-        return Success(message: 'Ekspor berhasil', data: filePath);
+        return Success(
+          message: LocaleKeys.exportMessageDone.tr(),
+          data: filePath,
+        );
       },
       (error, stackTrace) {
         logError('Gagal mengekspor ke Excel', error, stackTrace);
-        return Failure(message: 'Gagal mengekspor: ${error.toString()}');
+        return Failure(
+          message: LocaleKeys.exportMessageFailed.tr(
+            namedArgs: {'error': '$error'},
+          ),
+        );
       },
     );
   }

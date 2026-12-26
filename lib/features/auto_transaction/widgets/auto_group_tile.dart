@@ -161,7 +161,7 @@ class AutoGroupTile extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (_pauseNote(isPaused) != null) ...[
+                if (_pauseNote(context, isPaused) != null) ...[
                   const SizedBox(height: 4),
                   Row(
                     children: [
@@ -172,7 +172,7 @@ class AutoGroupTile extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       AppText(
-                        _pauseNote(isPaused)!,
+                        _pauseNote(context, isPaused)!,
                         style: AppTextStyle.bodySmall,
                         color: context.semantic.warning,
                       ),
@@ -194,6 +194,7 @@ class AutoGroupTile extends StatelessWidget {
                           namedArgs: {
                             'time': DateFormat(
                               'dd MMM yyyy HH:mm',
+                              context.locale.toString(),
                             ).format(group.nextExecutedAt!),
                           },
                         ),
@@ -209,7 +210,10 @@ class AutoGroupTile extends StatelessWidget {
                     TextButton.icon(
                       onPressed: onItemsTap,
                       icon: const Icon(Icons.list, size: 16),
-                      label: AppText('Items', style: AppTextStyle.labelSmall),
+                      label: AppText(
+                        LocaleKeys.autoTileItems.tr(),
+                        style: AppTextStyle.labelSmall,
+                      ),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -223,7 +227,10 @@ class AutoGroupTile extends StatelessWidget {
                     TextButton.icon(
                       onPressed: onLogTap,
                       icon: const Icon(Icons.history, size: 16),
-                      label: AppText('Log', style: AppTextStyle.labelSmall),
+                      label: AppText(
+                        LocaleKeys.autoTileLog.tr(),
+                        style: AppTextStyle.labelSmall,
+                      ),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -346,13 +353,18 @@ class AutoGroupTile extends StatelessWidget {
     return '$freqLabel · $time';
   }
 
-  String? _pauseNote(bool isPaused) {
+  String? _pauseNote(BuildContext context, bool isPaused) {
     if (!isPaused) return null;
     if (group.pauseEndAt == null) {
       return LocaleKeys.autoTransactionTilePausedManually.tr();
     }
     return LocaleKeys.autoTransactionTilePausedUntil.tr(
-      namedArgs: {'date': DateFormat('dd MMM yyyy').format(group.pauseEndAt!)},
+      namedArgs: {
+        'date': DateFormat(
+          'dd MMM yyyy',
+          context.locale.toString(),
+        ).format(group.pauseEndAt!),
+      },
     );
   }
 }
