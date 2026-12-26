@@ -28,6 +28,12 @@ class CreateBudgetValidator {
     if (parsed <= 0) {
       return LocaleKeys.budgetValidatorAmountLimitPositive.tr();
     }
+    if (CurrencyInput.isTooLarge(
+      parsed,
+      currency ?? CurrencyInput.defaultCurrency,
+    )) {
+      return LocaleKeys.autoTransactionValidatorAmountTooLarge.tr();
+    }
     return null;
   }
 

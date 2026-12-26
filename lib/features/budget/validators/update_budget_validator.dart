@@ -20,7 +20,7 @@ class UpdateBudgetValidator {
 
   static String? amountLimit(String? value, [Currency? currency]) {
     if (value == null || value.isEmpty) {
-      return null; // * Optional for update
+      return LocaleKeys.budgetValidatorAmountLimitRequired.tr();
     }
     final parsed = CurrencyInput.parse(
       value,
@@ -31,6 +31,12 @@ class UpdateBudgetValidator {
     }
     if (parsed <= 0) {
       return LocaleKeys.budgetValidatorAmountLimitPositive.tr();
+    }
+    if (CurrencyInput.isTooLarge(
+      parsed,
+      currency ?? CurrencyInput.defaultCurrency,
+    )) {
+      return LocaleKeys.autoTransactionValidatorAmountTooLarge.tr();
     }
     return null;
   }

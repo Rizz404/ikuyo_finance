@@ -18,10 +18,10 @@ void main() {
   });
 
   group('UpdateBudgetValidator.amountLimit', () {
-    testWidgets('null/empty is allowed (optional on update)', (tester) async {
+    testWidgets('null/empty is rejected, not stored as 0', (tester) async {
       await loadTestLocale(tester);
-      expect(UpdateBudgetValidator.amountLimit(null), isNull);
-      expect(UpdateBudgetValidator.amountLimit(''), isNull);
+      expect(UpdateBudgetValidator.amountLimit(null), isNotNull);
+      expect(UpdateBudgetValidator.amountLimit(''), isNotNull);
     });
 
     testWidgets('rejects a non-numeric value when provided', (tester) async {
@@ -46,12 +46,15 @@ void main() {
   });
 
   group('optional fields on update', () {
-    testWidgets('categoryUlid, period, startDate and endDate never produce an error', (tester) async {
-      await loadTestLocale(tester);
-      expect(UpdateBudgetValidator.categoryUlid(null), isNull);
-      expect(UpdateBudgetValidator.period(null), isNull);
-      expect(UpdateBudgetValidator.startDate(null), isNull);
-      expect(UpdateBudgetValidator.endDate(null), isNull);
-    });
+    testWidgets(
+      'categoryUlid, period, startDate and endDate never produce an error',
+      (tester) async {
+        await loadTestLocale(tester);
+        expect(UpdateBudgetValidator.categoryUlid(null), isNull);
+        expect(UpdateBudgetValidator.period(null), isNull);
+        expect(UpdateBudgetValidator.startDate(null), isNull);
+        expect(UpdateBudgetValidator.endDate(null), isNull);
+      },
+    );
   });
 }
