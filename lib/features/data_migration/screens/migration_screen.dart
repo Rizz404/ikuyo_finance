@@ -221,7 +221,7 @@ class _MigrationScreenState extends State<MigrationScreen> {
   Widget _choosing(_Choosing step) {
     final preview = step.preview;
     String money(double value) => _currency == null
-        ? '$value'
+        ? '$value'.replaceFirst(RegExp(r'\.0$'), '')
         : CurrencyConverter.format(
             amount: value,
             currency: Currency.getByCode(_currency!),

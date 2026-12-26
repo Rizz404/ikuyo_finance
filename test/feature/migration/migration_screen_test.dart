@@ -54,7 +54,14 @@ void main() {
   Future<void> pump(WidgetTester tester, Widget home) async {
     final storage = _Storage();
     final biometric = _Biometric();
-    when(storage.load).thenAnswer((_) async => const SecuritySettings());
+    // * Seperti di perangkat: baru terbaca setelah beberapa frame, sehingga
+    // * layar kunci sempat terpasang
+    when(storage.load).thenAnswer(
+      (_) => Future.delayed(
+        const Duration(milliseconds: 150),
+        () => const SecuritySettings(),
+      ),
+    );
     when(() => storage.lockEnabledHint).thenReturn(null);
     when(() => biometric.isAvailable).thenAnswer((_) async => false);
     when(() => biometric.isDeviceSupported).thenAnswer((_) async => false);

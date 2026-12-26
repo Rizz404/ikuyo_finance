@@ -27,9 +27,13 @@ class SecurityOverlay extends StatelessWidget {
             ),
             if (locked)
               Positioned.fill(
-                child: Navigator(
-                  onDidRemovePage: (_) {},
-                  pages: const [MaterialPage(child: LockScreen())],
+                // * Tanpa ini navigator kunci merebut HeroController milik
+                // * aplikasi, dan setelah ditutup dialog tidak bisa dibuka
+                child: HeroControllerScope.none(
+                  child: Navigator(
+                    onDidRemovePage: (_) {},
+                    pages: const [MaterialPage(child: LockScreen())],
+                  ),
                 ),
               ),
           ],
