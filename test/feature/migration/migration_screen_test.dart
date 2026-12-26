@@ -11,6 +11,8 @@ import 'package:ikuyo_finance/features/data_check/models/data_issue.dart';
 import 'package:ikuyo_finance/features/data_migration/models/migration_models.dart';
 import 'package:ikuyo_finance/features/data_migration/screens/database_copies_screen.dart';
 import 'package:ikuyo_finance/features/data_migration/screens/migration_screen.dart';
+import 'package:ikuyo_finance/features/data_migration/screens/restore_screen.dart';
+import 'package:ikuyo_finance/features/data_migration/services/database_restore.dart';
 import 'package:ikuyo_finance/features/data_migration/widgets/migration_app.dart';
 import 'package:ikuyo_finance/features/data_migration/widgets/share_copy.dart';
 import 'package:ikuyo_finance/features/security/cubit/security_cubit.dart';
@@ -197,12 +199,14 @@ void main() {
     final copy = addCopy();
     var opened = false;
     var approved = false;
+    final restored = <String>[];
     await pump(
       tester,
       MigrationScreen(
         copies: copies,
         preferredCurrency: null,
         onDone: () async => opened = true,
+        onRestore: (file) async => restored.add(file.path),
         run:
             ({
               required preferredCurrency,
@@ -250,9 +254,75 @@ void main() {
     expect(find.text('Data updated'), findsOneWidget);
     expect(find.textContaining('150.000'), findsOneWidget);
     expect(opened, isFalse);
+
+    await tester.tap(find.byKey(const Key('migration_restore')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('are removed from the app'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(restored, isEmpty);
+    await tester.tap(find.byKey(const Key('migration_restore')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('restore_confirm')));
+    await tester.pumpAndSettle();
+    expect(restored, [copy.path]);
+
     await tester.tap(find.byKey(const Key('migration_open')));
     await tester.pumpAndSettle();
     expect(opened, isTrue);
+  });
+
+  testWidgets('salinan dipulihkan setelah dikonfirmasi', (tester) async {
+    final copy = addCopy();
+    final restored = <String>[];
+    await pump(
+      tester,
+      DatabaseCopiesScreen(
+        directory: () async => copies,
+        onRestore: (file) async => restored.add(file.path),
+      ),
+    );
+
+    expect(find.textContaining('Before the update'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.restore));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('restore_confirm')));
+    await tester.pumpAndSettle();
+
+    // * Pemisah path dari listSync berbeda di Windows
+    expect(restored.map((p) => File(p).uri.pathSegments.last), [
+      copy.uri.pathSegments.last,
+    ]);
+  });
+
+  testWidgets('layar pemulihan lanjut sendiri kalau berhasil', (tester) async {
+    var done = 0;
+    await pump(
+      tester,
+      RestoreScreen(run: () async {}, onDone: () async => done++),
+    );
+
+    expect(done, 1);
+  });
+
+  testWidgets('layar pemulihan yang gagal menjelaskan sebabnya', (
+    tester,
+  ) async {
+    var done = 0;
+    await pump(
+      tester,
+      RestoreScreen(
+        run: () async =>
+            throw const RestoreException(RestoreFailure.unreadable),
+        onDone: () async => done++,
+      ),
+    );
+
+    expect(find.textContaining('cannot be read'), findsOneWidget);
+    expect(done, 0);
+    await tester.tap(find.byKey(const Key('restore_continue')));
+    await tester.pumpAndSettle();
+    expect(done, 1);
   });
 
   testWidgets('salinan bisa dihapus hanya setelah dikonfirmasi', (

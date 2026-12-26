@@ -3,8 +3,20 @@ import 'dart:io';
 import 'package:ikuyo_finance/core/extensions/logger_extension.dart';
 import 'package:ikuyo_finance/core/storage/data_version.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
+import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/features/data_migration/services/data_migration.dart';
 import 'package:ikuyo_finance/features/data_migration/services/data_version_file.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Preferensi mata uang sebelum migrasi pertama. Setelah salah pilih, aplikasi
+/// menimpa preferensinya; pemulihan tidak boleh menawarkan pilihan salah itu
+Future<String?> preferenceBeforeMigration(SharedPreferences prefs) async {
+  final saved = prefs.getString(StorageKeys.currencyBeforeMigration);
+  if (saved != null) return saved.isEmpty ? null : saved;
+  final current = prefs.getString(StorageKeys.currency);
+  await prefs.setString(StorageKeys.currencyBeforeMigration, current ?? '');
+  return current;
+}
 
 /// Instalasi baru tidak punya apa pun untuk dikonversi, jadi tanpa layar.
 /// False kalau sudah ada database, atau penyiapannya gagal.

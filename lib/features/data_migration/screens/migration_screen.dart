@@ -12,6 +12,8 @@ import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/features/data_check/models/data_issue.dart';
 import 'package:ikuyo_finance/features/data_migration/models/migration_models.dart';
 import 'package:ikuyo_finance/features/data_migration/services/database_copy.dart';
+import 'package:ikuyo_finance/features/data_migration/services/database_restore.dart';
+import 'package:ikuyo_finance/features/data_migration/widgets/confirm_restore.dart';
 import 'package:ikuyo_finance/features/data_migration/widgets/rounding_dialog.dart';
 import 'package:ikuyo_finance/features/data_migration/widgets/share_copy.dart';
 import 'package:ikuyo_finance/shared/widgets/screen_wrapper.dart';
@@ -34,12 +36,16 @@ class MigrationScreen extends StatefulWidget {
   /// Dipanggil setelah data siap dipakai
   final Future<void> Function() onDone;
 
+  /// Memulihkan salinan dari laporan, kalau mata uangnya salah dipilih
+  final RestoreCopy? onRestore;
+
   const MigrationScreen({
     super.key,
     required this.run,
     required this.copies,
     required this.preferredCurrency,
     required this.onDone,
+    this.onRestore,
   });
 
   @override
@@ -97,12 +103,9 @@ class _MigrationScreenState extends State<MigrationScreen> {
     if (mounted) setState(() => _step = step);
   }
 
-  // * Konversi berjalan sinkron di isolate UI: beri satu frame dulu agar
-  // * layar "memperbarui" tergambar
   Future<T> _answered<T>(Future<T> answer) async {
     final value = await answer;
     _show(const _Working());
-    await WidgetsBinding.instance.endOfFrame;
     return value;
   }
 
@@ -149,23 +152,31 @@ class _MigrationScreenState extends State<MigrationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: ScreenWrapper(
-        child: switch (_step) {
-          _Working() => _working(),
-          final _Choosing step => _choosing(step),
-          final _Approving step => _approving(step),
-          final _Failed step => _failed(step),
-          final _Done step => _report(step.report),
-          _LaunchFailed() => Center(
-            child: Text(
-              LocaleKeys.dataMigrationLaunchFailed.tr(),
-              textAlign: TextAlign.center,
+    // ! Keluar saat pekerja menulis mematikan isolatenya di tengah transaksi
+    return PopScope(
+      canPop: _step is! _Working,
+      child: Scaffold(
+        body: ScreenWrapper(
+          child: switch (_step) {
+            _Working() => _working(),
+            final _Choosing step => _choosing(step),
+            final _Approving step => _approving(step),
+            final _Failed step => _failed(step),
+            final _Done step => _report(step.report),
+            _LaunchFailed() => Center(
+              child: Text(
+                LocaleKeys.dataMigrationLaunchFailed.tr(),
+                textAlign: TextAlign.center,
+              ),
             ),
-          ),
-        },
+          },
+        ),
       ),
     );
+  }
+
+  Future<void> _restore(File copy) async {
+    if (await confirmRestore(context)) await widget.onRestore!(copy);
   }
 
   Widget _working() => Center(
@@ -418,6 +429,12 @@ class _MigrationScreenState extends State<MigrationScreen> {
           onPressed: () => shareDatabaseCopy(context, report.copy),
           child: Text(LocaleKeys.dataMigrationShareCopy.tr()),
         ),
+        if (widget.onRestore != null)
+          TextButton(
+            key: const Key('migration_restore'),
+            onPressed: () => _restore(report.copy),
+            child: Text(LocaleKeys.dataMigrationRestore.tr()),
+          ),
       ],
     );
   }

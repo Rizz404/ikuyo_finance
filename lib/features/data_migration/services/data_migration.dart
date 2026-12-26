@@ -17,14 +17,13 @@ import 'package:ikuyo_finance/features/backup/repositories/backup_repository_imp
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/data_check/models/data_issue.dart';
-import 'package:ikuyo_finance/features/data_check/services/data_inspector.dart';
 import 'package:ikuyo_finance/features/data_migration/models/migration_models.dart';
 import 'package:ikuyo_finance/features/data_migration/services/data_version_file.dart';
 import 'package:ikuyo_finance/features/data_migration/services/database_copy.dart';
 import 'package:ikuyo_finance/features/data_migration/services/legacy_converter.dart';
 import 'package:ikuyo_finance/features/data_migration/services/migration_guard.dart';
 import 'package:ikuyo_finance/features/data_migration/services/migration_verifier.dart';
-import 'package:ikuyo_finance/features/data_migration/services/missed_schedules.dart';
+import 'package:ikuyo_finance/features/data_migration/services/migration_worker.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
@@ -107,6 +106,9 @@ class DataMigration {
   /// Tempat salinan sebelum migrasi; hanya pengguna yang menghapus isinya
   final Directory copies;
 
+  /// Langkah converting, converted, dan verified terjadi di isolate pekerja:
+  /// fungsi ini harus bisa dikirim ke sana, dan variabel yang diubahnya di
+  /// sana tidak terlihat pemanggil
   final void Function(MigrationStep step)? onStep;
 
   const DataMigration({
@@ -167,14 +169,15 @@ class DataMigration {
         store = await openStore(directory: database.path);
       }
       _step(MigrationStep.opened);
+      await pruneMigrationCopies(copies, copy.file);
 
       final currency = await chooseCurrency(
-        previewLegacyData(store, preferredCurrency),
+        await store.runAsync(previewInWorker, preferredCurrency),
       );
       if (currency == null) {
         throw const MigrationException(MigrationFailure.currencyNotChosen);
       }
-      final check = checkLegacyData(store, currency);
+      final check = await store.runAsync(checkInWorker, currency);
       // * Jangan minta persetujuan pembulatan kalau migrasi pasti batal
       _ensureAllowed(
         check,
@@ -185,32 +188,22 @@ class DataMigration {
       );
       _step(MigrationStep.chosen);
 
-      final opened = store;
-      opened.runInTransaction(TxMode.write, () {
-        // * Pengaman terakhir di bawah penjaga: hanya ada satu penulis pada
-        // * satu waktu, jadi konversi kedua pasti melihat hasil yang pertama
-        if (readDataVersion(opened) >= currentDataVersion) {
-          throw const MigrationException(MigrationFailure.busy);
-        }
-        convertAndVerify(opened, currency, onStep: onStep);
-        markMissedSchedules(opened, DateTime.now());
-      });
+      await store.runInTransactionAsync(TxMode.write, convertInWorker, (
+        currency,
+        onStep,
+      ));
       _step(MigrationStep.committed);
       writeDataVersionFile(database);
       _step(MigrationStep.done);
       logInfo('Migrasi data selesai');
 
+      final report = await store.runAsync(reportInWorker, true);
       return MigrationReport(
         currency: currency,
-        openingBalances: {
-          for (final a in opened.box<Asset>().getAll())
-            if (a.deletedAt == null) a.ulid: a.openingBalanceMinor!,
-        },
-        assetNames: {
-          for (final a in opened.box<Asset>().getAll()) a.ulid: a.name,
-        },
+        openingBalances: report.openingBalances,
+        assetNames: report.assetNames,
         rounding: check.rounding,
-        issues: inspectData(opened).issues,
+        issues: report.issues,
         copy: copy.file,
       );
     } catch (e) {

@@ -7,6 +7,7 @@ import 'package:ikuyo_finance/features/auto_transaction/repositories/auto_transa
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_notification_service.dart';
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_scheduler.dart';
 import 'package:ikuyo_finance/features/data_migration/services/data_version_file.dart';
+import 'package:ikuyo_finance/features/data_migration/services/migration_guard.dart';
 import 'package:ikuyo_finance/features/transaction/repositories/transaction_repository_impl.dart';
 import 'package:workmanager/workmanager.dart';
 
@@ -37,12 +38,22 @@ class AutoTransactionBackgroundTask {
     AutoTransactionNotificationService? notifService,
   }) async {
     ObjectBoxStorage? storage;
+    MigrationGuard? guard;
     try {
       final directory =
           storageDirectory ?? await ObjectBoxStorage.defaultDirectory();
       // * Sebelum migrasi selesai database tidak boleh dibuka
       if (!isDataMigrated(Directory(directory))) {
         talker.info('AutoTransaction background: menunggu migrasi data');
+        return true;
+      }
+      // * Selama memegang database, pemulihan salinan menunggu
+      guard = await MigrationGuard.acquire(
+        Directory(directory),
+        wait: const Duration(seconds: 30),
+      );
+      if (guard == null || !isDataMigrated(Directory(directory))) {
+        talker.info('AutoTransaction background: database sedang dipakai');
         return true;
       }
       storage = ObjectBoxStorage();
@@ -68,6 +79,7 @@ class AutoTransactionBackgroundTask {
       try {
         storage?.close();
       } catch (_) {}
+      await guard?.release();
     }
   }
 }

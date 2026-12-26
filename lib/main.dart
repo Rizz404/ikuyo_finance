@@ -17,9 +17,11 @@ import 'package:ikuyo_finance/di/commons.dart';
 import 'package:ikuyo_finance/di/injection.dart';
 import 'package:ikuyo_finance/features/data_migration/screens/migration_screen.dart';
 import 'package:ikuyo_finance/features/data_migration/screens/missed_schedules_screen.dart';
+import 'package:ikuyo_finance/features/data_migration/screens/restore_screen.dart';
 import 'package:ikuyo_finance/features/data_migration/services/data_gate.dart';
 import 'package:ikuyo_finance/features/data_migration/services/data_migration.dart';
 import 'package:ikuyo_finance/features/data_migration/services/database_copy.dart';
+import 'package:ikuyo_finance/features/data_migration/services/database_restore.dart';
 import 'package:ikuyo_finance/features/data_migration/widgets/migration_app.dart';
 import 'package:ikuyo_finance/features/auth/bloc/auth_bloc.dart';
 import 'package:ikuyo_finance/features/auto_transaction/bloc/auto_transaction_bloc.dart';
@@ -37,6 +39,9 @@ import 'package:ikuyo_finance/features/asset/bloc/asset_bloc.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Registrasi yang bergantung pada database; dibuang sebelum pemulihan
+const _dataScope = 'data';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -45,17 +50,39 @@ void main() async {
   await initializeDateFormatting();
   // * Belum membuka database: data lama tidak boleh disentuh kode baru
   await setupCommons();
+  getIt.registerSingleton<RestoreCopy>(_restore);
 
-  final database = Directory(await ObjectBoxStorage.defaultDirectory());
-  final copies = await databaseCopiesDirectory();
-  final migration = DataMigration(database: database, copies: copies);
-  final preferred = getIt<SharedPreferences>().getString(StorageKeys.currency);
+  await _start();
+}
 
-  if (await isDataReady(database) ||
-      await prepareNewInstall(migration, preferred)) {
+Future<Directory> _databaseDirectory() async =>
+    Directory(await ObjectBoxStorage.defaultDirectory());
+
+/// Gerbang awal: aplikasi penuh hanya untuk data berformat baru
+Future<void> _start() async {
+  final migration = DataMigration(
+    database: await _databaseDirectory(),
+    copies: await databaseCopiesDirectory(),
+  );
+  final prefs = getIt<SharedPreferences>();
+
+  if (await isDataReady(migration.database) ||
+      await prepareNewInstall(
+        migration,
+        prefs.getString(StorageKeys.currency),
+      )) {
     await _launch();
   } else {
-    _migrateFirst(migration, preferred);
+    final preferred = await preferenceBeforeMigration(prefs);
+    _showGate(
+      MigrationScreen(
+        run: migration.run,
+        copies: migration.copies,
+        preferredCurrency: preferred,
+        onDone: _launch,
+        onRestore: _restore,
+      ),
+    );
   }
 }
 
@@ -66,27 +93,46 @@ Widget _localized(Widget child) => EasyLocalization(
   child: child,
 );
 
-/// Layar migrasi; aplikasi penuh baru dirakit setelah datanya berformat baru
-void _migrateFirst(DataMigration migration, String? preferredCurrency) {
+/// Layar migrasi dan pemulihan: tanpa router, bloc, dan database
+void _showGate(Widget home) {
   runApp(
     _localized(
       MigrationApp(
+        // * Aplikasi baru, bukan pembaruan: halaman lama tidak boleh tersisa
+        key: UniqueKey(),
         theme: getIt<ThemeCubit>(),
         security: getIt<SecurityCubit>(),
         lock: (context, child) =>
             AppSecurityWrapper(runScheduler: false, child: child!),
-        home: MigrationScreen(
-          run: migration.run,
-          copies: migration.copies,
-          preferredCurrency: preferredCurrency,
-          onDone: _launch,
-        ),
+        home: home,
       ),
     ),
   );
 }
 
+/// Menutup aplikasi, mengganti database dengan [copy], lalu membuka lagi
+Future<void> _restore(File copy) async {
+  final database = await _databaseDirectory();
+  final copies = await databaseCopiesDirectory();
+  _showGate(
+    RestoreScreen(
+      run: () async {
+        if (getIt.currentScopeName == _dataScope) {
+          AutoTransactionNotificationService.onNotificationTap = null;
+          await getIt<AutoTransactionScheduler>().idle;
+          await getIt.popScope();
+        }
+        await restoreDatabase(database: database, copies: copies, copy: copy);
+      },
+      onDone: _start,
+    ),
+  );
+}
+
 Future<void> _launch() async {
+  if (getIt.currentScopeName != _dataScope) {
+    getIt.pushNewScope(scopeName: _dataScope);
+  }
   await setupDependencies();
 
   // * Run scheduler on startup to execute any pending auto transactions
@@ -154,10 +200,10 @@ class MyApp extends StatelessWidget {
         BlocProvider(
           create: (_) => getIt<BackupBloc>()..add(BackupScheduleLoaded()),
         ),
-        BlocProvider(create: (_) => getIt<ThemeCubit>()),
+        BlocProvider.value(value: getIt<ThemeCubit>()),
         BlocProvider(create: (_) => getIt<CurrencyCubit>()),
-        BlocProvider(create: (_) => getIt<LocaleCubit>()),
-        BlocProvider(create: (_) => getIt<SecurityCubit>()),
+        BlocProvider.value(value: getIt<LocaleCubit>()),
+        BlocProvider.value(value: getIt<SecurityCubit>()),
         BlocProvider(
           create: (_) =>
               getIt<AutoTransactionBloc>()..add(const AutoGroupFetched()),

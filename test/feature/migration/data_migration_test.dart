@@ -70,6 +70,14 @@ Future<bool> _isBusyElsewhere(String database) => Isolate.run(
   () async => await MigrationGuard.tryAcquire(Directory(database)) == null,
 );
 
+/// Dibuat di fungsi tingkat atas supaya bisa dikirim ke isolate pekerja
+void Function(MigrationStep) _recordMirror(File log, Directory database) =>
+    (step) => log.writeAsStringSync(
+      '${step.name} ${isDataMigrated(database)}\n',
+      mode: FileMode.append,
+      flush: true,
+    );
+
 void main() {
   setUpAll(bootstrapTestLogger);
 
@@ -424,19 +432,20 @@ void main() {
     );
 
     test('tugas latar melihat data lama sampai commit selesai', () async {
-      final seen = <MigrationStep, bool>{};
+      final log = File('${install.root.path}/langkah.txt');
 
-      await install.migrate(
-        onStep: (step) => seen[step] = isDataMigrated(install.database),
-      );
+      await install.migrate(onStep: _recordMirror(log, install.database));
 
-      expect(seen.keys, containsAll(MigrationStep.values));
+      final seen = {
+        for (final line in log.readAsLinesSync())
+          line.split(' ').first: line.split(' ').last == 'true',
+      };
+      expect(seen.keys, containsAll(MigrationStep.values.map((s) => s.name)));
       for (final MapEntry(:key, :value) in seen.entries) {
-        expect(value, key == MigrationStep.done, reason: key.name);
+        expect(value, key == MigrationStep.done.name, reason: key);
       }
     });
   });
-
   group('hanya satu pelaku', () {
     test('pelaku kedua berhenti tanpa menyalin atau membuka', () async {
       final choice = Completer<CurrencyCode?>();

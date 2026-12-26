@@ -32,6 +32,7 @@ import 'package:ikuyo_finance/features/data_check/screens/orphan_transactions_sc
 import 'package:ikuyo_finance/di/service_locator.dart';
 import 'package:ikuyo_finance/features/auto_transaction/services/auto_transaction_scheduler.dart';
 import 'package:ikuyo_finance/features/data_migration/screens/database_copies_screen.dart';
+import 'package:ikuyo_finance/features/data_migration/services/database_restore.dart';
 import 'package:ikuyo_finance/features/data_migration/screens/missed_schedules_screen.dart';
 import 'package:ikuyo_finance/features/export/screens/export_screen.dart';
 import 'package:ikuyo_finance/features/security/screens/security_settings_screen.dart';
@@ -397,7 +398,11 @@ GoRouter createAppRouter(
         path: AppRoutes.databaseCopiesPath,
         pageBuilder: (context, state) => AppPageTransitions.slideRight(
           key: state.pageKey,
-          child: const DatabaseCopiesScreen(),
+          child: DatabaseCopiesScreen(
+            onRestore: getIt.isRegistered<RestoreCopy>()
+                ? getIt<RestoreCopy>()
+                : null,
+          ),
         ),
       ),
       // * Auto Transaction routes - outside shell (fullscreen)

@@ -63,6 +63,13 @@ Future<MigrationGuard?> _acquireAfterDeath(Directory database) async {
   return null;
 }
 
+/// Seperti pekerja konversi: menulis sinkron tanpa memegang penjaga sendiri
+void _write(SendPort ready) => MigrationGuard.whileWriting(() {
+  ready.send(true);
+  final until = DateTime.now().add(const Duration(seconds: 2));
+  while (DateTime.now().isBefore(until)) {}
+});
+
 void main() {
   late Directory database;
 
@@ -89,6 +96,21 @@ void main() {
     expect(await MigrationGuard.tryAcquire(database), isNull);
 
     await owner.stop();
+    final guard = await MigrationGuard.tryAcquire(database);
+    expect(guard, isNotNull);
+    await guard!.release();
+  });
+
+  test('pekerja yang masih menulis menahan penjaga, walau pemiliknya sudah '
+      'tidak memegangnya', () async {
+    final ready = ReceivePort();
+    final exit = ReceivePort();
+    await Isolate.spawn(_write, ready.sendPort, onExit: exit.sendPort);
+    await ready.first;
+
+    expect(await MigrationGuard.tryAcquire(database), isNull);
+
+    await exit.first;
     final guard = await MigrationGuard.tryAcquire(database);
     expect(guard, isNotNull);
     await guard!.release();

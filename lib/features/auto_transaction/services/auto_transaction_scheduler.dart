@@ -52,6 +52,9 @@ class AutoTransactionScheduler {
   // * Single-flight: pemanggilan yang tumpang tindih memakai Future yang sama
   Future<void>? _inFlight;
 
+  /// Selesai begitu tidak ada run yang sedang berjalan
+  Future<void> get idle => _inFlight ?? Future.value();
+
   // * Entry point utama — dipanggil dari Workmanager & foreground trigger
   Future<void> runPendingExecutions() {
     return _inFlight ??= _runPendingExecutions().whenComplete(

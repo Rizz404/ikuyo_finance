@@ -10,6 +10,7 @@ import 'package:ikuyo_finance/features/backup/services/auto_backup_key_store.dar
 import 'package:ikuyo_finance/features/backup/services/auto_backup_notification_service.dart';
 import 'package:ikuyo_finance/features/backup/services/backup_crypto.dart';
 import 'package:ikuyo_finance/features/data_migration/services/data_version_file.dart';
+import 'package:ikuyo_finance/features/data_migration/services/migration_guard.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,6 +33,13 @@ enum AutoBackupOutcome {
 
   /// Data belum dimigrasi: database tidak dibuka, tidak menulis
   notMigrated,
+
+  /// Database sedang dipakai sendirian (pemulihan salinan): dicoba lagi nanti
+  busy,
+}
+
+class _Busy implements Exception {
+  const _Busy();
 }
 
 class _NotMigrated implements Exception {
@@ -187,6 +195,9 @@ class AutoBackupService {
       }
       talker.info('AutoBackup background selesai: $path');
       return AutoBackupOutcome.written;
+    } on _Busy {
+      talker.info('AutoBackup: database sedang dipakai; tidak ditulis');
+      return AutoBackupOutcome.busy;
     } on _NotMigrated {
       talker.info('AutoBackup: menunggu migrasi data; tidak ditulis');
       await _safeNotify(notify, AutoBackupOutcome.notMigrated);
@@ -206,8 +217,14 @@ class AutoBackupService {
     final directory =
         storageDirectory ?? await ObjectBoxStorage.defaultDirectory();
     if (!isDataMigrated(Directory(directory))) throw const _NotMigrated();
+    final guard = await MigrationGuard.acquire(
+      Directory(directory),
+      wait: const Duration(seconds: 30),
+    );
+    if (guard == null) throw const _Busy();
     ObjectBoxStorage? storage;
     try {
+      if (!isDataMigrated(Directory(directory))) throw const _NotMigrated();
       storage = ObjectBoxStorage();
       await storage.init(directory: directory);
       final result = await BackupRepositoryImpl(storage).exportData().run();
@@ -219,6 +236,7 @@ class AutoBackupService {
       try {
         storage?.close();
       } catch (_) {}
+      await guard.release();
     }
   }
 
@@ -253,6 +271,7 @@ class AutoBackupService {
             'passphrase backup. Tidak ada file yang ditulis.',
       AutoBackupOutcome.tooLarge =>
         'Data melebihi batas ukuran backup. Tidak ada file yang ditulis.',
+      AutoBackupOutcome.busy => 'Backup otomatis ditunda.',
       AutoBackupOutcome.notMigrated =>
         'Buka aplikasi untuk menyelesaikan pembaruan data. Backup otomatis '
             'dijeda sampai selesai.',

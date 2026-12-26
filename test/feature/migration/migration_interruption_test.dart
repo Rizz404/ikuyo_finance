@@ -15,6 +15,15 @@ import '../../support/test_logger.dart';
 
 class _Interrupted implements Exception {}
 
+// * Penghitungnya ikut di dalam closure: langkah konversi terpanggil di isolate
+// * pekerja
+void Function(MigrationStep) _interruptAt(MigrationStep step, int occurrence) {
+  var seen = 0;
+  return (now) {
+    if (now == step && ++seen == occurrence) throw _Interrupted();
+  };
+}
+
 void main() {
   setUpAll(bootstrapTestLogger);
 
@@ -74,14 +83,10 @@ void main() {
       test('${step.name} #$occurrence', () async {
         final install = Install.fromFixture(fixture);
         addTearDown(install.delete);
-        var seen = 0;
-
         await expectLater(
           install.migrate(
             currency: currency,
-            onStep: (now) {
-              if (now == step && ++seen == occurrence) throw _Interrupted();
-            },
+            onStep: _interruptAt(step, occurrence),
           ),
           throwsA(isA<_Interrupted>()),
         );

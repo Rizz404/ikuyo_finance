@@ -1199,4 +1199,12 @@ abstract class LocaleKeys {
   static const dataCheckOrphanDelete = 'dataCheck.orphanDelete';
   static const dataCheckOrphanDeleteConfirm = 'dataCheck.orphanDeleteConfirm';
   static const dataCheckOrphanEmpty = 'dataCheck.orphanEmpty';
+  static const dataMigrationRestore = 'dataMigration.restore';
+  static const dataMigrationRestoreTitle = 'dataMigration.restoreTitle';
+  static const dataMigrationRestoreWarning = 'dataMigration.restoreWarning';
+  static const dataMigrationRestoring = 'dataMigration.restoring';
+  static const dataMigrationRestoreBusy = 'dataMigration.restoreBusy';
+  static const dataMigrationRestoreUnreadable = 'dataMigration.restoreUnreadable';
+  static const dataMigrationCopyBeforeUpdate = 'dataMigration.copyBeforeUpdate';
+  static const dataMigrationCopyBeforeRestore = 'dataMigration.copyBeforeRestore';
 }

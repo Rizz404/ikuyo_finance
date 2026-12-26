@@ -29,13 +29,11 @@
     "reportOpening": "Opening balance per asset",
     "reportRounding": "Rounded amounts",
     "reportIssues": "Records to fix",
-    "reportCopy": "A copy of the old data is kept until you delete it (Data Check).",
     "open": "Open the app",
     "unencryptedTitle": "The file is not encrypted",
     "unencryptedWarning": "Anyone who gets this file can read all your financial data.",
     "share": "Share",
     "shareFailed": "Could not share the file",
-    "copiesTitle": "Copies before the update",
     "copiesEmpty": "No copies",
     "delete": "Delete",
     "deleteCopy": "Delete this copy? It cannot be restored.",
@@ -46,6 +44,16 @@
     "missedSkip": "Skip",
     "missedDone": "Nothing is waiting",
     "missedFailed": "Could not save. Try again.",
-    "launchFailed": "The data is updated, but the app could not open. Close it and open it again."
+    "launchFailed": "The data is updated, but the app could not open. Close it and open it again.",
+    "restore": "Restore",
+    "restoreTitle": "Restore this copy?",
+    "restoreWarning": "Changes made after this copy are removed from the app. The current data is saved as a copy first, so you can undo this.",
+    "restoring": "Restoring. Do not close the app.",
+    "restoreBusy": "The data is still in use, so nothing was restored. Try again in a moment.",
+    "restoreUnreadable": "This copy cannot be read, so nothing was restored.",
+    "copyBeforeUpdate": "Before the update",
+    "copyBeforeRestore": "Before a restore",
+    "copiesTitle": "Data copies",
+    "reportCopy": "A copy of the old data is kept (Data Check). If the currency is wrong, restore it and pick again."
   }
 }

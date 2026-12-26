@@ -31,8 +31,7 @@ enum MigrationFailure {
 class MigrationException implements Exception {
   final MigrationFailure reason;
 
-  /// Data penyebabnya, untuk ditampilkan ke pengguna. `source`-nya berasal
-  /// dari database yang sudah ditutup: jangan akses relasinya
+  /// Data penyebabnya, untuk ditampilkan ke pengguna; `source`-nya kosong
   final List<DataIssue> rows;
 
   /// Pembulatan yang belum disetujui
@@ -117,8 +116,7 @@ class MigrationReport {
   final Map<String, String> assetNames;
   final List<RoundingItem> rounding;
 
-  /// Data yang perlu diperbaiki. Database-nya sudah ditutup: jangan akses
-  /// relasi `source`; periksa ulang di database yang terbuka
+  /// Data yang perlu diperbaiki; `source`-nya kosong
   final List<DataIssue> issues;
 
   /// Salinan database sebelum migrasi

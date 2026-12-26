@@ -29,13 +29,11 @@
     "reportOpening": "Saldo awal tiap aset",
     "reportRounding": "Nominal yang dibulatkan",
     "reportIssues": "Data yang perlu diperbaiki",
-    "reportCopy": "Salinan data lama disimpan sampai Anda menghapusnya (Periksa Data).",
     "open": "Buka aplikasi",
     "unencryptedTitle": "File tidak terenkripsi",
     "unencryptedWarning": "Siapa pun yang memegang file ini bisa membaca seluruh data keuangan Anda.",
     "share": "Bagikan",
     "shareFailed": "File gagal dibagikan",
-    "copiesTitle": "Salinan sebelum pembaruan",
     "copiesEmpty": "Tidak ada salinan",
     "delete": "Hapus",
     "deleteCopy": "Hapus salinan ini? Tidak bisa dikembalikan.",
@@ -46,6 +44,16 @@
     "missedSkip": "Lewati",
     "missedDone": "Tidak ada yang menunggu",
     "missedFailed": "Gagal disimpan. Coba lagi.",
-    "launchFailed": "Data sudah diperbarui, tetapi aplikasi gagal dibuka. Tutup lalu buka lagi."
+    "launchFailed": "Data sudah diperbarui, tetapi aplikasi gagal dibuka. Tutup lalu buka lagi.",
+    "restore": "Pulihkan",
+    "restoreTitle": "Pulihkan salinan ini?",
+    "restoreWarning": "Perubahan sesudah salinan ini dibuat akan hilang dari aplikasi. Data sekarang disimpan dulu sebagai salinan, jadi pemulihan bisa dibatalkan.",
+    "restoring": "Memulihkan. Jangan tutup aplikasi.",
+    "restoreBusy": "Data sedang dipakai, jadi tidak ada yang dipulihkan. Coba lagi sebentar.",
+    "restoreUnreadable": "Salinan ini tidak bisa dibaca, jadi tidak ada yang dipulihkan.",
+    "copyBeforeUpdate": "Sebelum pembaruan",
+    "copyBeforeRestore": "Sebelum pemulihan",
+    "copiesTitle": "Salinan data",
+    "reportCopy": "Salinan data lama disimpan (Periksa Data). Kalau mata uangnya salah, pulihkan lalu pilih lagi."
   }
 }

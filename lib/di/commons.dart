@@ -78,7 +78,7 @@ void setupDatabase() {
     final objectBoxStorage = ObjectBoxStorage();
     await objectBoxStorage.init();
     return objectBoxStorage;
-  });
+  }, dispose: (storage) => storage.close());
 }
 
 /// Seed data hanya sekali saat pertama kali install

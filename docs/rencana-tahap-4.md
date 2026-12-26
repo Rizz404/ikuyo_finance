@@ -69,7 +69,7 @@ Kunci file Dart (`RandomAccessFile.lock`) **tidak cukup**: di Linux dan Android 
 
 - Versi data dicatat di database (sumber kebenaran, ditulis dalam transaksi migrasi) dan di file kecil di samping database (cerminnya, ditulis setelah commit).
 - Tugas latar membaca file itu **sebelum membuka database**. Kalau tidak ada atau masih lama, tugas berhenti. Tugas latar tidak pernah menyalin atau memigrasi.
-- Hanya isolate UI yang menyalin dan memigrasi, dijaga store ObjectBox di memori (antar isolate; lepas sendiri kalau pemiliknya mati) dan kunci file (antar proses). Batasannya: kalau pemilik mati tepat di tengah transaksi tulis, percobaan ulang menggantung sampai proses ditutup.
+- Hanya isolate UI yang menyalin dan memigrasi, dijaga store ObjectBox di memori (antar isolate; lepas sendiri kalau pemiliknya mati) dan kunci file (antar proses). Batasan yang diterima: kalau pemilik mati tepat di tengah transaksi tulis, percobaan ulang menggantung sampai proses ditutup; dua migrasi tetap tidak bisa berjalan bersamaan. Tugas latar dan pemulihan salinan memakai penjaga yang sama.
 - Kalau aplikasi mati antara commit dan penulisan file, isolate UI memperbaiki cerminnya saat dibuka.
 
 ### Urutan
@@ -81,7 +81,11 @@ Kunci file Dart (`RandomAccessFile.lock`) **tidak cukup**: di Linux dan Android 
 5. Sebelum commit, cocokkan saldo tiap aset, jumlah baris tiap jenis, total nominal per aset dan per arah, arah tiap transaksi, dan ID tanpa bentrok. Kalau berbeda, batalkan semuanya.
 6. Setelah commit, tulis file versi data dan tampilkan laporan: saldo awal tiap aset, pembulatan, dan data yang perlu diperbaiki.
 
-Aplikasi yang mati sebelum commit tidak meninggalkan perubahan. Sediakan tombol **Bagikan** dan **Hapus** untuk salinan database, dengan peringatan bahwa file tidak terenkripsi.
+Aplikasi yang mati sebelum commit tidak meninggalkan perubahan. Sediakan tombol **Bagikan**, **Pulihkan**, dan **Hapus** untuk salinan database, dengan peringatan bahwa file tidak terenkripsi.
+
+- **Konversi di luar isolate UI:** contoh, pemeriksaan, konversi (tetap satu transaksi, termasuk pencocokan), dan laporan berjalan di isolate pekerja ObjectBox. Selama itu tombol kembali diblokir.
+- **Batas salinan:** hanya yang pertama dan yang terbaru dari salinan sebelum migrasi yang disimpan; yang di tengah dibuang setelah salinan baru terbukti bisa dibuka. Salinan sebelum pemulihan tidak dihitung dan tidak dibuang otomatis.
+- **Pulihkan:** aplikasi ditutup dulu (scheduler ditunggu, database ditutup), database sekarang disimpan sebagai salinan, cermin versi dihapus, lalu `data.mdb` diganti dengan satu rename. Sesudahnya aplikasi masuk lewat gerbang awal, jadi layar migrasi muncul lagi. Preferensi mata uang sebelum migrasi pertama disimpan, supaya pilihan yang salah tidak ditawarkan lagi.
 
 ## Data yang akan ditolak server
 
