@@ -55,6 +55,25 @@ class TransactionRepositoryImpl implements TransactionRepository {
   int _toMinor(double amount, CurrencyCode code) =>
       amountToMinor(amount, CurrencyBook.digits(code));
 
+  // * Batas yang sama dengan item otomatis. Nominal lama yang tidak berubah
+  // * dibiarkan, supaya bagian lain transaksinya tetap bisa diubah
+  int _ensureValidAmount(int minor, {int? stored}) {
+    if (minor != stored && (minor <= 0 || !isWithinServerLimit(minor))) {
+      throw UserException(LocaleKeys.transactionMessageInvalidAmount.tr());
+    }
+    return minor;
+  }
+
+  int _typedMinor(double amount, CurrencyCode code, {int? stored}) {
+    final int minor;
+    try {
+      minor = _toMinor(amount, code);
+    } on ArgumentError {
+      throw UserException(LocaleKeys.transactionMessageInvalidAmount.tr());
+    }
+    return _ensureValidAmount(minor, stored: stored);
+  }
+
   bool _wrongCurrency(CurrencyCode? typed, Asset? asset) =>
       typed != null && typed != _book.of(asset);
 
@@ -105,8 +124,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
           final recordedAt = DateTime.now();
           final date = params.transactionDate ?? recordedAt;
           final transaction = Transaction(
-            amountMinor:
-                params.amountMinor ?? _toMinor(params.amount, _book.of(asset)),
+            amountMinor: params.amountMinor == null
+                ? _typedMinor(params.amount, _book.of(asset))
+                : _ensureValidAmount(params.amountMinor!),
             transactionDate: date,
             occurredOn: localDay(date),
             isAdjustment: false,
@@ -171,7 +191,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
       () async {
         logService('Buat banyak transaksi', 'jumlah: ${paramsList.length}');
 
-        final result = _createMany(paramsList, rejectKindMismatch: true);
+        final result = _createMany(paramsList, byUser: true);
         final failedTransactions = result.failedTransactions;
         final message = failedTransactions.isEmpty
             ? LocaleKeys.transactionMessageCreatedMany.tr(
@@ -193,12 +213,13 @@ class TransactionRepositoryImpl implements TransactionRepository {
     );
   }
 
-  // * Jalur scheduler: template lama yang jenisnya beda tetap dibukukan, lalu
-  // * ditandai pemeriksa data, supaya jadwalnya tidak gagal diam-diam
+  // * Jalur scheduler: template lama yang jenisnya beda atau nominalnya di luar
+  // * batas tetap dibukukan, lalu ditandai pemeriksa data, supaya jadwalnya
+  // * tidak gagal diam-diam
   @override
   BulkCreateResult createManyTransactionsSync(
     List<CreateTransactionParams> paramsList,
-  ) => _createMany(paramsList, rejectKindMismatch: false);
+  ) => _createMany(paramsList, byUser: false);
 
   @override
   bool transactionExistsSync(String ulid) =>
@@ -206,7 +227,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
   BulkCreateResult _createMany(
     List<CreateTransactionParams> paramsList, {
-    required bool rejectKindMismatch,
+    required bool byUser,
   }) {
     return _storage.store.runInTransaction(TxMode.write, () {
       final List<Transaction> successfulTransactions = [];
@@ -245,6 +266,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
           final recordedAt = DateTime.now();
           final date = params.transactionDate ?? recordedAt;
           final recurring = params.recurring;
+          final amountMinor =
+              params.amountMinor ?? _typedMinor(params.amount, _book.of(asset));
+          if (byUser) _ensureValidAmount(amountMinor);
           final transaction = Transaction(
             ulid: recurring == null
                 ? null
@@ -254,8 +278,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
                   ),
             recurringItemUlid: recurring?.itemUlid,
             scheduledFor: recurring?.scheduledFor,
-            amountMinor:
-                params.amountMinor ?? _toMinor(params.amount, _book.of(asset)),
+            amountMinor: amountMinor,
             transactionDate: date,
             occurredOn:
                 recurring?.scheduledFor.substring(0, 10) ?? localDay(date),
@@ -284,7 +307,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
               continue;
             }
 
-            if (rejectKindMismatch && _isKindMismatch(category, params.type)) {
+            if (byUser && _isKindMismatch(category, params.type)) {
               failedTransactions.add(
                 BulkCreateFailure(
                   params: params,
@@ -531,6 +554,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
 
           final oldCategory = transaction.category.target;
           final oldDirection = transaction.direction;
+          final oldCurrency = _book.ofTransaction(transaction);
 
           // * Update fields jika ada
           if (params.transactionDate != null) {
@@ -581,9 +605,11 @@ class TransactionRepositoryImpl implements TransactionRepository {
             )) {
               throw UserException(LocaleKeys.transactionMessageNewAmount.tr());
             }
-            transaction.amountMinor = _toMinor(
+            final currency = _book.ofTransaction(transaction);
+            transaction.amountMinor = _typedMinor(
               params.amount!,
-              _book.ofTransaction(transaction),
+              currency,
+              stored: currency == oldCurrency ? transaction.amountMinor : null,
             );
           }
 
