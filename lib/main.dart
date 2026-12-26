@@ -130,9 +130,9 @@ Future<void> _restore(File copy) async {
 }
 
 Future<void> _launch() async {
-  if (getIt.currentScopeName != _dataScope) {
-    getIt.pushNewScope(scopeName: _dataScope);
-  }
+  // * Sisa percobaan buka yang gagal; registrasi ganda ditolak GetIt
+  if (getIt.currentScopeName == _dataScope) await getIt.popScope();
+  getIt.pushNewScope(scopeName: _dataScope);
   await setupDependencies();
 
   // * Run scheduler on startup to execute any pending auto transactions

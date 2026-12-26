@@ -733,6 +733,7 @@
     "missedTitle": "Jadwal terlewat",
     "open": "Buka aplikasi",
     "openingShift": "{asset}: saldo awal menampung {amount}",
+    "reopenFailed": "Aplikasi gagal dibuka. Coba lagi, atau tutup lalu buka lagi.",
     "proceed": "Lanjut",
     "reportCopy": "Salinan data lama disimpan (Periksa Data). Kalau mata uangnya salah, pulihkan lalu pilih lagi.",
     "reportIssues": "Data yang perlu diperbaiki",

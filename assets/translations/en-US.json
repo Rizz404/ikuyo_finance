@@ -733,6 +733,7 @@
     "missedTitle": "Missed schedules",
     "open": "Open the app",
     "openingShift": "{asset}: opening balance absorbs {amount}",
+    "reopenFailed": "The app could not be opened. Try again, or close it and open it again.",
     "proceed": "Continue",
     "reportCopy": "A copy of the old data is kept (Data Check). If the currency is wrong, restore it and pick again.",
     "reportIssues": "Records to fix",

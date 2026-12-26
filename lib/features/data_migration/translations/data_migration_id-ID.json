@@ -51,6 +51,7 @@
     "restoreTitle": "Pulihkan salinan ini?",
     "restoreWarning": "Perubahan sesudah salinan ini dibuat akan hilang dari aplikasi. Data sekarang disimpan dulu sebagai salinan, jadi pemulihan bisa dibatalkan.",
     "restoring": "Memulihkan. Jangan tutup aplikasi.",
+    "reopenFailed": "Aplikasi gagal dibuka. Coba lagi, atau tutup lalu buka lagi.",
     "restoreBusy": "Data sedang dipakai, jadi tidak ada yang dipulihkan. Coba lagi sebentar.",
     "restoreUnreadable": "Salinan ini tidak bisa dibaca, jadi tidak ada yang dipulihkan.",
     "copyBeforeUpdate": "Sebelum pembaruan",

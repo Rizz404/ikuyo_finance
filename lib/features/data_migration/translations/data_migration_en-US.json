@@ -51,6 +51,7 @@
     "restoreTitle": "Restore this copy?",
     "restoreWarning": "Changes made after this copy are removed from the app. The current data is saved as a copy first, so you can undo this.",
     "restoring": "Restoring. Do not close the app.",
+    "reopenFailed": "The app could not be opened. Try again, or close it and open it again.",
     "restoreBusy": "The data is still in use, so nothing was restored. Try again in a moment.",
     "restoreUnreadable": "This copy cannot be read, so nothing was restored.",
     "copyBeforeUpdate": "Before the update",

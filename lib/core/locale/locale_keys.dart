@@ -1201,6 +1201,7 @@ abstract class LocaleKeys {
   static const dataMigrationRestoreTitle = 'dataMigration.restoreTitle';
   static const dataMigrationRestoreWarning = 'dataMigration.restoreWarning';
   static const dataMigrationRestoring = 'dataMigration.restoring';
+  static const dataMigrationReopenFailed = 'dataMigration.reopenFailed';
   static const dataMigrationRestoreBusy = 'dataMigration.restoreBusy';
   static const dataMigrationRestoreUnreadable =
       'dataMigration.restoreUnreadable';

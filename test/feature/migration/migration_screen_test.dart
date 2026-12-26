@@ -328,6 +328,30 @@ void main() {
     expect(done, 1);
   });
 
+  testWidgets('gagal dibuka lagi: dijelaskan dan bisa dicoba lagi', (
+    tester,
+  ) async {
+    var tries = 0;
+    await pump(
+      tester,
+      RestoreScreen(
+        run: () async {},
+        onDone: () async {
+          if (++tries < 3) throw StateError('gagal');
+        },
+      ),
+    );
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.textContaining('could not be opened'), findsOneWidget);
+    for (var i = 2; i <= 3; i++) {
+      await tester.tap(find.byKey(const Key('restore_continue')));
+      await tester.pumpAndSettle();
+      expect(tries, i);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('total ukuran semua salinan ditampilkan', (tester) async {
     addCopy().writeAsBytesSync(List.filled(1536 * 1024, 0));
     File(

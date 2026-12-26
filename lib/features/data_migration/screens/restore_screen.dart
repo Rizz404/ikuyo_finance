@@ -20,6 +20,8 @@ class RestoreScreen extends StatefulWidget {
 
 class _RestoreScreenState extends State<RestoreScreen> {
   Object? _error;
+  bool _reopenFailed = false;
+  bool _reopening = false;
 
   @override
   void initState() {
@@ -36,7 +38,20 @@ class _RestoreScreenState extends State<RestoreScreen> {
       if (mounted) setState(() => _error = e);
       return;
     }
-    await widget.onDone();
+    await _reopen();
+  }
+
+  Future<void> _reopen() async {
+    if (_reopening) return;
+    _reopening = true;
+    try {
+      await widget.onDone();
+    } catch (e, s) {
+      talker.error('Aplikasi gagal dibuka lagi', e.runtimeType, s);
+      if (mounted) setState(() => _reopenFailed = true);
+    } finally {
+      _reopening = false;
+    }
   }
 
   String _reason(Object error) => switch (error) {
@@ -58,7 +73,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (error == null) ...[
+                if (error == null && !_reopenFailed) ...[
                   const CircularProgressIndicator(),
                   const SizedBox(height: 16),
                   Text(
@@ -66,12 +81,22 @@ class _RestoreScreenState extends State<RestoreScreen> {
                     textAlign: TextAlign.center,
                   ),
                 ] else ...[
-                  Text(_reason(error), textAlign: TextAlign.center),
+                  if (error != null)
+                    Text(_reason(error), textAlign: TextAlign.center),
+                  if (_reopenFailed)
+                    Text(
+                      LocaleKeys.dataMigrationReopenFailed.tr(),
+                      textAlign: TextAlign.center,
+                    ),
                   const SizedBox(height: 16),
                   FilledButton(
                     key: const Key('restore_continue'),
-                    onPressed: widget.onDone,
-                    child: Text(LocaleKeys.dataMigrationProceed.tr()),
+                    onPressed: _reopen,
+                    child: Text(
+                      _reopenFailed
+                          ? LocaleKeys.dataMigrationRetry.tr()
+                          : LocaleKeys.dataMigrationProceed.tr(),
+                    ),
                   ),
                 ],
               ],
