@@ -59,12 +59,14 @@ final class AssetState extends Equatable {
   bool get isLoadingMore => status == AssetStatus.loadingMore;
   bool get isWriting => writeStatus == AssetWriteStatus.loading;
 
-  // * Check if any filter is active
+  // * Ada filter atau urutan yang berbeda dari bawaan
   bool get hasActiveFilters =>
       currentTypeFilter != null ||
       currentSearchQuery != null ||
       currentMinBalance != null ||
-      currentMaxBalance != null;
+      currentMaxBalance != null ||
+      currentSortBy != AssetSortBy.createdAt ||
+      currentSortOrder != AssetSortOrder.descending;
 
   // * Get current params for refetching (useful for pagination)
   GetAssetsParams get currentParams => GetAssetsParams(

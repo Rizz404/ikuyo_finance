@@ -101,15 +101,31 @@ final class TransactionState extends Equatable {
   bool get isLoadingMore => status == TransactionStatus.loadingMore;
   bool get isWriting => writeStatus == TransactionWriteStatus.loading;
 
-  // * Check if any filter is active
+  // * Ada filter atau urutan yang berbeda dari bawaan
   bool get hasActiveFilters =>
       currentAssetFilter != null ||
       currentCategoryFilter != null ||
-      currentStartDateFilter != null ||
-      currentEndDateFilter != null ||
+      _hasCustomDateRange ||
       currentSearchQuery != null ||
       currentMinAmount != null ||
-      currentMaxAmount != null;
+      currentMaxAmount != null ||
+      currentSortBy != TransactionSortBy.transactionDate ||
+      currentSortOrder != SortOrder.descending;
+
+  // * Rentang bulan atau tahun yang sedang dibuka bukan filter
+  bool get _hasCustomDateRange {
+    final start = currentStartDateFilter, end = currentEndDateFilter;
+    // * Di luar state awal, tanggal yang dikosongkan berarti dipilih pengguna
+    if (start == null || end == null) return status != TransactionStatus.initial;
+    bool isRange(DateTime first, DateTime last) =>
+        DateUtils.isSameDay(start, first) && DateUtils.isSameDay(end, last);
+    final month = currentMonth;
+    return !isRange(
+          DateTime(month.year, month.month),
+          DateTime(month.year, month.month + 1, 0),
+        ) &&
+        !isRange(DateTime(currentYear), DateTime(currentYear, 12, 31));
+  }
 
   // * Get current params for refetching (useful for pagination)
   GetTransactionsParams get currentParams => GetTransactionsParams(

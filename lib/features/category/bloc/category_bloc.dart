@@ -57,6 +57,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
       state.copyWith(
         status: CategoryStatus.loading,
         currentTypeFilter: () => event.type,
+        currentTabType: () => event.type,
         currentSearchQuery: () => event.searchQuery,
         currentSortBy: event.sortBy ?? state.currentSortBy,
         currentSortOrder: event.sortOrder ?? state.currentSortOrder,
@@ -336,6 +337,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
       state.copyWith(
         status: CategoryStatus.loading,
         currentTypeFilter: () => null,
+        currentTabType: () => null,
         currentSearchQuery: () => null,
         currentSortBy: CategorySortBy.createdAt,
         currentSortOrder: CategorySortOrder.descending,

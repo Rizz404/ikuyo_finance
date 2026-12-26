@@ -36,6 +36,8 @@ class AutoItemFieldsState extends State<AutoItemFields> {
   Category? _category;
   List<Asset> _assets = [];
   List<Category> _categories = [];
+  List<Transaction> _transactions = [];
+  bool _searchingTransactions = false;
   bool _searchingAssets = false;
   bool _searchingCategories = false;
 
@@ -78,9 +80,7 @@ class AutoItemFieldsState extends State<AutoItemFields> {
       _asset = _liveAsset(item.asset.target);
       _category = _liveCategory(item.category.target, _type);
     }
-    context.read<TransactionBloc>().add(
-      TransactionFetched(startDate: DateTime(2000), endDate: DateTime(2099)),
-    );
+    _searchTransactions('');
     _searchAssets('');
     _searchCategories('');
   }
@@ -102,6 +102,19 @@ class AutoItemFieldsState extends State<AutoItemFields> {
       if (mounted) setState(() => _assets = assets);
     } finally {
       if (mounted) setState(() => _searchingAssets = false);
+    }
+  }
+
+  // * Tidak lewat state bloc: itu daftar di layar Transaksi beserta filternya
+  Future<void> _searchTransactions(String query) async {
+    setState(() => _searchingTransactions = true);
+    try {
+      final transactions = await context
+          .read<TransactionBloc>()
+          .searchTransactionsForDropdown(query: query);
+      if (mounted) setState(() => _transactions = transactions);
+    } finally {
+      if (mounted) setState(() => _searchingTransactions = false);
     }
   }
 
@@ -208,36 +221,27 @@ class AutoItemFieldsState extends State<AutoItemFields> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        BlocBuilder<TransactionBloc, TransactionState>(
-          builder: (context, state) => AppSearchableDropdown<Transaction>(
-            name: 'sourceTransaction',
-            label: LocaleKeys.autoTransactionItemUpsertTransactionLabel.tr(),
-            hintText: LocaleKeys.autoTransactionItemUpsertTransactionHint.tr(),
-            items: state.transactions,
-            isLoading: state.status == TransactionStatus.loading,
-            isLoadingMore: state.status == TransactionStatus.loadingMore,
-            hasMore: !state.hasReachedMax,
-            onSearch: (query) => context.read<TransactionBloc>().add(
-              TransactionSearched(query: query),
-            ),
-            onLoadMore: () => context.read<TransactionBloc>().add(
-              const TransactionFetchedMore(),
-            ),
-            onChanged: _copyFrom,
-            itemDisplayMapper: (tx) =>
-                tx.description ?? LocaleKeys.dataCheckUnnamed.tr(),
-            itemValueMapper: (tx) => tx.ulid,
-            itemSubtitleMapper: (tx) {
-              final date = tx.transactionDate;
-              final parts = [
-                tx.category.target?.name,
-                if (date != null)
-                  DateFormat.yMMMd(context.locale.toString()).format(date),
-              ].nonNulls.toList();
-              return parts.isEmpty ? null : parts.join(' · ');
-            },
-            prefixIcon: const Icon(Icons.copy_outlined),
-          ),
+        AppSearchableDropdown<Transaction>(
+          name: 'sourceTransaction',
+          label: LocaleKeys.autoTransactionItemUpsertTransactionLabel.tr(),
+          hintText: LocaleKeys.autoTransactionItemUpsertTransactionHint.tr(),
+          items: _transactions,
+          isLoading: _searchingTransactions,
+          onSearch: _searchTransactions,
+          onChanged: _copyFrom,
+          itemDisplayMapper: (tx) =>
+              tx.description ?? LocaleKeys.dataCheckUnnamed.tr(),
+          itemValueMapper: (tx) => tx.ulid,
+          itemSubtitleMapper: (tx) {
+            final date = tx.transactionDate;
+            final parts = [
+              tx.category.target?.name,
+              if (date != null)
+                DateFormat.yMMMd(context.locale.toString()).format(date),
+            ].nonNulls.toList();
+            return parts.isEmpty ? null : parts.join(' · ');
+          },
+          prefixIcon: const Icon(Icons.copy_outlined),
         ),
         const SizedBox(height: 16),
         SegmentedButton<CategoryType>(

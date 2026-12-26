@@ -29,7 +29,14 @@ class _CategoryScreenState extends State<CategoryScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    // * Urutannya sama dengan tab; dibuka lagi di tab yang terakhir dimuat
+    const types = [null, CategoryType.expense, CategoryType.income];
+    _currentFilter = context.read<CategoryBloc>().state.currentTabType;
+    _tabController = TabController(
+      length: types.length,
+      vsync: this,
+      initialIndex: types.indexOf(_currentFilter),
+    );
     _tabController.addListener(_onTabChanged);
   }
 

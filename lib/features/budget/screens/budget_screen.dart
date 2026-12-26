@@ -30,7 +30,20 @@ class _BudgetScreenState extends State<BudgetScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    // * Urutannya sama dengan tab; dibuka lagi di tab yang terakhir dimuat
+    const periods = [
+      null,
+      BudgetPeriod.monthly,
+      BudgetPeriod.weekly,
+      BudgetPeriod.yearly,
+      BudgetPeriod.custom,
+    ];
+    _currentFilter = context.read<BudgetBloc>().state.currentTabPeriod;
+    _tabController = TabController(
+      length: periods.length,
+      vsync: this,
+      initialIndex: periods.indexOf(_currentFilter),
+    );
     _tabController.addListener(_onTabChanged);
   }
 
