@@ -278,7 +278,8 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
         if (params.isActive != null) group.isActive = params.isActive!;
 
         // * Recalculate nextExecutedAt jika ada field jadwal yang berubah
-        if (_scheduleOf(group) != scheduleBefore) {
+        if (_scheduleOf(group) != scheduleBefore ||
+            group.nextExecutedAt == null) {
           _setNext(group, AutoScheduleCalculator.calculateFirst(group));
           group.effectiveFrom = localMinute(DateTime.now());
         }

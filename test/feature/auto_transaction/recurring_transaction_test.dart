@@ -443,4 +443,18 @@ void main() {
 
     expect(reload().nextScheduledFor, _slot(-1));
   });
+
+  test('grup tanpa jadwal berikutnya pulih saat disimpan', () async {
+    store.storage.box<AutoTransactionGroup>().put(
+      reload()
+        ..nextExecutedAt = null
+        ..nextScheduledFor = null,
+    );
+
+    await repo
+        .updateGroup(UpdateAutoGroupParams(ulid: group.ulid, name: 'G'))
+        .run();
+
+    expect(reload().nextExecutedAt, isNotNull);
+  });
 }
