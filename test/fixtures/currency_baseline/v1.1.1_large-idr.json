@@ -1,0 +1,175 @@
+{
+ "assetsByBalanceAsc": [
+  [
+   "01MANNNEM6NNJ0A38DZ9K381PW",
+   -20005666
+  ],
+  [
+   "01MANNNEM684TM9RFAJS6ZFXQZ",
+   0
+  ],
+  [
+   "01MANNNEM66DXSQ2GSQ3XMW88D",
+   0
+  ],
+  [
+   "01MANNNEM632KHPN8P7AZ33EA0",
+   0
+  ],
+  [
+   "01MANNNEM6EBT07NMPC901JNM3",
+   0
+  ],
+  [
+   "01MANNNEM6E14HP58FF1N0RPYJ",
+   0
+  ],
+  [
+   "01MANNNEM6W19GYM1HAVB6D22Y",
+   0
+  ],
+  [
+   "01MANNNEM657KWXH1QRCBNT32D",
+   0
+  ],
+  [
+   "01MANNNEM66NA1JA9BNC38GE73",
+   0
+  ]
+ ],
+ "assetsByBalanceDesc": [
+  [
+   "01MANNNEM684TM9RFAJS6ZFXQZ",
+   0
+  ],
+  [
+   "01MANNNEM66DXSQ2GSQ3XMW88D",
+   0
+  ],
+  [
+   "01MANNNEM632KHPN8P7AZ33EA0",
+   0
+  ],
+  [
+   "01MANNNEM6EBT07NMPC901JNM3",
+   0
+  ],
+  [
+   "01MANNNEM6E14HP58FF1N0RPYJ",
+   0
+  ],
+  [
+   "01MANNNEM6W19GYM1HAVB6D22Y",
+   0
+  ],
+  [
+   "01MANNNEM657KWXH1QRCBNT32D",
+   0
+  ],
+  [
+   "01MANNNEM66NA1JA9BNC38GE73",
+   0
+  ],
+  [
+   "01MANNNEM6NNJ0A38DZ9K381PW",
+   -20005666
+  ]
+ ],
+ "assetsFiltered": [],
+ "txByAmountAsc": {
+  "count": 10000,
+  "sha256": "09918f6ab96d8bc6cc8d662fe622faf7d387303bc458af9aed01d746da660de1"
+ },
+ "txByAmountDesc": {
+  "count": 10000,
+  "sha256": "c1d94aab4911cbdd3e62d80c2f39ad5eeaa5484c551a892a75ac10625c19a598"
+ },
+ "txFiltered": {
+  "count": 10000,
+  "sha256": "c1d94aab4911cbdd3e62d80c2f39ad5eeaa5484c551a892a75ac10625c19a598"
+ },
+ "statisticAll": {
+  "income": 19994667.0,
+  "expense": 40000333.0,
+  "incomeCategories": [
+   [
+    "01MANNNEM598689GFA763TE1AX",
+    19994667.0,
+    3333,
+    100.0
+   ]
+  ],
+  "expenseCategories": [
+   [
+    "01MANNNEM5EJJ22Q4ZCWP6G8XA",
+    19998000.0,
+    3333,
+    49.99458379508991
+   ],
+   [
+    "01MANNNEM5S4C5AZEQBSAA12MA",
+    20002333.0,
+    3334,
+    50.00541620491009
+   ]
+  ]
+ },
+ "statistic2026_9": {
+  "income": 0.0,
+  "expense": 0.0,
+  "incomeCategories": [],
+  "expenseCategories": []
+ },
+ "statistic2026_10": {
+  "income": 0.0,
+  "expense": 0.0,
+  "incomeCategories": [],
+  "expenseCategories": []
+ },
+ "statistic2026_11": {
+  "income": 0.0,
+  "expense": 0.0,
+  "incomeCategories": [],
+  "expenseCategories": []
+ },
+ "statistic2026_12": {
+  "income": 0.0,
+  "expense": 0.0,
+  "incomeCategories": [],
+  "expenseCategories": []
+ },
+ "budgetsByLimitAsc": [],
+ "budgetsByLimitDesc": [],
+ "budgetsFiltered": [],
+ "exportTransactions": {
+  "count": 10003,
+  "sha256": "d2dd52874e84ecafcdf7f2c2a476c837c7ba340c6fe1c14b6f850fe780506edb"
+ },
+ "exportAssets": [
+  "Rp -20,005,666",
+  "Rp -20,005,666",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0"
+ ],
+ "screenAssetList": [
+  "Rp 0",
+  "Rp -20.005.666",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0",
+  "Rp 0"
+ ],
+ "screenAssetStatistic": [
+  "Rp 0"
+ ],
+ "screenDataCheck": []
+}
