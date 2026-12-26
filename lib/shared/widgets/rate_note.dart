@@ -36,7 +36,7 @@ class RateNote extends StatelessWidget {
       child: AppText(
         text,
         style: AppTextStyle.labelSmall,
-        color: color ?? context.colorScheme.outline,
+        color: color ?? context.colors.textSecondary,
       ),
     );
   }
@@ -76,7 +76,7 @@ class MixedCurrencyNote extends StatelessWidget {
                 },
               ),
         style: AppTextStyle.labelSmall,
-        color: context.colorScheme.outline,
+        color: context.colors.textSecondary,
       ),
     );
   }
