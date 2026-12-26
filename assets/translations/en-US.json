@@ -1115,7 +1115,7 @@
       "typeIncome": "Income"
     },
     "common": {
-      "count": "transactions",
+      "count": "{} transactions",
       "expense": "Expense",
       "income": "Income",
       "noCategory": "No Category",

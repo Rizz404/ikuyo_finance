@@ -279,6 +279,14 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
     }
   }
 
+  String _assetTypeLabel(AssetType type) => switch (type) {
+    AssetType.cash => LocaleKeys.assetTypesCash.tr(),
+    AssetType.bank => LocaleKeys.assetTypesBank.tr(),
+    AssetType.eWallet => LocaleKeys.assetTypesEWallet.tr(),
+    AssetType.stock => LocaleKeys.assetTypesStock.tr(),
+    AssetType.crypto => LocaleKeys.assetTypesCrypto.tr(),
+  };
+
   IconData _getAssetIcon(AssetType type) {
     switch (type) {
       case AssetType.cash:
@@ -617,7 +625,7 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
                     itemDisplayMapper: (asset) => asset.name,
                     itemValueMapper: (asset) => asset.ulid,
                     itemSubtitleMapper: (asset) =>
-                        '${asset.assetType.name} · '
+                        '${_assetTypeLabel(asset.assetType)} · '
                         '${context.currencyOf(asset.currency).name.toUpperCase()}',
                     itemLeadingMapper: (asset) => Icon(
                       _getAssetIcon(asset.assetType),

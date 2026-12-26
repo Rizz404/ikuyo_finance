@@ -147,7 +147,7 @@
     "logsDeletedMany": "{count} log berhasil dihapus"
   },
   "autoGroupBatch": {
-    "batchTitle": "Hapus Auto Transaction",
+    "batchTitle": "Hapus Transaksi Otomatis",
     "batchSearch": "Cari nama grup..."
   },
   "autoItemBatch": {

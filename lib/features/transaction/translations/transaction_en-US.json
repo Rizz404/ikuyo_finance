@@ -123,7 +123,7 @@
       "yesterday": "Yesterday"
     },
     "common": {
-      "count": "transactions",
+      "count": "{} transactions",
       "income": "Income",
       "expense": "Expense",
       "noCategory": "No Category",

@@ -3,7 +3,7 @@
     "validator": {
       "amountRequired": "Jumlah wajib diisi",
       "amountPositive": "Jumlah harus lebih dari 0",
-      "assetRequired": "Asset wajib dipilih",
+      "assetRequired": "Aset wajib dipilih",
       "descriptionMaxLength": "Deskripsi maksimal 500 karakter",
       "ulidRequired": "ULID wajib diisi"
     },
@@ -36,9 +36,9 @@
       "amountRequired": "Jumlah harus diisi",
       "amountMustBePositive": "Jumlah harus lebih dari 0",
       "assetLabel": "Aset",
-      "assetHint": "Pilih asset",
-      "assetRequired": "Asset harus dipilih",
-      "addAsset": "Tambah Asset",
+      "assetHint": "Pilih aset",
+      "assetRequired": "Aset harus dipilih",
+      "addAsset": "Tambah Aset",
       "categoryLabel": "Kategori",
       "categoryHint": "Pilih kategori",
       "addCategory": "Tambah Kategori",
@@ -123,7 +123,7 @@
       "yesterday": "Kemarin"
     },
     "common": {
-      "count": "transaksi",
+      "count": "{} transaksi",
       "income": "Pemasukan",
       "expense": "Pengeluaran",
       "noCategory": "Tanpa Kategori",
