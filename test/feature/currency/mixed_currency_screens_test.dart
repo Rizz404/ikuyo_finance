@@ -36,7 +36,7 @@ void main() {
       },
     });
     rootBundle.clear();
-    app = await TestApp.boot();
+    app = await TestApp.boot(rates: online ? testRates : null);
     data = MixedData(app.storage, main: main);
   }
 
