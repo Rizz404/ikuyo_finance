@@ -88,8 +88,8 @@ class _StatisticChartViewState extends State<StatisticChartView> {
   }
 
   Widget _buildChartTypeSelector(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
       children: StatisticChartType.values.map((type) {
         final isSelected = widget.chartType == type;
         return Padding(
@@ -275,8 +275,8 @@ class _StatisticChartViewState extends State<StatisticChartView> {
                 return Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: AppText(
-                    summary.categoryName.length > 6
-                        ? '${summary.categoryName.substring(0, 5)}...'
+                    summary.categoryName.characters.length > 6
+                        ? '${summary.categoryName.characters.take(5)}...'
                         : summary.categoryName,
                     style: AppTextStyle.labelSmall,
                     color: context.colorScheme.onSurfaceVariant,
@@ -374,8 +374,8 @@ class _StatisticChartViewState extends State<StatisticChartView> {
                 return Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: AppText(
-                    summary.categoryName.length > 4
-                        ? '${summary.categoryName.substring(0, 3)}...'
+                    summary.categoryName.characters.length > 4
+                        ? '${summary.categoryName.characters.take(3)}...'
                         : summary.categoryName,
                     style: AppTextStyle.labelSmall,
                     color: context.colorScheme.onSurfaceVariant,
