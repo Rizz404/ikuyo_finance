@@ -26,6 +26,12 @@ class CategorySummaryList extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    // * Satu kategori tanpa kurs membuat totalnya, jadi semua porsi, tidak
+    // * diketahui
+    final unknownShare = summaries.any(
+      (s) => s.total != null && s.total!.amount == null,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -46,6 +52,7 @@ class CategorySummaryList extends StatelessWidget {
             summary: summary,
             isIncome: isIncome,
             index: index,
+            unknownShare: unknownShare,
           );
         }),
       ],
@@ -57,18 +64,18 @@ class _CategorySummaryTile extends StatelessWidget {
   final CategorySummary summary;
   final bool isIncome;
   final int index;
+  final bool unknownShare;
 
   const _CategorySummaryTile({
     required this.summary,
     required this.isIncome,
     required this.index,
+    required this.unknownShare,
   });
 
   @override
   Widget build(BuildContext context) {
     final color = _getCategoryColor(context);
-    // * Tanpa kurs, porsi terhadap total tidak diketahui
-    final unknownShare = summary.total != null && summary.total!.amount == null;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
