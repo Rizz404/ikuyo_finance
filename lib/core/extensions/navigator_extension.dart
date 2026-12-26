@@ -75,7 +75,7 @@ extension AppNavigator on BuildContext {
     '${AppRoutes.autoTransactionPath}/${AppRoutes.autoGroupEditPath}',
     extra: group,
   );
-  void pushToAutoItemList(AutoTransactionGroup group) => push(
+  Future<void> pushToAutoItemList(AutoTransactionGroup group) => push(
     '${AppRoutes.autoTransactionPath}/${AppRoutes.autoItemListPath}',
     extra: group,
   );

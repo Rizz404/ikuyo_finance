@@ -89,6 +89,9 @@ class AutoTransactionGroup {
       if (item.deletedAt == null) item,
   ];
 
+  /// Ada item yang bisa dibukukan sekarang
+  bool get hasBookableItem => liveItems.any((item) => item.isBookable);
+
   // * Backlink — semua log eksekusi grup ini
   @Backlink('group')
   final logs = ToMany<AutoTransactionLog>();

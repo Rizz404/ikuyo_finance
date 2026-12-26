@@ -1179,6 +1179,8 @@ abstract class LocaleKeys {
   static const dataMigrationMissedSkip = 'dataMigration.missedSkip';
   static const dataMigrationMissedDone = 'dataMigration.missedDone';
   static const dataMigrationMissedFailed = 'dataMigration.missedFailed';
+  static const dataMigrationMissedIncomplete = 'dataMigration.missedIncomplete';
+  static const dataMigrationMissedOpenItems = 'dataMigration.missedOpenItems';
   static const dataMigrationLaunchFailed = 'dataMigration.launchFailed';
   static const dataCheckFixIncomeTitle = 'dataCheck.fixIncomeTitle';
   static const dataCheckFixIsIncome = 'dataCheck.fixIsIncome';

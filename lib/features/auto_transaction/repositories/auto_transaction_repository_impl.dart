@@ -615,6 +615,8 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
           throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
+        _ensureNotWaiting(group);
+
         group.isPaused = true;
         group.pauseStartAt = pauseStartAt ?? DateTime.now();
         group.pauseEndAt = resumeAt; // * null = pause manual
@@ -643,15 +645,14 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
           throw UserException(LocaleKeys.autoMessageGroupNotFound.tr());
         }
 
-        // * Jeda berjangka berakhir pada waktunya, bukan saat aplikasi dibuka.
-        // * Jadwal terlewat yang masih menunggu pilihan tidak ikut digeser
+        _ensureNotWaiting(group);
+
+        // * Jeda berjangka berakhir pada waktunya, bukan saat aplikasi dibuka
         final now = DateTime.now();
         final end = group.pauseEndAt;
-        if (!(group.missedPending ?? false)) {
-          group.effectiveFrom = localMinute(
-            end != null && end.isBefore(now) ? end : now,
-          );
-        }
+        group.effectiveFrom = localMinute(
+          end != null && end.isBefore(now) ? end : now,
+        );
         group.isPaused = false;
         group.pauseStartAt = null;
         group.pauseEndAt = null;
@@ -690,7 +691,8 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
     );
   }
 
-  // * Mengubah jadwal akan menghapus jadwal terlewat tanpa pilihan
+  // * Mengubah jadwal akan menghapus jadwal terlewat tanpa pilihan, dan
+  // * mengubah jeda membuat jadwal di dalamnya ikut tercatat
   void _ensureNotWaiting(AutoTransactionGroup group) {
     if (group.missedPending ?? false) {
       throw UserException(LocaleKeys.autoMessageChooseMissed.tr());

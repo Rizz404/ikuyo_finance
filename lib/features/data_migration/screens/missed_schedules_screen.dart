@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ikuyo_finance/core/extensions/navigator_extension.dart';
+import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/core/locale/locale_keys.dart';
 import 'package:ikuyo_finance/core/storage/objectbox_storage.dart';
 import 'package:ikuyo_finance/features/auto_transaction/bloc/auto_transaction_bloc.dart';
@@ -49,6 +51,11 @@ class _MissedSchedulesScreenState extends State<MissedSchedulesScreen> {
     context.read<AutoTransactionBloc>().add(const AutoGroupFetched());
   }
 
+  Future<void> _openItems(AutoTransactionGroup group) async {
+    await context.pushToAutoItemList(group);
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final groups = waitingGroups(widget.storage);
@@ -74,7 +81,8 @@ class _MissedSchedulesScreenState extends State<MissedSchedulesScreen> {
   }
 
   Widget _card(AutoTransactionGroup group, DateFormat date) {
-    final ticks = missedTicks(group);
+    final ticks = recordableTicks(group);
+    final ready = group.hasBookableItem;
     return Card(
       key: Key('missed_${group.ulid}'),
       margin: const EdgeInsets.only(top: 12),
@@ -94,19 +102,38 @@ class _MissedSchedulesScreenState extends State<MissedSchedulesScreen> {
                   },
                 ),
               ),
+            if (!ready)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  LocaleKeys.dataMigrationMissedIncomplete.tr(),
+                  key: const Key('missed_incomplete'),
+                  style: TextStyle(color: context.semantic.warning),
+                ),
+              ),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: 8,
               children: [
                 TextButton(
                   onPressed: _busy ? null : () => _choose(group, record: false),
                   child: Text(LocaleKeys.dataMigrationMissedSkip.tr()),
                 ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _busy ? null : () => _choose(group, record: true),
-                  child: Text(LocaleKeys.dataMigrationMissedRecord.tr()),
-                ),
+                if (!ready)
+                  FilledButton(
+                    key: const Key('missed_open_items'),
+                    onPressed: _busy ? null : () => _openItems(group),
+                    child: Text(LocaleKeys.dataMigrationMissedOpenItems.tr()),
+                  )
+                else if (ticks.isNotEmpty)
+                  FilledButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _choose(group, record: true),
+                    child: Text(LocaleKeys.dataMigrationMissedRecord.tr()),
+                  ),
               ],
             ),
           ],

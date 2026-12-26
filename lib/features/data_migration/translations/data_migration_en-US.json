@@ -44,6 +44,8 @@
     "missedSkip": "Skip",
     "missedDone": "Nothing is waiting",
     "missedFailed": "Could not save. Try again.",
+    "missedIncomplete": "No item in this group can be recorded. Complete and turn on an item first, or skip.",
+    "missedOpenItems": "Complete items",
     "launchFailed": "The data is updated, but the app could not open. Close it and open it again.",
     "restore": "Restore",
     "restoreTitle": "Restore this copy?",

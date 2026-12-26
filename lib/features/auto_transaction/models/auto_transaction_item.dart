@@ -52,6 +52,11 @@ class AutoTransactionItem {
       amountMinor != null &&
       asset.target != null &&
       asset.target!.deletedAt == null;
+
+  /// Aktif, lengkap, dan kategorinya belum dihapus
+  bool get isBookable =>
+      isActive && isComplete && category.target?.deletedAt == null;
+
   void copyTemplate(Transaction? template) {
     asset.targetId = template?.asset.targetId ?? 0;
     category.targetId = template?.category.targetId ?? 0;
