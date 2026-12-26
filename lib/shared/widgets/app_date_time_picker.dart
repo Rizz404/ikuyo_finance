@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart' show DateFormat;
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
@@ -41,10 +42,16 @@ class AppDateTimePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
     return FormBuilderDateTimePicker(
       name: name,
       autovalidateMode: AutovalidateMode.onUserInteractionIfError,
       inputType: inputType,
+      format: switch (inputType) {
+        InputType.date => DateFormat.yMMMd(locale),
+        InputType.time => DateFormat.Hm(locale),
+        InputType.both => DateFormat.yMMMd(locale).add_Hm(),
+      },
       decoration: InputDecoration(
         labelText: label,
         hintText: hintText,
