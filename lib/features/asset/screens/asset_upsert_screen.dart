@@ -324,7 +324,11 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
                   AppTextField(
                     key: ValueKey('balance_${_currency.name}'),
                     name: 'balance',
-                    label: LocaleKeys.assetUpsertBalanceLabel.tr(),
+                    label:
+                        (widget.isEdit
+                                ? LocaleKeys.assetUpsertCurrentBalanceLabel
+                                : LocaleKeys.assetUpsertBalanceLabel)
+                            .tr(),
                     currency: _currency,
                     allowNegative: widget.isEdit,
                     initialValue: widget.asset == null || _needsNewBalance

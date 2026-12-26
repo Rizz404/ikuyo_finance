@@ -92,7 +92,7 @@
       "pausedManually": "Paused manually",
       "pausedUntil": "Paused until {date}",
       "everyNDays": "Every {n} days",
-      "running": "Running",
+      "paused": "Paused",
       "singleItem": "Solo"
     },
     "validator": {

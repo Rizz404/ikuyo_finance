@@ -73,6 +73,7 @@
       "nameLabel": "Asset Name",
       "namePlaceholder": "Example: BCA, GoPay, Wallet",
       "balanceLabel": "Initial Balance",
+      "currentBalanceLabel": "Current Balance",
       "currentIconLabel": "Current Icon",
       "originalIconLabel": "Original Icon",
       "changeIcon": "Change Icon",

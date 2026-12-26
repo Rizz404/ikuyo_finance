@@ -542,7 +542,12 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                       AppText(
-                        '${LocaleKeys.transactionBulkCopyOriginal.tr()}: ${sourceTransaction.category.target?.name ?? '-'}',
+                        LocaleKeys.transactionBulkCopyOriginal.tr(
+                          namedArgs: {
+                            'name':
+                                sourceTransaction.category.target?.name ?? '-',
+                          },
+                        ),
                         style: AppTextStyle.bodySmall,
                         color: context.colorScheme.onSurfaceVariant,
                       ),

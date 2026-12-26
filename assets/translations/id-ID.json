@@ -58,6 +58,7 @@
       "addAsset": "Tambah Aset",
       "addTitle": "Tambah Aset",
       "balanceLabel": "Saldo Awal",
+      "currentBalanceLabel": "Saldo Sekarang",
       "cancel": "Batal",
       "changeIcon": "Ganti Ikon",
       "copyAsset": "Salin Aset",
@@ -278,7 +279,7 @@
       "nextRun": "Berikutnya: {time}",
       "pausedManually": "Dijeda manual",
       "pausedUntil": "Dijeda hingga {date}",
-      "running": "Berjalan",
+      "paused": "Dijeda",
       "singleItem": "Solo"
     },
     "validator": {
@@ -414,6 +415,7 @@
   "budget": {
     "card": {
       "overspent": "Melebihi anggaran {amount}",
+      "overspentAtLeast": "Melebihi anggaran sedikitnya {amount}",
       "remaining": "Sisa {amount}",
       "spentOf": "{spent} dari {limit}"
     },
@@ -975,7 +977,7 @@
       "selectAll": "Pilih semua"
     },
     "colorPicker": {
-      "customColorLabel": "Warna Custom (Hex)"
+      "customColorLabel": "Warna Kustom (Hex)"
     },
     "detailActions": {
       "delete": "Hapus",
@@ -1042,14 +1044,14 @@
   "statistic": {
     "category": {
       "expense": "Pengeluaran per Kategori",
-      "income": "Pendapatan per Kategori"
+      "income": "Pemasukan per Kategori"
     },
     "chart": {
-      "bar": "Bar",
-      "line": "Line",
-      "pie": "Pie",
+      "bar": "Batang",
+      "line": "Garis",
+      "pie": "Lingkaran",
       "totalExpense": "Total Pengeluaran",
-      "totalIncome": "Total Pendapatan"
+      "totalIncome": "Total Pemasukan"
     },
     "common": {
       "categoryCount": "kategori",
@@ -1058,7 +1060,7 @@
     "empty": {
       "description": "Transaksi akan muncul di sini",
       "expense": "Belum ada pengeluaran",
-      "income": "Belum ada pendapatan"
+      "income": "Belum ada pemasukan"
     },
     "period": {
       "apply": "Terapkan",
@@ -1073,7 +1075,7 @@
     "screen": {
       "errorOccurred": "Terjadi kesalahan",
       "tabExpense": "Pengeluaran",
-      "tabIncome": "Pendapatan",
+      "tabIncome": "Pemasukan",
       "title": "Statistik",
       "tryAgain": "Coba Lagi"
     }
@@ -1081,7 +1083,7 @@
   "statisticEmpty": {
     "hint": "Transaksi akan muncul di sini",
     "noExpense": "Belum ada pengeluaran",
-    "noIncome": "Belum ada pendapatan"
+    "noIncome": "Belum ada pemasukan"
   },
   "transaction": {
     "bulkCopy": {
@@ -1096,7 +1098,7 @@
       "checkInvalidData": "Periksa kembali data yang belum valid",
       "clearAll": "Hapus Semua",
       "copyFromHint": "Pilih satu atau banyak transaksi",
-      "copyFromLabel": "Copy dari Transaksi",
+      "copyFromLabel": "Salin dari Transaksi",
       "dateLabel": "Tanggal",
       "descriptionLabel": "Deskripsi",
       "descriptionPlaceholder": "Tambahkan catatan (opsional)",
@@ -1104,15 +1106,15 @@
       "noCategory": "Tanpa kategori",
       "noDescription": "Tanpa deskripsi",
       "noTransactions": "Tidak ada transaksi ditemukan",
-      "original": "Original: {name}",
+      "original": "Asli: {name}",
       "partialSuccess": "{success} berhasil, {failure} gagal",
       "remove": "Hapus",
       "saveCount": "Simpan {count} Transaksi",
       "searchHint": "Cari transaksi...",
-      "selectToCopy": "Pilih transaksi untuk di-copy",
+      "selectToCopy": "Pilih transaksi untuk disalin",
       "subCategoryOf": "Sub dari: {name}",
       "successCount": "{count} transaksi berhasil dibuat",
-      "title": "Copy Banyak Transaksi",
+      "title": "Salin Banyak Transaksi",
       "transactionType": "Tipe Transaksi",
       "transactionsSelected": "{count} transaksi dipilih",
       "typeExpense": "Pengeluaran",

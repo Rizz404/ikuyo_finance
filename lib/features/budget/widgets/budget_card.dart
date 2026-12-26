@@ -168,18 +168,16 @@ class BudgetCard extends StatelessWidget {
         RateNote(p.spending),
         const SizedBox(height: 2),
         AppText(
-          p.isUnknown
+          // * Tanpa kurs, bagian mata uang anggaran saja sudah bisa lewat batas
+          p.isUnknown && !p.isOverspent
               ? LocaleKeys.currencyBudgetUnknown.tr()
               : p.isOverspent
-              ? LocaleKeys.budgetCardOverspent.tr(
-                  namedArgs: {
-                    'amount': context.formatMoney(-p.remaining, p.currency),
-                  },
-                )
+              ? (p.isUnknown
+                        ? LocaleKeys.budgetCardOverspentAtLeast
+                        : LocaleKeys.budgetCardOverspent)
+                    .tr(namedArgs: {'amount': _amount(context, -p.remaining, p)})
               : LocaleKeys.budgetCardRemaining.tr(
-                  namedArgs: {
-                    'amount': context.formatMoney(p.remaining, p.currency),
-                  },
+                  namedArgs: {'amount': _amount(context, p.remaining, p)},
                 ),
           style: AppTextStyle.bodySmall,
           fontWeight: FontWeight.w500,
@@ -188,6 +186,10 @@ class BudgetCard extends StatelessWidget {
       ],
     );
   }
+
+  String _amount(BuildContext context, double value, BudgetProgress p) =>
+      '${p.spending.estimated ? '≈ ' : ''}'
+      '${context.formatMoney(value, p.currency)}';
 
   String _getPeriodLabel() {
     return switch (budget.budgetPeriod) {

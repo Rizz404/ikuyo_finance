@@ -1,7 +1,7 @@
 {
   "sharedWidgets": {
     "colorPicker": {
-      "customColorLabel": "Warna Custom (Hex)"
+      "customColorLabel": "Warna Kustom (Hex)"
     },
     "detailActions": {
       "delete": "Hapus",

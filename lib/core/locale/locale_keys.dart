@@ -215,6 +215,8 @@ abstract class LocaleKeys {
   static const assetUpsertNameLabel = 'asset.upsert.nameLabel';
   static const assetUpsertNamePlaceholder = 'asset.upsert.namePlaceholder';
   static const assetUpsertBalanceLabel = 'asset.upsert.balanceLabel';
+  static const assetUpsertCurrentBalanceLabel =
+      'asset.upsert.currentBalanceLabel';
   static const assetUpsertCurrentIconLabel = 'asset.upsert.currentIconLabel';
   static const assetUpsertOriginalIconLabel = 'asset.upsert.originalIconLabel';
   static const assetUpsertChangeIcon = 'asset.upsert.changeIcon';
@@ -396,6 +398,7 @@ abstract class LocaleKeys {
   static const budgetCardSpentOf = 'budget.card.spentOf';
   static const budgetCardRemaining = 'budget.card.remaining';
   static const budgetCardOverspent = 'budget.card.overspent';
+  static const budgetCardOverspentAtLeast = 'budget.card.overspentAtLeast';
 
   // * Budget — Search
   static const budgetSearchHint = 'budget.search.hint';
@@ -1061,7 +1064,7 @@ abstract class LocaleKeys {
   // * AutoTransaction — Tile
   static const autoTransactionTileActive = 'autoTransaction.tile.active';
   static const autoTransactionTileInactive = 'autoTransaction.tile.inactive';
-  static const autoTransactionTileRunning = 'autoTransaction.tile.running';
+  static const autoTransactionTilePaused = 'autoTransaction.tile.paused';
   static const autoTransactionTileItems = 'autoTransaction.tile.items';
   static const autoTransactionTileNextRun = 'autoTransaction.tile.nextRun';
   static const autoTransactionTilePausedManually =

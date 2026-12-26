@@ -53,8 +53,8 @@
       "deleteTransaction": "Hapus Transaksi"
     },
     "bulkCopy": {
-      "title": "Copy Banyak Transaksi",
-      "copyFromLabel": "Copy dari Transaksi",
+      "title": "Salin Banyak Transaksi",
+      "copyFromLabel": "Salin dari Transaksi",
       "copyFromHint": "Pilih satu atau banyak transaksi",
       "searchHint": "Cari transaksi...",
       "noDescription": "Tanpa deskripsi",
@@ -62,9 +62,9 @@
       "noTransactions": "Tidak ada transaksi ditemukan",
       "transactionsSelected": "{count} transaksi dipilih",
       "clearAll": "Hapus Semua",
-      "selectToCopy": "Pilih transaksi untuk di-copy",
+      "selectToCopy": "Pilih transaksi untuk disalin",
       "transactionType": "Tipe Transaksi",
-      "original": "Original: {name}",
+      "original": "Asli: {name}",
       "remove": "Hapus",
       "saveCount": "Simpan {count} Transaksi",
       "successCount": "{count} transaksi berhasil dibuat",

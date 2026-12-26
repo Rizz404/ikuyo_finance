@@ -58,6 +58,7 @@
       "addAsset": "Add Asset",
       "addTitle": "Add Asset",
       "balanceLabel": "Initial Balance",
+      "currentBalanceLabel": "Current Balance",
       "cancel": "Cancel",
       "changeIcon": "Change Icon",
       "copyAsset": "Copy Asset",
@@ -278,7 +279,7 @@
       "nextRun": "Next: {time}",
       "pausedManually": "Paused manually",
       "pausedUntil": "Paused until {date}",
-      "running": "Running",
+      "paused": "Paused",
       "singleItem": "Solo"
     },
     "validator": {
@@ -414,6 +415,7 @@
   "budget": {
     "card": {
       "overspent": "Over budget by {amount}",
+      "overspentAtLeast": "Over budget by at least {amount}",
       "remaining": "{amount} left",
       "spentOf": "{spent} of {limit}"
     },

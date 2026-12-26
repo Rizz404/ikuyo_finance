@@ -90,7 +90,8 @@
     "card": {
       "spentOf": "{spent} of {limit}",
       "remaining": "{amount} left",
-      "overspent": "Over budget by {amount}"
+      "overspent": "Over budget by {amount}",
+      "overspentAtLeast": "Over budget by at least {amount}"
     }
   },
   "budgetMessage": {

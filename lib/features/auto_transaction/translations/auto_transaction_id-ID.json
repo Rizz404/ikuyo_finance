@@ -92,7 +92,7 @@
       "pausedManually": "Dijeda manual",
       "pausedUntil": "Dijeda hingga {date}",
       "everyNDays": "Setiap {n} hari",
-      "running": "Berjalan",
+      "paused": "Dijeda",
       "singleItem": "Solo"
     },
     "validator": {

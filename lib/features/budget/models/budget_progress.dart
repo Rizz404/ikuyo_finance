@@ -116,7 +116,7 @@ class BudgetProgress extends Equatable {
   /// Nilai bar visual saja yang di-clamp ke 0..1
   double get barValue {
     final r = ratio;
-    if (r == null) return limitMinor > 0 ? 0.0 : 1.0;
+    if (r == null) return isOverspent ? 1.0 : 0.0;
     return r.clamp(0.0, 1.0);
   }
 

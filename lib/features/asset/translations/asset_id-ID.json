@@ -73,6 +73,7 @@
       "nameLabel": "Nama Aset",
       "namePlaceholder": "Contoh: BCA, GoPay, Dompet",
       "balanceLabel": "Saldo Awal",
+      "currentBalanceLabel": "Saldo Sekarang",
       "currentIconLabel": "Ikon Saat Ini",
       "originalIconLabel": "Ikon Asli",
       "changeIcon": "Ganti Ikon",

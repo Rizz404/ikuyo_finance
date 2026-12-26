@@ -328,7 +328,7 @@ class AutoGroupTile extends StatelessWidget {
       return LocaleKeys.autoTransactionTileInactive.tr();
     }
     if (isPaused) {
-      return LocaleKeys.autoTransactionTileRunning.tr();
+      return LocaleKeys.autoTransactionTilePaused.tr();
     }
     return LocaleKeys.autoTransactionTileActive.tr();
   }

@@ -90,7 +90,8 @@
     "card": {
       "spentOf": "{spent} dari {limit}",
       "remaining": "Sisa {amount}",
-      "overspent": "Melebihi anggaran {amount}"
+      "overspent": "Melebihi anggaran {amount}",
+      "overspentAtLeast": "Melebihi anggaran sedikitnya {amount}"
     }
   },
   "budgetMessage": {
