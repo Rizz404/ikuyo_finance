@@ -98,10 +98,13 @@ void main() {
     store.storage.box<Transaction>().put(tx);
   }
 
-  Future<String> export([Map<String, String> labels = const {}]) async {
+  Future<String> export([
+    Map<String, String> labels = const {},
+    ExportParams params = const ExportParams(),
+  ]) async {
     final result = await ExportRepositoryImpl(store.storage)
         .exportToExcel(
-          params: const ExportParams(),
+          params: params,
           exportDirectory: dir.path,
           labels: labels,
         )
@@ -199,12 +202,9 @@ void main() {
     expect(sheet.widths['D'], greaterThanOrEqualTo(22));
     expect(sheet.widths['B'], greaterThanOrEqualTo(22));
 
-    final values = Excel.decodeBytes(File(path).readAsBytesSync())
-        .tables['Assets']!
-        .rows
-        .skip(1)
-        .take(2)
-        .map((row) => row[3]!.value);
+    final values = Excel.decodeBytes(
+      File(path).readAsBytesSync(),
+    ).tables['Assets']!.rows.skip(1).take(2).map((row) => row[3]!.value);
     expect(
       values,
       containsAll([
@@ -214,7 +214,7 @@ void main() {
     );
   });
 
-  test('transaksi tanpa kategori diekspor, tanpa aset tidak', () async {
+  test('transaksi tanpa kategori atau tanpa aset ikut diekspor', () async {
     add(asset('Rupiah', CurrencyCode.idr), 500);
     add(null, 999);
 
@@ -222,9 +222,29 @@ void main() {
 
     expect(sheet['E2'].value, '-');
     expect(sheet['H2'].toString(), 'n|500|#,##0');
-    expect(sheet.cells.values.map((c) => c.value), isNot(contains('999')));
+    expect(sheet['C3'].value, '-');
+    expect(sheet['H3'].toString(), 'n|999|#,##0');
+    expect(sheet['K3'].value, 'IDR');
   });
 
+  test(
+    'transaksi tanpa aset tidak ikut kalau ekspor dibatasi per aset',
+    () async {
+      add(asset('Rupiah', CurrencyCode.idr), 500);
+      final excluded = asset('Dolar', CurrencyCode.usd);
+      add(null, 999);
+
+      final sheet = readRawXlsx(
+        await export(
+          const {},
+          ExportParams(excludedAssetUlids: [excluded.ulid]),
+        ),
+      )['Transactions']!;
+
+      expect(sheet['H2'].value, '500');
+      expect(sheet.cells.values.map((c) => c.value), isNot(contains('999')));
+    },
+  );
   for (final (tag, lcid, category_, amountHeader, total) in [
     ('en-US', '[\$-409]', 'Expense', 'Amount', 'Total Expense'),
     ('id-ID', '[\$-421]', 'Pengeluaran', 'Jumlah', 'Total Pengeluaran'),
@@ -274,12 +294,7 @@ void main() {
   }
 
   test('teks berawalan = + - @ tetap teks, bukan rumus', () async {
-    const risky = [
-      '=HYPERLINK("http://x","y")',
-      '+1+1',
-      '-2+3',
-      '@SUM(1)',
-    ];
+    const risky = ['=HYPERLINK("http://x","y")', '+1+1', '-2+3', '@SUM(1)'];
     for (final text in risky) {
       add(
         asset(text, CurrencyCode.idr),

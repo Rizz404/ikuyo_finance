@@ -155,7 +155,9 @@ Future<Map<String, Object>> _numbers(TestApp app, String exportDir) async {
   final path = get<String>(
     await ExportRepositoryImpl(app.storage)
         .exportToExcel(
-          params: const ExportParams(),
+          // * Rekaman lama tanpa transaksi yang tidak punya aset; ekspor yang
+          // * dibatasi per aset masih begitu
+          params: const ExportParams(excludedAssetUlids: ['-']),
           exportDirectory: exportDir,
           labels: const {},
         )

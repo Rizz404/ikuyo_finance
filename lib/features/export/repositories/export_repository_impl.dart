@@ -115,10 +115,12 @@ class ExportRepositoryImpl implements ExportRepository {
         final includedCategoryUlids = categories.map((c) => c.ulid).toSet();
 
         // * Filter transaksi: sesuai date range + asset/category yang dipilih
-        var transactions = allTransactions
-            .where((t) => t.asset.target != null)
-            .where((t) => includedAssetUlids.contains(t.asset.target!.ulid))
-            .toList();
+        var transactions = allTransactions.where((t) {
+          final asset = t.asset.target;
+          // * Tanpa aset ikut diekspor, kecuali ekspor dibatasi per aset
+          if (asset == null) return params.excludedAssetUlids.isEmpty;
+          return includedAssetUlids.contains(asset.ulid);
+        }).toList();
 
         if (params.startDate != null) {
           final start = DateTime(
