@@ -29,6 +29,7 @@ import '../../support/test_logger.dart';
 
 final _record = Platform.environment['IKUYO_RECORD_BASELINE'] == '1';
 final _money = RegExp(r'(Rp|\$) -?\d');
+final _screenDate = RegExp(r'[A-Z][a-z]{2} \d{1,2}, \d{4} · ');
 
 /// Daftar panjang diringkas supaya berkasnya tetap kecil
 Object _compact(List<Object?> rows) => rows.length <= 60
@@ -271,9 +272,12 @@ void main() {
           file.parent.createSync(recursive: true);
           file.writeAsStringSync('$actual\n');
         }
+        // * Tanggal di layar bergantung pada zona waktu; yang dibandingkan angkanya
+        Object? withoutDates(String json) =>
+            jsonDecode(json.replaceAll(_screenDate, ''));
         expect(
-          jsonDecode(actual),
-          jsonDecode(file.readAsStringSync()),
+          withoutDates(actual),
+          withoutDates(file.readAsStringSync()),
           reason: fixture.name,
         );
       },
