@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ikuyo_finance/core/currency/cubit/currency_cubit.dart';
 import 'package:ikuyo_finance/core/currency/service/currency_migration_service.dart';
 import 'package:ikuyo_finance/core/currency/service/exchange_rate_service.dart';
+import 'package:ikuyo_finance/core/currency/utils/money.dart';
 import 'package:ikuyo_finance/core/locale/cubit/locale_cubit.dart';
 import 'package:ikuyo_finance/core/router/app_router.dart';
 import 'package:ikuyo_finance/core/router/router_listenables.dart';
@@ -122,7 +123,7 @@ class TestApp {
   }
 
   /// [directory]: database yang sudah ada (mis. hasil migrasi), ikut dihapus
-  static Future<TestApp> boot({Directory? directory}) async {
+  static Future<TestApp> boot({Directory? directory, RateReader? rates}) async {
     bootstrapTestLogger();
     _registerFallbackValues();
 
@@ -131,9 +132,9 @@ class TestApp {
     final fileStorage = FakeAppFileStorage();
 
     final categoryRepository = CategoryRepositoryImpl(storage, fileStorage);
-    final assetRepository = AssetRepositoryImpl(storage, fileStorage);
-    final budgetRepository = BudgetRepositoryImpl(storage);
-    final transactionRepository = TransactionRepositoryImpl(storage);
+    final assetRepository = AssetRepositoryImpl(storage, fileStorage, rates);
+    final budgetRepository = BudgetRepositoryImpl(storage, rates);
+    final transactionRepository = TransactionRepositoryImpl(storage, rates);
     final autoTransactionRepository = AutoTransactionRepositoryImpl(storage);
     final backupRepository = BackupRepositoryImpl(storage);
     final exportRepository = ExportRepositoryImpl(storage);
@@ -188,6 +189,7 @@ class TestApp {
     BackupScheduleSettings autoBackupSettings = const BackupScheduleSettings(),
     AutoBackupKeyState autoBackupKeyState = AutoBackupKeyState.missing,
     MockAutoBackupService? autoBackupServiceOverride,
+    Locale locale = const Locale('en', 'US'),
   }) {
     final authRepository = MockAuthRepository();
     when(
@@ -213,7 +215,7 @@ class TestApp {
       path: 'assets/translations',
       assetLoader: const TestTranslations(),
       fallbackLocale: const Locale('en', 'US'),
-      startLocale: const Locale('en', 'US'),
+      startLocale: locale,
       child: MultiBlocProvider(
         providers: [
           BlocProvider<AuthBloc>(
