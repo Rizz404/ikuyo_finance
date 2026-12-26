@@ -128,7 +128,7 @@ Di v1.0.0 dan v1.1.0, menghapus kategori mengosongkan kategori transaksinya, seh
 
 ## Bagian kerja
 
-Urutannya 0 sampai 9; **0 sampai 5 selesai**. Tiap bagian satu commit atau lebih, dengan `flutter analyze` bersih dan semua test lulus. Test lama boleh disesuaikan, tidak boleh dilonggarkan.
+Urutannya 0 sampai 9; **0 sampai 6 selesai**. Tiap bagian satu commit atau lebih, dengan `flutter analyze` bersih dan semua test lulus. Test lama boleh disesuaikan, tidak boleh dilonggarkan.
 
 ### 0. Persiapan
 
@@ -164,7 +164,7 @@ Urutannya 0 sampai 9; **0 sampai 5 selesai**. Tiap bagian satu commit atau lebih
 
 - **Syarat sebelum mulai:** `data.mdb` buatan Windows terbukti terbuka di CI Linux. Dikerjakan setelah pemilik mengizinkan push.
 - **Baris terhapus:** ikut dikonversi (nominal, mata uang, ID), tidak dihitung dalam saldo dan saldo awal, tetapi ikut dicocokkan. Nominal terhapus yang tidak bisa dikonversi dibiarkan kosong.
-- **Sudah dipasang di mana:** belum. Mesin ada di `lib/features/data_migration/`, backup 3.0.0 di `lib/features/backup/`.
+- **Letak:** dipasang di bagian 6. Mesin ada di `lib/features/data_migration/`, backup 3.0.0 di `lib/features/backup/`.
 - **Untuk bagian 6:** panggil `isDataMigrated` di tugas latar sebelum membuka database; penjaga satu proses belum pulih kalau isolate pemiliknya mati tanpa melepasnya; salinan database belum punya batas jumlah selain yang isinya sama persis.
 - **Impor 3.0.0:** isi file diperiksa penuh sebelum ditulis. Nominal integer hanya boleh kosong di baris terhapus. Grup berjadwal di luar rentang dinonaktifkan migrasi, ditandai, dan hanya diterima impor selama nonaktif.
 - **Isi:** salinan database, pilihan mata uang, konversi, pencocokan, dan penjaga satu proses, **belum dipasang** ke aplikasi. Konversi data lama dipakai bersama oleh migrasi dan impor backup 1.x/2.x. Backup 3.0.0 memakai nama kolom nominal baru (aplikasi lama gagal membacanya, bukan salah menafsirkan) dan memuat data tanpa relasi.
@@ -186,6 +186,7 @@ Urutannya 0 sampai 9; **0 sampai 5 selesai**. Tiap bagian satu commit atau lebih
 - **Daftar pemeriksaan kolom `double` lama:** yang masih membaca atau menulis `balance`, `amount`, dan `amountLimit` hanya `data_migration/services/legacy_converter.dart` dan `migration_verifier.dart` (migrasi), `backup/repositories/backup_repository_impl.dart` (impor backup lama), dan `backup/services/backup_v3_store.dart` (cadangan 3.0.0). Cara memeriksa ulang: beri `@Deprecated` sementara pada ketiga kolom dan aktifkan lint `deprecated_member_use_from_same_package`.
 - **Untuk bagian 7:** salinan isi template di item tidak ikut berubah saat transaksi asalnya diubah; salin ulang dari transaksi sebelum relasinya dilepas.
 - **Selesai kalau:** aplikasi berjalan penuh di atas data hasil migrasi semua set.
+- **Sudah diuji (26 Desember 2026):** emulator Android 14 (x86_64, kunci debug), peningkatan dari v1.1.1 dengan data buatan: saldo, dimatikan paksa saat konversi 150.003 transaksi, tugas latar sebelum dan sesudah migrasi, jadwal terlewat, instalasi baru, dan `integration_test`. Perangkat fisik, data nyata, dan tugas backup otomatis belum diuji di Android.
 
 ### 7. Template transaksi otomatis terpisah
 
@@ -220,5 +221,5 @@ Urutannya 0 sampai 9; **0 sampai 5 selesai**. Tiap bagian satu commit atau lebih
 
 ## Yang belum diputuskan atau belum dicek
 
-- Perilaku khusus Android belum dicek.
+- Perilaku khusus Android baru dicek di emulator Android 14; perangkat fisik dan versi lain belum.
 - `data.mdb` buatan Windows belum dicoba di CI Linux (syarat sebelum bagian 5).
