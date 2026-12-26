@@ -51,13 +51,22 @@ class AutoItemTile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AppText(
-            context.formatMinor(
-              item.amountMinor,
-              context.currencyOf(item.asset.target?.currency),
+          // * Dikecilkan, tidak dipotong, supaya tidak memakan seluruh ubin
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.35,
             ),
-            style: AppTextStyle.bodySmall,
-            color: context.colorScheme.onSurfaceVariant,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AppText(
+                context.formatMinor(
+                  item.amountMinor,
+                  context.currencyOf(item.asset.target?.currency),
+                ),
+                style: AppTextStyle.bodySmall,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           const SizedBox(width: 8),
           Switch(
