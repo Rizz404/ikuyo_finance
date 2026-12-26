@@ -316,7 +316,7 @@ void main() {
     expect(find.text('¥ 2,600'), findsOneWidget);
     await tester.tap(find.text('Statistic'));
     await tester.pumpAndSettle();
-    expect(find.text('≈ Rp 624.000'), findsOneWidget);
+    expect(find.text('≈ Rp 624.000'), findsNWidgets(2));
     expect(find.textContaining('Estimate, rates from'), findsOneWidget);
   });
 

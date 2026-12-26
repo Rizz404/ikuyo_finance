@@ -71,9 +71,11 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
         if (widget.assets.any((a) => a.assetType == type))
           type: _total(widget.assets.where((a) => a.assetType == type)),
     };
+    // * Tanpa kurs tidak ada perbandingan antar jenis, jadi tidak ada grafik
     final sortedEntries = [
-      for (final e in byType.entries)
-        if ((e.value.amount ?? 0) > 0) MapEntry(e.key, e.value.amount!),
+      if (total.amount != null)
+        for (final e in byType.entries)
+          if ((e.value.amount ?? 0) > 0) MapEntry(e.key, e.value.amount!),
     ]..sort((a, b) => b.value.compareTo(a.value));
     final totalBalance = total.amount ?? 0;
 
@@ -89,7 +91,7 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
         SliverToBoxAdapter(
           child: total.amount == null
               ? _buildUnconverted(context, byType)
-              : _buildTypeBreakdown(context, sortedEntries, totalBalance),
+              : _buildTypeBreakdown(context, sortedEntries, byType, totalBalance),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 80)),
       ],
@@ -285,6 +287,7 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
   Widget _buildTypeBreakdown(
     BuildContext context,
     List<MapEntry<AssetType, double>> entries,
+    Map<AssetType, MoneyTotal> byType,
     double total,
   ) {
     return Column(
@@ -331,7 +334,7 @@ class _AssetStatisticViewState extends State<AssetStatisticView> {
                             fontWeight: FontWeight.w500,
                           ),
                           AppText(
-                            context.formatMoney(amount, context.mainCurrency),
+                            context.formatTotal(byType[type]!),
                             style: AppTextStyle.bodyMedium,
                             fontWeight: FontWeight.w600,
                           ),

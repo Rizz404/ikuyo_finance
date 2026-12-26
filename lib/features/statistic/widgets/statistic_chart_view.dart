@@ -113,6 +113,15 @@ class _StatisticChartViewState extends State<StatisticChartView> {
     );
   }
 
+  String _amountOf(BuildContext context, CategorySummary summary) =>
+
+      summary.total == null
+
+      ? context.formatMoney(summary.totalAmount, context.mainCurrency)
+
+      : context.formatTotal(summary.total!);
+
+
   Widget _buildTotalDisplay(BuildContext context) {
     final color = widget.isIncome
         ? context.semantic.success
@@ -241,7 +250,7 @@ class _StatisticChartViewState extends State<StatisticChartView> {
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
               final summary = widget.summaries[groupIndex];
               return BarTooltipItem(
-                '${summary.categoryName}\n${context.formatMoney(summary.totalAmount, context.mainCurrency)}',
+                '${summary.categoryName}\n${_amountOf(context, summary)}',
                 TextStyle(
                   color: context.colorScheme.onInverseSurface,
                   fontSize: 12,
@@ -407,7 +416,7 @@ class _StatisticChartViewState extends State<StatisticChartView> {
                 if (index >= widget.summaries.length) return null;
                 final summary = widget.summaries[index];
                 return LineTooltipItem(
-                  '${summary.categoryName}\n${context.formatMoney(summary.totalAmount, context.mainCurrency)}',
+                  '${summary.categoryName}\n${_amountOf(context, summary)}',
                   TextStyle(
                     color: context.colorScheme.onInverseSurface,
                     fontSize: 12,

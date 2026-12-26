@@ -67,6 +67,8 @@ class _CategorySummaryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _getCategoryColor(context);
+    // * Tanpa kurs, porsi terhadap total tidak diketahui
+    final unknownShare = summary.total != null && summary.total!.amount == null;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -135,7 +137,7 @@ class _CategorySummaryTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: AppText(
-                        summary.total != null && summary.total!.amount == null
+                        unknownShare
                             ? '—'
                             : '${summary.percentage.toStringAsFixed(1)}%',
                         style: AppTextStyle.labelSmall,
