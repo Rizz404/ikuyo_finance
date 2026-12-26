@@ -24,6 +24,7 @@ import 'package:ikuyo_finance/features/data_migration/services/legacy_converter.
 import 'package:ikuyo_finance/features/data_migration/services/migration_guard.dart';
 import 'package:ikuyo_finance/features/data_migration/services/migration_verifier.dart';
 import 'package:ikuyo_finance/features/data_migration/services/migration_worker.dart';
+import 'package:ikuyo_finance/features/data_migration/services/missed_schedules.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
@@ -96,6 +97,7 @@ void importLegacyBackup(
       roundingApproved: roundingApproved,
     );
     convertAndVerify(store, currency);
+    markMissedSchedules(store, DateTime.now());
   });
 }
 
@@ -154,6 +156,13 @@ class DataMigration {
                 CurrencyCode.idr,
           );
           writeDataVersion(store, null);
+        } else {
+          // * Bisa berasal dari salinan lama yang dipulihkan
+          final opened = store;
+          opened.runInTransaction(
+            TxMode.write,
+            () => markMissedSchedules(opened, DateTime.now()),
+          );
         }
         writeDataVersionFile(database);
         // * Salinan data yang ternyata sudah dimigrasi bukan salinan "sebelum

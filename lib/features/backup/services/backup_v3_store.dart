@@ -15,6 +15,7 @@ import 'package:ikuyo_finance/features/backup/services/backup_v3_validator.dart'
 import 'package:ikuyo_finance/features/budget/models/budget.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/data_migration/services/data_migration.dart';
+import 'package:ikuyo_finance/features/data_migration/services/missed_schedules.dart';
 import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
@@ -364,6 +365,7 @@ void importBackupV3(Store store, BackupV3 backup) {
 
     // * File dari sebelum item punya isi sendiri masih menunjuk transaksi
     detachItemTemplates(store);
+    markMissedSchedules(store, DateTime.now());
     CurrencyMigrationService(
       ObjectBoxStorage.wrap(store),
     ).markStoredCurrency(backup.currency);
