@@ -219,6 +219,29 @@ void main() {
       );
     });
 
+    testWidgets('salin banyak ditolak dengan pesan', (tester) async {
+      await boot();
+      await open(tester, '/transaction/bulk-copy');
+      await tester.tap(find.text('Select one or more transactions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kopi').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FilledButton).last);
+      await tester.pumpAndSettle();
+      final before = app.storage.box<Transaction>().count();
+
+      await clear(tester, 'amount');
+      final save = find.byType(AppButton).last;
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('Amount is required'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
+      expect(app.storage.box<Transaction>().count(), before);
+    });
+
     testWidgets('item otomatis ditolak dengan pesan', (tester) async {
       await boot();
       final group = AutoTransactionGroup(name: 'G', startDate: DateTime.now());
@@ -487,6 +510,18 @@ void main() {
       await insert(tester, 'balance', '-');
       expect(shown(tester, 'balance'), '-5.001');
       expect(controller(tester, 'balance').selection.end, 1);
+    });
+
+    testWidgets('saldo yang tidak diubah tidak ditulis ulang', (tester) async {
+      await boot();
+      final asset = putAsset('Kartu', 'usd', -5000);
+      await open(tester, '/asset/edit', asset);
+
+      // * Saldo berubah di belakang layar, mis. dari jadwal otomatis
+      putTransaction(asset, 250);
+      await submit(tester);
+
+      expect(assetRow(asset).openingBalanceMinor, -5000);
     });
 
     testWidgets('hanya "-" ditolak', (tester) async {
