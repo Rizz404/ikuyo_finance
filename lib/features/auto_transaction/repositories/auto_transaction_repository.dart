@@ -87,12 +87,14 @@ abstract class AutoTransactionRepository {
   /// * [book] dijalankan sinkron di dalam transaksi; exception apa pun
   /// * me-rollback klaim, transaksi, saldo, dan log sehingga retry aman.
   /// * Return null bila klaim kalah (runner lain/pengguna sudah mengubah
-  /// * jadwal, grup nonaktif, atau di-pause saat [allowPaused] false).
+  /// * jadwal, grup nonaktif, atau di-pause saat [allowPaused] false), atau
+  /// * status menunggu pilihannya bukan [missed] (mis. baru ditahan impor).
   TaskEither<Failure, List<AutoTransactionLog>?> commitTick({
     required String ulid,
     required DateTime? expected,
     required DateTime next,
     bool allowPaused = false,
+    bool missed = false,
     required List<AutoTransactionLog> Function(AutoTransactionGroup group) book,
   });
 

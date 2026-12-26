@@ -878,6 +878,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
     required DateTime? expected,
     required DateTime next,
     bool allowPaused = false,
+    bool missed = false,
     required List<AutoTransactionLog> Function(AutoTransactionGroup group) book,
   }) {
     return TaskEither.tryCatch(
@@ -886,6 +887,7 @@ class AutoTransactionRepositoryImpl implements AutoTransactionRepository {
           final group = _findGroup(ulid);
           if (group == null || !group.isActive) return null;
           if (group.isPaused && !allowPaused) return null;
+          if ((group.missedPending ?? false) != missed) return null;
           final stored = group.nextExecutedAt?.millisecondsSinceEpoch;
           if (stored != expected?.millisecondsSinceEpoch) return null;
           _setNext(group, next);

@@ -3,7 +3,6 @@ import 'package:ikuyo_finance/core/id/entity_id.dart';
 import 'package:ikuyo_finance/features/category/models/category.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_schedule_calculator.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_group.dart';
-import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_item.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log.dart';
 import 'package:ikuyo_finance/features/auto_transaction/models/auto_transaction_log_status.dart';
 import 'package:ikuyo_finance/features/auto_transaction/repositories/auto_transaction_repository.dart';
@@ -110,12 +109,6 @@ class AutoTransactionScheduler {
     );
     if (group == null || group.missedPending != true) return false;
 
-    final items = (await _repo.getItemsByGroup(groupUlid: ulid).run()).match(
-      (_) => null,
-      (success) => success.data ?? <AutoTransactionItem>[],
-    );
-    if (record && items == null) return false;
-
     final now = DateTime.now();
     var expected = group.nextExecutedAt;
     for (final at in missedTicks(group, now)) {
@@ -126,7 +119,7 @@ class AutoTransactionScheduler {
         next,
         (stored) => [
           if (record)
-            ?_bookOneTick(stored, items, at, now)
+            ?_bookOneTick(stored, at, now)
           else
             AutoTransactionLog(
               scheduledAt: at,
@@ -136,6 +129,7 @@ class AutoTransactionScheduler {
             ),
         ],
         allowPaused: true,
+        missed: true,
       );
       if (committed == null) return false;
       expected = next;
@@ -158,6 +152,7 @@ class AutoTransactionScheduler {
     DateTime next,
     List<AutoTransactionLog> Function(AutoTransactionGroup stored) book, {
     bool allowPaused = false,
+    bool missed = false,
   }) async {
     final result = await _repo
         .commitTick(
@@ -165,6 +160,7 @@ class AutoTransactionScheduler {
           expected: expected,
           next: next,
           allowPaused: allowPaused,
+          missed: missed,
           book: book,
         )
         .run();
@@ -204,15 +200,6 @@ class AutoTransactionScheduler {
       }
     }
 
-    // * Item dibaca sekali per run; template diselesaikan di dalam transaksi
-    final itemsResult = await _repo
-        .getItemsByGroup(groupUlid: group.ulid)
-        .run();
-    final List<AutoTransactionItem>? items = itemsResult.match(
-      (_) => null,
-      (success) => success.data ?? <AutoTransactionItem>[],
-    );
-
     final DateTime? initial = group.nextExecutedAt;
     DateTime? expected = initial;
     var scheduled = expected ?? now;
@@ -239,7 +226,7 @@ class AutoTransactionScheduler {
             ),
           ];
         }
-        return [?_bookOneTick(stored, items, at, now)];
+        return [?_bookOneTick(stored, at, now)];
       });
       if (committed == null) {
         // * Runner lain/pengguna sudah mengubah grup, atau commit gagal
@@ -353,10 +340,10 @@ class AutoTransactionScheduler {
   }
 
   // * Dijalankan sinkron di dalam write transaction commitTick: exception di
-  // * sini me-rollback klaim, transaksi, dan saldo sekaligus
+  // * sini me-rollback klaim, transaksi, dan saldo sekaligus. Item juga dibaca
+  // * di sini: impor yang bersamaan mengganti semua id internal
   AutoTransactionLog? _bookOneTick(
     AutoTransactionGroup group,
-    List<AutoTransactionItem>? allItems,
     DateTime at,
     DateTime now,
   ) {
@@ -374,16 +361,8 @@ class AutoTransactionScheduler {
       );
     }
 
-    if (allItems == null) {
-      return AutoTransactionLog(
-        scheduledAt: at,
-        executedAt: now,
-        status: AutoTransactionLogStatus.failed.index,
-        errorMessage: 'Gagal membaca item grup',
-      );
-    }
-
-    final activeItems = allItems.where((i) => i.isActive).toList();
+    final activeItems = group.liveItems.where((i) => i.isActive).toList()
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
     if (activeItems.isEmpty) {
       return AutoTransactionLog(
