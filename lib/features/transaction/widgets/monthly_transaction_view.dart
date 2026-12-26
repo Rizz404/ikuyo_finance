@@ -352,7 +352,9 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
           ...topCategories.map((entry) {
             final category = categoryMap[entry.key];
             final amount = entry.value.amount;
-            final percentage = amount == null || totalExpense == null
+            // * Pengeluaran nol tidak punya porsi
+            final percentage =
+                amount == null || totalExpense == null || totalExpense == 0
                 ? null
                 : (amount / totalExpense * 100).round();
 
