@@ -6,6 +6,7 @@ import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/asset/bloc/asset_bloc.dart';
 import 'package:ikuyo_finance/features/asset/widgets/asset_card.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
+import 'package:ikuyo_finance/shared/widgets/load_more_listener.dart';
 
 /// * Dedicated search screen for assets
 class AssetSearchScreen extends StatefulWidget {
@@ -169,14 +170,18 @@ class _AssetSearchScreenState extends State<AssetSearchScreen> {
   }
 
   Widget _buildSearchResults(BuildContext context, AssetState state) {
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-      itemCount: state.assets.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final asset = state.assets[index];
-        return AssetCard(asset: asset);
-      },
+    return LoadMoreListener(
+      canLoadMore: !state.hasReachedMax && !state.isLoadingMore,
+      onLoadMore: () => _bloc.add(const AssetFetchedMore()),
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        itemCount: state.assets.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final asset = state.assets[index];
+          return AssetCard(asset: asset);
+        },
+      ),
     );
   }
 }

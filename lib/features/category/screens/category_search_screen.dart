@@ -6,6 +6,7 @@ import 'package:ikuyo_finance/core/extensions/theme_extension.dart';
 import 'package:ikuyo_finance/features/category/bloc/category_bloc.dart';
 import 'package:ikuyo_finance/features/category/widgets/category_card.dart';
 import 'package:ikuyo_finance/shared/widgets/app_text.dart';
+import 'package:ikuyo_finance/shared/widgets/load_more_listener.dart';
 
 /// * Dedicated search screen for categories
 class CategorySearchScreen extends StatefulWidget {
@@ -169,19 +170,23 @@ class _CategorySearchScreenState extends State<CategorySearchScreen> {
   }
 
   Widget _buildSearchResults(BuildContext context, CategoryState state) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 0.95,
+    return LoadMoreListener(
+      canLoadMore: !state.hasReachedMax && !state.isLoadingMore,
+      onLoadMore: () => _bloc.add(const CategoryFetchedMore()),
+      child: GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.95,
+        ),
+        itemCount: state.categories.length,
+        itemBuilder: (context, index) {
+          final category = state.categories[index];
+          return CategoryCard(category: category);
+        },
       ),
-      itemCount: state.categories.length,
-      itemBuilder: (context, index) {
-        final category = state.categories[index];
-        return CategoryCard(category: category);
-      },
     );
   }
 }
