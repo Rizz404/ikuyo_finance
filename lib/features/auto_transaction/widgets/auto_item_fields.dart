@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -204,18 +202,6 @@ class AutoItemFieldsState extends State<AutoItemFields> {
         .toStringAsFixed(CurrencyBook.digits(currency));
   }
 
-  String? _validateAmount(String? value) {
-    final currency = Currency.getByCode(_currency);
-    final error = CreateTransactionValidator.amount(value, currency);
-    if (error != null) return error;
-    // * Di atas batas server; konversinya sendiri bisa melempar galat
-    final minor =
-        CurrencyInput.parse(value, currency)! * pow(10, currency.decimalDigits);
-    return minor > maxAmountMinor
-        ? LocaleKeys.autoTransactionValidatorAmountTooLarge.tr()
-        : null;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -266,7 +252,10 @@ class AutoItemFieldsState extends State<AutoItemFields> {
           type: AppTextFieldType.currency,
           currency: _currency,
           initialValue: _needsNewAmount ? null : _initialAmount(),
-          validator: _validateAmount,
+          validator: (value) => CreateTransactionValidator.amount(
+            value,
+            Currency.getByCode(_currency),
+          ),
         ),
         if (_needsNewAmount) ...[
           const SizedBox(height: 4),

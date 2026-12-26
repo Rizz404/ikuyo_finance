@@ -17,6 +17,12 @@ class BulkCopyTransactionValidator {
     if (amount == null || amount <= 0) {
       return LocaleKeys.transactionBulkCopyAmountMustBePositive.tr();
     }
+    if (CurrencyInput.isTooLarge(
+      amount,
+      currency ?? CurrencyInput.defaultCurrency,
+    )) {
+      return LocaleKeys.autoTransactionValidatorAmountTooLarge.tr();
+    }
     return null;
   }
 

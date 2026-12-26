@@ -223,7 +223,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
               assetUlid: values['assetUlid'] as String?,
               categoryUlid: categoryUlid,
               type: _selectedType,
-              amount: amount,
+              amount: _isStoredAmount(amountRaw) ? null : amount,
               amountCurrency: _currency,
               transactionDate: values['transactionDate'] as DateTime?,
               description: values['description'] as String?,
@@ -262,6 +262,17 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
     return context
         .amountOf(minor, currency)
         .toStringAsFixed(CurrencyBook.digits(currency));
+  }
+
+  /// Nominal tersimpan yang tidak diubah: tidak ditulis ulang, jadi data lama
+  /// bernominal 0 atau negatif tetap bisa diubah bagian lainnya
+  bool _isStoredAmount(String? value) {
+    final minor = widget.transaction?.amountMinor;
+    return widget.isEdit &&
+        !_needsNewAmount &&
+        minor != null &&
+        value ==
+            CurrencyInput.formatMinor(minor, Currency.getByCode(_currency));
   }
 
   void _onDelete() {
@@ -407,6 +418,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
               currency: _currency,
               initialValue: _needsNewAmount ? null : _initialAmount,
               validator: (value) {
+                if (_isStoredAmount(value)) return null;
                 final currency = Currency.getByCode(_currency);
                 return widget.isEdit && !_needsNewAmount
                     ? UpdateTransactionValidator.amount(value, currency)
