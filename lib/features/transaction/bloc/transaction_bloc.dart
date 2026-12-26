@@ -48,6 +48,9 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
 
   final TransactionRepository _transactionRepository;
 
+  // * Hasil muat tahun yang sudah disusul permintaan lain dibuang
+  int _yearGeneration = 0;
+
   // * Saat pencarian aktif, rentang bulan diabaikan (TX-10)
   DateTime? get _rangeStart =>
       state.currentSearchQuery == null ? state.currentStartDateFilter : null;
@@ -126,10 +129,18 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
 
     emit(state.copyWith(status: TransactionStatus.loadingMore));
 
+    // * Tanpa cursor: data ditulis setelah halaman terakhir dimuat, jadi
+    // * offsetnya bergeser. Muat ulang yang sudah tampil beserta lanjutannya
+    final cursor = state.nextCursor;
+    final pageSize = const GetTransactionsParams().limit;
+
     final result = await _transactionRepository
         .getTransactions(
           GetTransactionsParams(
-            cursor: state.nextCursor,
+            cursor: cursor,
+            limit: cursor == null
+                ? state.transactions.length + pageSize
+                : pageSize,
             assetUlid: state.currentAssetFilter,
             categoryUlid: state.currentCategoryFilter,
             startDate: _rangeStart,
@@ -153,7 +164,10 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
       (success) => emit(
         state.copyWith(
           status: TransactionStatus.success,
-          transactions: [...state.transactions, ...?success.data],
+          transactions: [
+            if (cursor != null) ...state.transactions,
+            ...?success.data,
+          ],
           hasReachedMax: !success.cursor.hasNextPage,
           nextCursor: () => success.cursor.nextCursor,
           errorMessage: () => null,
@@ -491,22 +505,24 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     );
   }
 
-  // * Change year and fetch transactions for that year (for monthly view)
+  // * Memuat semua transaksi setahun untuk tab Bulanan. Daftar harian, bulan,
+  // * filter, dan halamannya tidak disentuh
   Future<void> _onTransactionYearChanged(
     TransactionYearChanged event,
     Emitter<TransactionState> emit,
   ) async {
     final startDate = DateTime(event.year, 1, 1);
     final endDate = DateTime(event.year, 12, 31, 23, 59, 59, 999);
+    final generation = ++_yearGeneration;
+    // * Data berubah selama memuat membuat statusnya kembali initial
+    bool isStale() =>
+        generation != _yearGeneration ||
+        state.yearStatus != TransactionStatus.loading;
 
     emit(
       state.copyWith(
-        status: TransactionStatus.loading,
+        yearStatus: TransactionStatus.loading,
         currentYear: event.year,
-        currentStartDateFilter: () => startDate,
-        currentEndDateFilter: () => endDate,
-        hasReachedMax: false,
-        nextCursor: () => null,
       ),
     );
 
@@ -531,12 +547,13 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
             ),
           )
           .run();
+      if (isStale()) return;
 
       final failure = result.getLeft().toNullable();
       if (failure != null) {
         emit(
           state.copyWith(
-            status: TransactionStatus.failure,
+            yearStatus: TransactionStatus.failure,
             errorMessage: () => failure.message,
           ),
         );
@@ -550,11 +567,8 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
 
     emit(
       state.copyWith(
-        status: TransactionStatus.success,
-        transactions: all,
-        hasReachedMax: true,
-        nextCursor: () => null,
-        errorMessage: () => null,
+        yearStatus: TransactionStatus.success,
+        yearTransactions: all,
       ),
     );
   }
@@ -591,6 +605,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           lastCreatedTransaction: () => success.data,
           // * Tambah ke list langsung untuk UX responsif
           transactions: [success.data!, ...state.transactions],
+          nextCursor: () => null,
         ),
       ),
     );
@@ -641,6 +656,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
               ...bulkResult.successfulTransactions,
               ...state.transactions,
             ],
+            nextCursor: () => null,
           ),
         );
       },
@@ -682,6 +698,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
                 ? success.data!
                 : transaction;
           }).toList(),
+          nextCursor: () => null,
         ),
       ),
     );
@@ -720,6 +737,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           transactions: state.transactions
               .where((transaction) => transaction.ulid != event.ulid)
               .toList(),
+          nextCursor: () => null,
         ),
       ),
     );
@@ -767,6 +785,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
         transactions: state.transactions
             .where((t) => !deleted.contains(t.ulid))
             .toList(),
+        nextCursor: () => null,
       ),
     );
   }

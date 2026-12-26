@@ -40,18 +40,16 @@ void main() {
     ]);
   }
 
-  Future<TransactionState> settle(TransactionBloc bloc) => bloc.stream
-      .firstWhere((s) => s.status == TransactionStatus.success)
-      .timeout(const Duration(seconds: 10));
-
   test('TX-8 the year view loads every transaction of the year (> 500)',
       () async {
     seed(620, (i) => DateTime(2025, 1 + i % 12, 1 + i % 28, 10));
     final bloc = TransactionBloc(TransactionRepositoryImpl(store.storage));
     addTearDown(bloc.close);
     bloc.add(const TransactionYearChanged(year: 2025));
-    final s = await settle(bloc);
-    expect(s.transactions, hasLength(620));
+    final s = await bloc.stream
+        .firstWhere((s) => s.yearStatus == TransactionStatus.success)
+        .timeout(const Duration(seconds: 10));
+    expect(s.yearTransactions, hasLength(620));
   });
 
   testWidgets('TX-7 opening the Calendar tab loads the full month so day '

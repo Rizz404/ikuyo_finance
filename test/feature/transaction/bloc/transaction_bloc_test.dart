@@ -410,11 +410,12 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) => bloc.add(const TransactionYearChanged(year: 2024)),
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
+        predicate<TransactionState>((s) => s.yearStatus == TransactionStatus.loading),
         predicate<TransactionState>(
           (s) =>
-              s.status == TransactionStatus.success &&
-              s.transactions.length == 1 &&
+              s.yearStatus == TransactionStatus.success &&
+              s.yearTransactions.length == 1 &&
+              s.transactions.isEmpty &&
               s.currentYear == 2024,
         ),
       ],

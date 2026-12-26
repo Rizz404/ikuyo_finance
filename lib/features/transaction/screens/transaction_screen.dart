@@ -297,25 +297,7 @@ class _TransactionScreenState extends State<TransactionScreen>
 
     // * Handle error state
     if (state.status == TransactionStatus.failure) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: context.colorScheme.error,
-            ),
-            const SizedBox(height: 16),
-            AppText(
-              state.errorMessage ??
-                  LocaleKeys.transactionScreenErrorOccurred.tr(),
-              style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.error,
-            ),
-          ],
-        ),
-      );
+      return _LoadError(message: state.errorMessage);
     }
 
     // * Success state - pass data to child views
@@ -334,13 +316,7 @@ class _TransactionScreenState extends State<TransactionScreen>
           onTransactionLongPress: (transaction) =>
               _openBatchDeleteDialog(context, state.transactions, transaction),
         ),
-        MonthlyTransactionView(
-          transactions: state.transactions,
-          onRefresh: () =>
-              context.read<TransactionBloc>().add(const TransactionRefreshed()),
-          currentYear: state.currentYear,
-          currentMonth: state.currentMonth.month,
-        ),
+        _MonthlyTab(state: state),
         const CalendarTransactionView(),
       ],
     );
@@ -458,5 +434,64 @@ class _TransactionScreenState extends State<TransactionScreen>
         TransactionYearChanged(year: selected.year),
       );
     }
+  }
+}
+
+// * Total bulanan butuh seluruh transaksi setahun, bukan daftar harian yang
+// * berhalaman: dimuat selama tab ini tampil dan datanya basi
+class _MonthlyTab extends StatelessWidget {
+  final TransactionState state;
+
+  const _MonthlyTab({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.yearStatus == TransactionStatus.initial) {
+      final bloc = context.read<TransactionBloc>();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (bloc.isClosed) return;
+        final s = bloc.state;
+        if (s.yearStatus == TransactionStatus.initial) {
+          bloc.add(TransactionYearChanged(year: s.currentYear));
+        }
+      });
+    }
+    if (state.yearStatus == TransactionStatus.failure) {
+      return _LoadError(message: state.errorMessage);
+    }
+    if (state.yearStatus != TransactionStatus.success) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return MonthlyTransactionView(
+      transactions: state.yearTransactions,
+      onRefresh: () =>
+          context.read<TransactionBloc>().add(const TransactionRefreshed()),
+      currentYear: state.currentYear,
+      currentMonth: state.currentMonth.month,
+    );
+  }
+}
+
+class _LoadError extends StatelessWidget {
+  final String? message;
+
+  const _LoadError({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline, size: 64, color: context.colorScheme.error),
+          const SizedBox(height: 16),
+          AppText(
+            message ?? LocaleKeys.transactionScreenErrorOccurred.tr(),
+            style: AppTextStyle.bodyMedium,
+            color: context.colorScheme.error,
+          ),
+        ],
+      ),
+    );
   }
 }

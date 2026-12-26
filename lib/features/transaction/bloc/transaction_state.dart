@@ -46,6 +46,11 @@ final class TransactionState extends Equatable {
   // * Year navigation state (for monthly view)
   final int currentYear;
 
+  // * Semua transaksi setahun, terpisah dari daftar harian yang berhalaman.
+  // * initial berarti basi: tab Bulanan memuatnya lagi saat tampil
+  final TransactionStatus yearStatus;
+  final List<Transaction> yearTransactions;
+
   // * Filter state
   final String? currentAssetFilter;
   final String? currentCategoryFilter;
@@ -75,6 +80,8 @@ final class TransactionState extends Equatable {
     this.nextCursor,
     DateTime? currentMonth,
     int? currentYear,
+    this.yearStatus = TransactionStatus.initial,
+    this.yearTransactions = const [],
     this.currentAssetFilter,
     this.currentCategoryFilter,
     this.currentStartDateFilter,
@@ -149,6 +156,8 @@ final class TransactionState extends Equatable {
     String? Function()? nextCursor,
     DateTime? currentMonth,
     int? currentYear,
+    TransactionStatus? yearStatus,
+    List<Transaction>? yearTransactions,
     String? Function()? currentAssetFilter,
     String? Function()? currentCategoryFilter,
     DateTime? Function()? currentStartDateFilter,
@@ -173,6 +182,11 @@ final class TransactionState extends Equatable {
       nextCursor: nextCursor != null ? nextCursor() : this.nextCursor,
       currentMonth: currentMonth ?? this.currentMonth,
       currentYear: currentYear ?? this.currentYear,
+      // * Daftar harian berganti: data atau filternya berubah
+      yearStatus:
+          yearStatus ??
+          (transactions == null ? this.yearStatus : TransactionStatus.initial),
+      yearTransactions: yearTransactions ?? this.yearTransactions,
       currentAssetFilter: currentAssetFilter != null
           ? currentAssetFilter()
           : this.currentAssetFilter,
@@ -222,6 +236,8 @@ final class TransactionState extends Equatable {
     nextCursor,
     currentMonth,
     currentYear,
+    yearStatus,
+    yearTransactions,
     currentAssetFilter,
     currentCategoryFilter,
     currentStartDateFilter,
