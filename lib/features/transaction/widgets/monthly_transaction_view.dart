@@ -216,8 +216,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: AppText(
-                        '${positive && balance.amount != null ? '+' : ''}'
-                        '${context.formatTotal(balance)}',
+                        context.formatTotal(balance, net: true),
                         textAlign: TextAlign.end,
                         style: AppTextStyle.labelMedium,
                         fontWeight: FontWeight.w600,

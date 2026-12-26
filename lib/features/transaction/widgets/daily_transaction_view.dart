@@ -238,14 +238,14 @@ class _DailyTransactionViewState extends State<DailyTransactionView> {
               children: [
                 if (_hasAmount(totalIncome))
                   AppText(
-                    '+${context.formatTotal(totalIncome)}',
+                    context.formatTotal(totalIncome, sign: '+'),
                     style: AppTextStyle.labelMedium,
                     color: context.semantic.success,
                     fontWeight: FontWeight.w600,
                   ),
                 if (_hasAmount(totalExpense))
                   AppText(
-                    '-${context.formatTotal(totalExpense)}',
+                    context.formatTotal(totalExpense, sign: '-'),
                     style: AppTextStyle.labelMedium,
                     color: context.semantic.error,
                     fontWeight: FontWeight.w600,

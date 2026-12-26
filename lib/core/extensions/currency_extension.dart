@@ -39,15 +39,26 @@ extension CurrencyContextExtension on BuildContext {
   /// Total dalam mata uang utama
   MoneyTotal totalOf(MoneyBag bag) => bag.total(mainCurrency, _money.rates);
 
-  /// Ditandai "≈" kalau dikonversi; per mata uang kalau kursnya tidak ada
-  String formatTotal(MoneyTotal total) {
+  /// Ditandai "≈" kalau dikonversi; per mata uang kalau kursnya tidak ada.
+  /// [sign] ('+'/'-') menempel di tiap nominal; [net] mengambil tandanya dari
+  /// angkanya sendiri. Nol tidak bertanda
+  String formatTotal(MoneyTotal total, {String sign = '', bool net = false}) {
+    String money(double value, CurrencyCode code, {bool keepMinus = false}) {
+      final zero = formatMoney(0, code);
+      if (formatMoney(value.abs(), code) == zero) return zero;
+      if (!net) return '$sign${formatMoney(value, code)}';
+      // * Saldo minus satu mata uang tetap seperti format biasa
+      if (keepMinus && value < 0) return formatMoney(value, code);
+      return '${value < 0 ? '-' : '+'}${formatMoney(value.abs(), code)}';
+    }
+
     final amount = total.amount;
     if (amount == null) {
       return total.parts.entries
-          .map((p) => formatMinor(p.value, p.key))
+          .map((p) => money(amountOf(p.value, p.key), p.key))
           .join(' · ');
     }
-    final text = formatMoney(amount, total.currency);
+    final text = money(amount, total.currency, keepMinus: !total.estimated);
     return total.estimated ? '≈ $text' : text;
   }
 }
