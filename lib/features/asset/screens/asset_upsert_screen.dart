@@ -326,6 +326,7 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
                     name: 'balance',
                     label: LocaleKeys.assetUpsertBalanceLabel.tr(),
                     currency: _currency,
+                    allowNegative: widget.isEdit,
                     initialValue: widget.asset == null || _needsNewBalance
                         ? null
                         : context
@@ -346,6 +347,12 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
                           },
                         );
                       }
+                      final old = widget.asset?.balanceMinor ?? 0;
+                      final isUnchanged =
+                          old == 0 && (value == null || value.isEmpty) ||
+                          !_needsNewBalance &&
+                              value == CurrencyInput.formatMinor(old, currency);
+                      if (widget.isEdit && isUnchanged) return null;
                       return widget.isEdit
                           ? UpdateAssetValidator.balance(value, currency)
                           : CreateAssetValidator.balance(value, currency);

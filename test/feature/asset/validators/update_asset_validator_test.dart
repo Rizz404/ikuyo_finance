@@ -24,12 +24,16 @@ void main() {
       expect(UpdateAssetValidator.name(''), isNull);
     });
 
-    testWidgets('rejects a name below the minimum length when provided', (tester) async {
+    testWidgets('rejects a name below the minimum length when provided', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(UpdateAssetValidator.name('A'), isNotNull);
     });
 
-    testWidgets('rejects a name above the maximum length when provided', (tester) async {
+    testWidgets('rejects a name above the maximum length when provided', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(UpdateAssetValidator.name('A' * 51), isNotNull);
     });
@@ -41,10 +45,10 @@ void main() {
   });
 
   group('UpdateAssetValidator.balance', () {
-    testWidgets('null/empty is allowed (optional on update)', (tester) async {
+    testWidgets('null/empty is rejected, not stored as 0', (tester) async {
       await loadTestLocale(tester);
-      expect(UpdateAssetValidator.balance(null), isNull);
-      expect(UpdateAssetValidator.balance(''), isNull);
+      expect(UpdateAssetValidator.balance(null), isNotNull);
+      expect(UpdateAssetValidator.balance(''), isNotNull);
     });
 
     testWidgets('rejects a non-numeric value when provided', (tester) async {
@@ -52,9 +56,9 @@ void main() {
       expect(UpdateAssetValidator.balance('abc'), isNotNull);
     });
 
-    testWidgets('rejects a negative value when provided', (tester) async {
+    testWidgets('accepts a negative value', (tester) async {
       await loadTestLocale(tester);
-      expect(UpdateAssetValidator.balance('-1'), isNotNull);
+      expect(UpdateAssetValidator.balance('-1'), isNull);
     });
 
     testWidgets('accepts a valid positive value', (tester) async {
