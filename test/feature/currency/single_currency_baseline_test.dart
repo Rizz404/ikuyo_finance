@@ -10,6 +10,7 @@ import 'package:excel_community/excel_community.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/core/storage/storage_keys.dart';
 import 'package:ikuyo_finance/features/asset/models/get_assets_params.dart';
 import 'package:ikuyo_finance/features/budget/models/get_budgets_params.dart';
@@ -18,6 +19,7 @@ import 'package:ikuyo_finance/features/export/repositories/export_repository_imp
 import 'package:ikuyo_finance/features/statistic/models/category_summary.dart';
 import 'package:ikuyo_finance/features/statistic/models/get_statistic_params.dart';
 import 'package:ikuyo_finance/features/transaction/models/get_transactions_params.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/migration_fixtures.dart';
@@ -159,14 +161,39 @@ Future<Map<String, Object>> _numbers(TestApp app, String exportDir) async {
         .run(),
   );
   final book = Excel.decodeBytes(File(path).readAsBytesSync());
-  // * Hanya sel berisi nominal; kolom tanggal bergantung pada zona waktu
-  for (final sheet in ['Transactions', 'Assets']) {
-    final cells = [
-      for (final row in book.tables[sheet]!.rows)
-        for (final cell in row)
-          if (cell?.value != null && _money.hasMatch('${cell!.value}'))
-            '${cell.value}',
-    ]..sort();
+  // * Hanya sel berisi nominal; kolom tanggal bergantung pada zona waktu.
+  // * Sel nominal (angka) ditulis ulang seperti teks lama, jadi fixture sebelum
+  // * bagian 8 tetap membuktikan angkanya tidak berubah
+  for (final (sheet, amountColumn, currencyColumn) in [
+    ('Transactions', 7, 10),
+    ('Assets', 3, 5),
+  ]) {
+    final cells = <String>[];
+    for (final row in book.tables[sheet]!.rows.skip(1)) {
+      if (row.isEmpty || row[0]?.value == null) continue;
+      final summary = int.tryParse('${row[0]!.value}') == null;
+      final money = summary ? 1 : amountColumn;
+      for (var col = 0; col < row.length; col++) {
+        final value = row[col]?.value;
+        if (col == money) {
+          final code = CurrencyCode.values.byName(
+            '${row[currencyColumn]!.value}'.toLowerCase(),
+          );
+          final number = switch (value) {
+            IntCellValue(:final value) => value,
+            DoubleCellValue(:final value) => value,
+            _ => throw StateError('$sheet: nominal bukan angka: $value'),
+          };
+          cells.add(
+            '${Currency.getByCode(code).symbol} '
+            '${NumberFormat('#,##0.##').format(number)}',
+          );
+        } else if (value != null && _money.hasMatch('$value')) {
+          cells.add('$value');
+        }
+      }
+    }
+    cells.sort();
     result['export$sheet'] = _compact(cells);
   }
   return result;

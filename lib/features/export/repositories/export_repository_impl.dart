@@ -24,7 +24,13 @@ import 'package:ikuyo_finance/features/transaction/models/transaction_effective_
 import 'package:ikuyo_finance/objectbox.g.dart';
 import 'package:intl/intl.dart';
 
+/// Sel angka beserta formatnya; `String` ditulis sebagai teks
+typedef _Typed = (CellValue, NumFormat);
+
 class ExportRepositoryImpl implements ExportRepository {
+  // * Cukup untuk 10^15 (batas server) beserta pemisah dan tanda minus
+  static const double _moneyWidth = 24;
+
   final ObjectBoxStorage _storage;
 
   const ExportRepositoryImpl(this._storage);
@@ -278,10 +284,15 @@ class ExportRepositoryImpl implements ExportRepository {
           sheet,
           row++,
           '$label$suffix',
-          _money(currency, minor),
+          currency,
+          minor,
+          currencyColumn: headers.length - 1,
         );
       }
     }
+
+    // * Angka yang tidak muat tampil sebagai ####; kolom 1 juga berisi total
+    _setWidths(sheet, {1: _moneyWidth, 7: _moneyWidth});
   }
 
   // ── Sheet 2: Assets ──────────────────────────────────────────────────────
@@ -336,9 +347,13 @@ class ExportRepositoryImpl implements ExportRepository {
         sheet,
         row++,
         '${labels['summary.totalBalance'] ?? 'Total Balance'}$suffix',
-        _money(currency, balances[currency]!),
+        currency,
+        balances[currency]!,
+        currencyColumn: headers.length - 1,
       );
     }
+
+    _setWidths(sheet, {1: _moneyWidth, 3: _moneyWidth});
   }
 
   // ── Sheet 3: Categories ──────────────────────────────────────────────────
@@ -398,28 +413,54 @@ class ExportRepositoryImpl implements ExportRepository {
     }
   }
 
-  void _writeDataRow(Sheet sheet, int rowIndex, List<String> values) {
+  void _writeDataRow(Sheet sheet, int rowIndex, List<Object> values) {
     for (var col = 0; col < values.length; col++) {
       final cell = sheet.cell(
         CellIndex.indexByColumnRow(columnIndex: col, rowIndex: rowIndex),
       );
-      cell.value = TextCellValue(values[col]);
+      switch (values[col]) {
+        case (final CellValue value, final NumFormat format):
+          cell.value = value;
+          cell.cellStyle = CellStyle(numberFormat: format);
+        case final text:
+          // * Selalu teks, juga kalau diawali = + - @
+          cell.value = TextCellValue('$text');
+      }
     }
   }
 
-  void _writeSummaryRow(Sheet sheet, int rowIndex, String label, String value) {
-    final labelCell = sheet.cell(
-      CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: rowIndex),
-    );
-    labelCell.value = TextCellValue(label);
-    labelCell.cellStyle = CellStyle(bold: true, italic: true);
-
-    final valueCell = sheet.cell(
-      CellIndex.indexByColumnRow(columnIndex: 1, rowIndex: rowIndex),
-    );
-    valueCell.value = TextCellValue(value);
-    valueCell.cellStyle = CellStyle(bold: true, italic: true);
+  void _writeSummaryRow(
+    Sheet sheet,
+    int rowIndex,
+    String label,
+    CurrencyCode currency,
+    int minor, {
+    required int currencyColumn,
+  }) {
+    final (value, format) = _money(currency, minor);
+    for (final (col, cellValue, numberFormat) in [
+      (0, TextCellValue(label), NumFormat.standard_0),
+      (1, value, format),
+      (
+        currencyColumn,
+        TextCellValue(currency.name.toUpperCase()),
+        NumFormat.standard_0,
+      ),
+    ]) {
+      final cell = sheet.cell(
+        CellIndex.indexByColumnRow(columnIndex: col, rowIndex: rowIndex),
+      );
+      cell.value = cellValue;
+      cell.cellStyle = CellStyle(
+        bold: true,
+        italic: true,
+        numberFormat: numberFormat,
+      );
+    }
   }
+
+  void _setWidths(Sheet sheet, Map<int, double> widths) =>
+      widths.forEach(sheet.setColumnWidth);
 
   String _assetTypeLabel(AssetType type, Map<String, String> labels) {
     return switch (type) {
@@ -443,13 +484,11 @@ class ExportRepositoryImpl implements ExportRepository {
     ...CurrencyCode.values.where((c) => c != main && found.contains(c)),
   ];
 
-  String _money(CurrencyCode code, int minor) {
-    final currency = Currency.getByCode(code);
-    final amount = minorToAmount(minor, currency.decimalDigits);
-    return '${currency.symbol} ${_formatNumber(amount)}';
-  }
-
-  String _formatNumber(double value) {
-    return NumberFormat('#,##0.##').format(value);
+  // * Angka asli supaya bisa dihitung; mata uangnya ada di kolom tersendiri
+  _Typed _money(CurrencyCode code, int minor) {
+    final digits = CurrencyBook.digits(code);
+    return digits == 0
+        ? (IntCellValue(minor), NumFormat.standard_3)
+        : (DoubleCellValue(minorToAmount(minor, digits)), NumFormat.standard_4);
   }
 }

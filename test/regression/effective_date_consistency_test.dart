@@ -177,7 +177,7 @@ void main() {
         if (int.tryParse(row[0]!.value.toString()) == null) break;
         amounts.add(row[7]!.value.toString());
       }
-      expect(amounts..sort(), ['Rp 1', 'Rp 2', 'Rp 8']);
+      expect(amounts..sort(), ['1', '2', '8']);
     },
   );
 }

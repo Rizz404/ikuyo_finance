@@ -74,6 +74,12 @@ void main() {
     return tx;
   }
 
+  /// Kolom Amount dari baris data (bukan baris total)
+  List<String> amounts(Sheet sheet) => [
+    for (final row in sheet.rows.skip(1))
+      if (int.tryParse('${row[0]?.value}') != null) '${row[7]?.value}',
+  ];
+
   group('getAssetsForFilter', () {
     test('returns all assets', () async {
       putAsset(name: 'Cash');
@@ -245,14 +251,7 @@ void main() {
         final path = result.getOrElse((_) => throw Exception()).data!;
         final excel = Excel.decodeBytes(File(path).readAsBytesSync());
         final txSheet = excel.tables['Transactions']!;
-        final bodyText = txSheet.rows
-            .skip(1)
-            .map((row) => row.map((c) => c?.value.toString()).join('|'))
-            .join('\n');
-        expect(bodyText, contains('200'));
-        expect(bodyText, contains('300'));
-        expect(bodyText, isNot(contains('100')));
-        expect(bodyText, isNot(contains('400')));
+        expect(amounts(txSheet), unorderedEquals(['200', '300']));
       },
     );
 
@@ -276,11 +275,7 @@ void main() {
 
         final path = result.getOrElse((_) => throw Exception()).data!;
         final excel = Excel.decodeBytes(File(path).readAsBytesSync());
-        final dataRow = excel.tables['Transactions']!.rows[1];
-        expect(
-          dataRow.map((c) => c?.value.toString()).join('|'),
-          contains('500'),
-        );
+        expect(amounts(excel.tables['Transactions']!), ['500']);
       },
     );
 
@@ -311,12 +306,7 @@ void main() {
 
         final path = result.getOrElse((_) => throw Exception()).data!;
         final excel = Excel.decodeBytes(File(path).readAsBytesSync());
-        final txSheet = excel.tables['Transactions']!;
-        final bodyText = txSheet.rows
-            .skip(1)
-            .map((row) => row.map((c) => c?.value.toString()).join('|'))
-            .join('\n');
-        expect(bodyText, isNot(contains('777')));
+        expect(amounts(excel.tables['Transactions']!), isEmpty);
       },
     );
 

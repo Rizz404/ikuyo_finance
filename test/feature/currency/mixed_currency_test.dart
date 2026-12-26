@@ -647,24 +647,24 @@ void main() {
       expect(tx.first.last, 'Currency');
       expect(
         {for (final r in tx.skip(1).take(3)) (r[7], r.last)},
-        {('Rp 32,000', 'IDR'), (r'$ 1.5', 'USD'), ('¥ 400', 'JPY')},
+        {('32000', 'IDR'), ('1.5', 'USD'), ('400', 'JPY')},
       );
       final summary = {
         for (final r in tx.skip(4))
           if (r.first.isNotEmpty) r.first: r[1],
       };
-      expect(summary['Total Expense (IDR)'], 'Rp 32,000');
-      expect(summary['Total Expense (USD)'], r'$ 1.5');
-      expect(summary['Total Expense (JPY)'], '¥ 400');
+      expect(summary['Total Expense (IDR)'], '32000');
+      expect(summary['Total Expense (USD)'], '1.5');
+      expect(summary['Total Expense (JPY)'], '400');
       expect(summary.keys, isNot(contains('Total Expense')));
 
       final assetRows = {
         for (final r in rows('Assets').skip(1))
           if (r.first.isNotEmpty) r.first: r[1],
       };
-      expect(assetRows['Total Balance (IDR)'], 'Rp 68,000');
-      expect(assetRows['Total Balance (USD)'], r'$ 18.5');
-      expect(assetRows['Total Balance (JPY)'], '¥ 2,600');
+      expect(assetRows['Total Balance (IDR)'], '68000');
+      expect(assetRows['Total Balance (USD)'], '18.5');
+      expect(assetRows['Total Balance (JPY)'], '2600');
     });
   });
 
