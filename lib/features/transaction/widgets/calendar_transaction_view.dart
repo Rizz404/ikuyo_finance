@@ -268,7 +268,7 @@ class _CalendarDayCell extends StatelessWidget {
         style: AppTextStyle.labelSmall,
         fontWeight: FontWeight.w600,
         color: netAmount == null
-            ? context.colorScheme.outline
+            ? context.colorScheme.onSurfaceVariant
             : isPositive
             ? context.semantic.success
             : context.semantic.error,

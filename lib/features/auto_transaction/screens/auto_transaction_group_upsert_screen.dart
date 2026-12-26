@@ -202,7 +202,7 @@ class _AutoTransactionGroupUpsertScreenState
             onPressed: () => Navigator.of(ctx).pop(),
             child: AppText(
               LocaleKeys.autoTransactionGroupUpsertCancel.tr(),
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
           TextButton(
@@ -451,7 +451,7 @@ class _AutoTransactionGroupUpsertScreenState
           subtitle: AppText(
             LocaleKeys.autoTransactionGroupUpsertSingleItemModeHint.tr(),
             style: AppTextStyle.bodySmall,
-            color: context.colorScheme.outline,
+            color: context.colorScheme.onSurfaceVariant,
           ),
           secondary: Icon(
             Icons.looks_one_outlined,
@@ -502,7 +502,7 @@ class _AutoTransactionGroupUpsertScreenState
           subtitle: AppText(
             LocaleKeys.autoTransactionGroupUpsertSyncWithItemHint.tr(),
             style: AppTextStyle.bodySmall,
-            color: context.colorScheme.outline,
+            color: context.colorScheme.onSurfaceVariant,
           ),
           secondary: Icon(
             Icons.link,

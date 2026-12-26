@@ -164,7 +164,7 @@ class _BudgetUpsertScreenState extends State<BudgetUpsertScreen> {
             onPressed: () => Navigator.of(ctx).pop(),
             child: AppText(
               LocaleKeys.budgetUpsertCancel.tr(),
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
           TextButton(

@@ -100,13 +100,13 @@ class BudgetCard extends StatelessWidget {
                   Icon(
                     Icons.calendar_today_outlined,
                     size: 14,
-                    color: context.colorScheme.outline,
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 4),
                   AppText(
                     '${_formatDate(context, budget.startDate!)} - ${_formatDate(context, budget.endDate!)}',
                     style: AppTextStyle.bodySmall,
-                    color: context.colorScheme.outline,
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                 ],
               ),
@@ -153,7 +153,7 @@ class BudgetCard extends StatelessWidget {
                   },
                 ),
                 style: AppTextStyle.bodySmall,
-                color: context.colorScheme.outline,
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
             if (ratio != null)

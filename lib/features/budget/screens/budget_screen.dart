@@ -162,13 +162,13 @@ class _BudgetScreenState extends State<BudgetScreen>
             AppText(
               LocaleKeys.budgetScreenEmptyTitle.tr(),
               style: AppTextStyle.bodyLarge,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.budgetScreenEmptySubtitle.tr(),
               style: AppTextStyle.bodySmall,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ],
         ),

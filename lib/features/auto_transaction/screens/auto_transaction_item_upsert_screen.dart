@@ -115,7 +115,7 @@ class _AutoTransactionItemUpsertScreenState
             onPressed: () => Navigator.of(ctx).pop(),
             child: AppText(
               LocaleKeys.sharedMessageCancel.tr(),
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
           TextButton(

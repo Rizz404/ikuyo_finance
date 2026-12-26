@@ -95,7 +95,7 @@ class _CategorySearchScreenState extends State<CategorySearchScreen> {
       onChanged: _onSearch,
       decoration: InputDecoration(
         hintText: LocaleKeys.categorySearchHint.tr(),
-        hintStyle: TextStyle(color: context.colorScheme.outline),
+        hintStyle: TextStyle(color: context.colorScheme.onSurfaceVariant),
         border: InputBorder.none,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
@@ -120,13 +120,13 @@ class _CategorySearchScreenState extends State<CategorySearchScreen> {
             AppText(
               LocaleKeys.categorySearchTitle.tr(),
               style: AppTextStyle.titleMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.categorySearchSubtitle.tr(),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
           ],
@@ -151,7 +151,7 @@ class _CategorySearchScreenState extends State<CategorySearchScreen> {
             AppText(
               LocaleKeys.categorySearchNoResults.tr(),
               style: AppTextStyle.titleMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
@@ -159,7 +159,7 @@ class _CategorySearchScreenState extends State<CategorySearchScreen> {
                 namedArgs: {'query': query},
               ),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
           ],

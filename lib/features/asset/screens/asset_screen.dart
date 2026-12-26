@@ -168,19 +168,19 @@ class _AssetScreenState extends State<AssetScreen>
             Icon(
               Icons.account_balance_wallet_outlined,
               size: 64,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             AppText(
               LocaleKeys.assetScreenEmptyTitle.tr(),
               style: AppTextStyle.bodyLarge,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.assetScreenEmptySubtitle.tr(),
               style: AppTextStyle.bodySmall,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ],
         ),

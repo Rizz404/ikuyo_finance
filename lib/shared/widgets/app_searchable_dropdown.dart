@@ -417,7 +417,7 @@ class _AppSearchableDropdownState<T> extends State<AppSearchableDropdown<T>>
               child: AppText(
                 LocaleKeys.sharedWidgetsSearchableDropdownNoMoreData.tr(),
                 style: AppTextStyle.bodySmall,
-                color: context.colors.textTertiary,
+                color: context.colors.textSecondary,
               ),
             ),
           );
@@ -481,7 +481,7 @@ class _AppSearchableDropdownState<T> extends State<AppSearchableDropdown<T>>
                       AppText(
                         subtitle,
                         style: AppTextStyle.bodySmall,
-                        color: context.colors.textTertiary,
+                        color: context.colors.textSecondary,
                       ),
                     ],
                   ],

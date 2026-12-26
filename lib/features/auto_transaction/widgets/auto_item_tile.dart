@@ -45,7 +45,7 @@ class AutoItemTile extends StatelessWidget {
           ? AppText(
               category,
               style: AppTextStyle.bodySmall,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             )
           : null,
       trailing: Row(
@@ -57,7 +57,7 @@ class AutoItemTile extends StatelessWidget {
               context.currencyOf(item.asset.target?.currency),
             ),
             style: AppTextStyle.bodySmall,
-            color: context.colorScheme.outline,
+            color: context.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: 8),
           Switch(

@@ -392,7 +392,7 @@ class _AppSearchFieldState<T> extends State<AppSearchField<T>> {
                   AppText(
                     subtitle,
                     style: AppTextStyle.bodySmall,
-                    color: context.colors.textTertiary,
+                    color: context.colors.textSecondary,
                   ),
                 ],
               ],

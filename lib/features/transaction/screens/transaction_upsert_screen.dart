@@ -282,7 +282,7 @@ class _TransactionUpsertScreenState extends State<TransactionUpsertScreen> {
             onPressed: () => Navigator.of(ctx).pop(),
             child: AppText(
               LocaleKeys.transactionUpsertCancel.tr(),
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
           TextButton(
@@ -698,14 +698,14 @@ class _TypeButton extends StatelessWidget {
             Icon(
               icon,
               size: 20,
-              color: isSelected ? color : context.colorScheme.outline,
+              color: isSelected ? color : context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 8),
             AppText(
               label,
               style: AppTextStyle.labelLarge,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              color: isSelected ? color : context.colorScheme.outline,
+              color: isSelected ? color : context.colorScheme.onSurfaceVariant,
             ),
           ],
         ),

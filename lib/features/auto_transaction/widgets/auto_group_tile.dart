@@ -71,7 +71,7 @@ class AutoGroupTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         color: group.name.isEmpty
-                            ? context.colorScheme.outline
+                            ? context.colorScheme.onSurfaceVariant
                             : null,
                       ),
                     ),
@@ -106,7 +106,7 @@ class AutoGroupTile extends StatelessWidget {
                   AppText(
                     group.description!,
                     style: AppTextStyle.bodySmall,
-                    color: context.colorScheme.outline,
+                    color: context.colorScheme.onSurfaceVariant,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -121,13 +121,13 @@ class AutoGroupTile extends StatelessWidget {
                     Icon(
                       Icons.schedule,
                       size: 14,
-                      color: context.colorScheme.outline,
+                      color: context.colorScheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 4),
                     AppText(
                       _scheduleLabel(),
                       style: AppTextStyle.bodySmall,
-                      color: context.colorScheme.outline,
+                      color: context.colorScheme.onSurfaceVariant,
                     ),
                     const Spacer(),
                     if (_isSingleItem)
@@ -157,7 +157,7 @@ class AutoGroupTile extends StatelessWidget {
                           },
                         ),
                         style: AppTextStyle.labelSmall,
-                        color: context.colorScheme.outline,
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                   ],
                 ),
@@ -186,7 +186,7 @@ class AutoGroupTile extends StatelessWidget {
                       Icon(
                         Icons.arrow_forward,
                         size: 14,
-                        color: context.colorScheme.outline,
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
                       AppText(
@@ -199,7 +199,7 @@ class AutoGroupTile extends StatelessWidget {
                           },
                         ),
                         style: AppTextStyle.bodySmall,
-                        color: context.colorScheme.outline,
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),
@@ -300,7 +300,7 @@ class AutoGroupTile extends StatelessWidget {
                   AppText(
                     category,
                     style: AppTextStyle.labelSmall,
-                    color: context.colorScheme.outline,
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
               ],
             ),
@@ -318,7 +318,7 @@ class AutoGroupTile extends StatelessWidget {
   }
 
   Color _statusColor(BuildContext context, bool isPaused) {
-    if (!group.isActive) return context.colorScheme.outline;
+    if (!group.isActive) return context.colorScheme.onSurfaceVariant;
     if (isPaused) return context.semantic.warning;
     return context.semantic.success;
   }

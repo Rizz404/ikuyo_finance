@@ -62,7 +62,7 @@ class TransactionTile extends StatelessWidget {
                       Icon(
                         Icons.account_balance_wallet_outlined,
                         size: 14,
-                        color: context.colorScheme.outline,
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -70,7 +70,7 @@ class TransactionTile extends StatelessWidget {
                           asset?.name ??
                               LocaleKeys.transactionUnknownAsset.tr(),
                           style: AppTextStyle.labelSmall,
-                          color: context.colorScheme.outline,
+                          color: context.colorScheme.onSurfaceVariant,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -108,7 +108,7 @@ class TransactionTile extends StatelessWidget {
                     transaction.transactionDate ?? transaction.createdAt,
                   ),
                   style: AppTextStyle.labelSmall,
-                  color: context.colorScheme.outline,
+                  color: context.colorScheme.onSurfaceVariant,
                 ),
               ],
             ),

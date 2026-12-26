@@ -50,7 +50,7 @@ class LightColors {
 
   // Text Colors
   final Color textPrimary = const Color(0xFF212121); // High emphasis black
-  final Color textSecondary = const Color(0xFF757575); // Medium emphasis grey
+  final Color textSecondary = const Color(0xFF666666); // Medium emphasis grey
   final Color textTertiary = const Color(0xFFBDBDBD); // Low emphasis
   final Color textDisabled = const Color(0xFFE0E0E0); // Disabled grey
   final Color textOnPrimary = const Color(0xFFFFFFFF); // White on Red

@@ -146,7 +146,7 @@ class _AutoTransactionScreenState extends State<AutoTransactionScreen> {
             AppText(
               LocaleKeys.autoTransactionScreenEmptySubtitle.tr(),
               style: AppTextStyle.bodyMedium,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),

@@ -81,7 +81,7 @@ class _DailyTransactionViewState extends State<DailyTransactionView> {
             AppText(
               LocaleKeys.transactionEmptyTitle.tr(),
               style: AppTextStyle.bodyLarge,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ],
         ),

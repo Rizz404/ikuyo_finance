@@ -57,14 +57,14 @@ class AutoLogTile extends StatelessWidget {
                     namedArgs: {'time': fmt.format(log.scheduledAt)},
                   ),
                   style: AppTextStyle.bodySmall,
-                  color: context.colorScheme.outline,
+                  color: context.colorScheme.onSurfaceVariant,
                 ),
                 AppText(
                   LocaleKeys.autoTransactionLogExecutedAt.tr(
                     namedArgs: {'time': fmt.format(log.executedAt)},
                   ),
                   style: AppTextStyle.bodySmall,
-                  color: context.colorScheme.outline,
+                  color: context.colorScheme.onSurfaceVariant,
                 ),
               ],
             ),
@@ -100,7 +100,7 @@ class AutoLogTile extends StatelessWidget {
     AutoTransactionLogStatus.success => context.semantic.success,
     AutoTransactionLogStatus.partial => context.semantic.warning,
     AutoTransactionLogStatus.failed => context.semantic.error,
-    AutoTransactionLogStatus.skipped => context.colorScheme.outline,
+    AutoTransactionLogStatus.skipped => context.colorScheme.onSurfaceVariant,
   };
 
   String _statusLabel() => switch (log.logStatus) {

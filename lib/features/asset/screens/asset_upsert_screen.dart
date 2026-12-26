@@ -163,7 +163,7 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
             onPressed: () => Navigator.of(ctx).pop(),
             child: AppText(
               LocaleKeys.assetUpsertCancel.tr(),
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
           TextButton(
@@ -382,7 +382,7 @@ class _AssetUpsertScreenState extends State<AssetUpsertScreen> {
                             child: AppText(
                               widget.asset!.icon!.split('/').last,
                               style: AppTextStyle.bodySmall,
-                              color: context.colorScheme.outline,
+                              color: context.colorScheme.onSurfaceVariant,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),

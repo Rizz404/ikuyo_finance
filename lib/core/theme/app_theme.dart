@@ -147,7 +147,7 @@ class AppTheme {
           fontSize: 11,
           fontWeight: FontWeight.w500,
           letterSpacing: 0.5,
-          color: colors.textTertiary,
+          color: colors.textSecondary,
         ),
       ),
 
@@ -466,7 +466,7 @@ class AppTheme {
       // * Tab Bar Theme
       tabBarTheme: TabBarThemeData(
         labelColor: colors.primary,
-        unselectedLabelColor: colors.textTertiary,
+        unselectedLabelColor: colors.textSecondary,
         indicatorColor: colors.primary,
         dividerColor: colors.divider,
         overlayColor: WidgetStateProperty.all(colors.hover),
@@ -767,7 +767,7 @@ class AppTheme {
           fontSize: 11,
           fontWeight: FontWeight.w500,
           letterSpacing: 0.5,
-          color: colors.textTertiary,
+          color: colors.textSecondary,
         ),
       ),
 

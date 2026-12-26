@@ -131,7 +131,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
     // * Tanpa kurs, tandanya tidak diketahui
     final positive = (balance.amount ?? 0) >= 0;
     final balanceColor = balance.amount == null
-        ? context.colorScheme.outline
+        ? context.colorScheme.onSurfaceVariant
         : positive
         ? context.semantic.success
         : context.semantic.error;
@@ -189,7 +189,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                       fontWeight: FontWeight.w600,
                       color: hasTransactions
                           ? null
-                          : context.colorScheme.outline,
+                          : context.colorScheme.onSurfaceVariant,
                     ),
                     const SizedBox(height: 2),
                     AppText(
@@ -199,7 +199,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                             )
                           : LocaleKeys.transactionEmptyTitle.tr(),
                       style: AppTextStyle.labelSmall,
-                      color: context.colorScheme.outline,
+                      color: context.colorScheme.onSurfaceVariant,
                     ),
                   ],
                 ),
@@ -286,7 +286,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
             AppText(
               label,
               style: AppTextStyle.labelSmall,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ],
         ),
@@ -346,7 +346,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
           AppText(
             LocaleKeys.transactionTopExpense.tr(),
             style: AppTextStyle.labelSmall,
-            color: context.colorScheme.outline,
+            color: context.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 8),
           ...topCategories.map((entry) {
@@ -382,7 +382,7 @@ class _MonthlyTransactionViewState extends State<MonthlyTransactionView> {
                     AppText(
                       '$percentage%',
                       style: AppTextStyle.labelSmall,
-                      color: context.colorScheme.outline,
+                      color: context.colorScheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 8),
                   ],

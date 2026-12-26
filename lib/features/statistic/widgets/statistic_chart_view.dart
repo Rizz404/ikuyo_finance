@@ -74,13 +74,13 @@ class _StatisticChartViewState extends State<StatisticChartView> {
                 ? LocaleKeys.statisticEmptyNoIncome.tr()
                 : LocaleKeys.statisticEmptyNoExpense.tr(),
             style: AppTextStyle.bodyLarge,
-            color: context.colorScheme.outline,
+            color: context.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 8),
           AppText(
             LocaleKeys.statisticEmptyHint.tr(),
             style: AppTextStyle.bodySmall,
-            color: context.colorScheme.outline.withValues(alpha: 0.7),
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ],
       ),

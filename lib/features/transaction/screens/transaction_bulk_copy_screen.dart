@@ -457,7 +457,7 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
                         AppText(
                           LocaleKeys.transactionBulkCopySelectToCopy.tr(),
                           style: AppTextStyle.bodyLarge,
-                          color: context.colorScheme.outline,
+                          color: context.colorScheme.onSurfaceVariant,
                         ),
                       ],
                     ),
@@ -544,7 +544,7 @@ class _TransactionBulkCopyScreenState extends State<TransactionBulkCopyScreen> {
                       AppText(
                         '${LocaleKeys.transactionBulkCopyOriginal.tr()}: ${sourceTransaction.category.target?.name ?? '-'}',
                         style: AppTextStyle.bodySmall,
-                        color: context.colorScheme.outline,
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),
@@ -814,13 +814,13 @@ class _TypeButton extends StatelessWidget {
             Icon(
               icon,
               size: 16,
-              color: isSelected ? color : context.colorScheme.outline,
+              color: isSelected ? color : context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 6),
             AppText(
               label,
               style: AppTextStyle.labelMedium,
-              color: isSelected ? color : context.colorScheme.outline,
+              color: isSelected ? color : context.colorScheme.onSurfaceVariant,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
             ),
           ],

@@ -169,13 +169,13 @@ class _CategoryScreenState extends State<CategoryScreen>
             AppText(
               LocaleKeys.categoryScreenEmptyTitle.tr(),
               style: AppTextStyle.bodyLarge,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             AppText(
               LocaleKeys.categoryScreenEmptySubtitle.tr(),
               style: AppTextStyle.bodySmall,
-              color: context.colorScheme.outline,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ],
         ),
