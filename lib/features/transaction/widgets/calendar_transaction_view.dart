@@ -255,26 +255,38 @@ class _CalendarDayCell extends StatelessWidget {
   Widget _buildAmountSummary(BuildContext context, MoneyTotal total) {
     // * Show net amount (income - expense)
     final netAmount = total.amount;
-    final isPositive = (netAmount ?? 0) >= 0;
+    // * Tanpa kurs, satu mata uang asing tetap punya angka sendiri
+    final only = netAmount == null && total.parts.length == 1
+        ? total.parts.entries.first
+        : null;
+    final isPositive = (netAmount ?? only?.value ?? 0) >= 0;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: AppText(
-        // * Tanpa kurs, rinciannya ada di lembar hari itu
-        netAmount == null
-            ? LocaleKeys.currencyMixed.tr()
-            : '${total.estimated ? '≈' : ''}'
-                  '${_formatCompactCurrency(context, netAmount.abs())}',
-        style: AppTextStyle.labelSmall,
-        fontWeight: FontWeight.w600,
-        color: netAmount == null
-            ? context.colorScheme.onSurfaceVariant
-            : isPositive
-            ? context.semantic.success
-            : context.semantic.error,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: AppText(
+          // * Campuran tanpa kurs: rinciannya ada di lembar hari itu
+          netAmount != null
+              ? '${total.estimated ? '≈' : ''}'
+                    '${_formatCompactCurrency(context, netAmount.abs())}'
+              : only != null
+              ? context.formatMoney(
+                  context.amountOf(only.value, only.key).abs(),
+                  only.key,
+                  compact: true,
+                )
+              : LocaleKeys.currencyMixed.tr(),
+          style: AppTextStyle.labelSmall,
+          fontWeight: FontWeight.w600,
+          color: netAmount == null && only == null
+              ? context.colorScheme.onSurfaceVariant
+              : isPositive
+              ? context.semantic.success
+              : context.semantic.error,
+          maxLines: 1,
+          textAlign: TextAlign.center,
+        ),
       ),
     );
   }
