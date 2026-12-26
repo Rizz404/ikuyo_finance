@@ -127,6 +127,8 @@ class _ExportScreenState extends State<ExportScreen> {
 
   Map<String, String> _buildLabels() {
     return {
+      // * Bahasa nama bulan pada sel tanggal
+      'locale': context.locale.languageCode,
       'sheet.transactions': LocaleKeys.exportExcelSheetTransactions.tr(),
       'sheet.assets': LocaleKeys.exportExcelSheetAssets.tr(),
       'sheet.categories': LocaleKeys.exportExcelSheetCategories.tr(),

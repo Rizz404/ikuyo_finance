@@ -1,4 +1,5 @@
-// Isi sel: nominal berupa angka, teks tetap teks.
+// Isi sel: nominal berupa angka, tanggal berupa tanggal, teks tetap teks.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:excel_community/excel_community.dart';
@@ -14,6 +15,32 @@ import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import '../../../support/objectbox_test_store.dart';
 import '../../../support/test_logger.dart';
 import '../../../support/xlsx_cells.dart';
+
+/// Label asli dari file terjemahan, seperti yang dikirim layar ekspor
+Map<String, String> _labels(String tag) {
+  final json = jsonDecode(
+    File('assets/translations/$tag.json').readAsStringSync(),
+  );
+  final excel =
+      (json as Map<String, dynamic>)['export']['excel'] as Map<String, dynamic>;
+  return {
+    'locale': tag.split('-').first,
+    for (final MapEntry(key: group, value: entries) in excel.entries)
+      for (final MapEntry(:key, :value) in (entries as Map).entries)
+        '$group.$key': value as String,
+  };
+}
+
+/// Nomor seri tanggal Excel
+double _serial(DateTime date) =>
+    DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+      date.hour,
+      date.minute,
+    ).difference(DateTime.utc(1899, 12, 30)).inMinutes /
+    (24 * 60);
 
 void main() {
   setUpAll(bootstrapTestLogger);
@@ -197,6 +224,54 @@ void main() {
     expect(sheet['H2'].toString(), 'n|500|#,##0');
     expect(sheet.cells.values.map((c) => c.value), isNot(contains('999')));
   });
+
+  for (final (tag, lcid, category_, amountHeader, total) in [
+    ('en-US', '[\$-409]', 'Expense', 'Amount', 'Total Expense'),
+    ('id-ID', '[\$-421]', 'Pengeluaran', 'Jumlah', 'Total Pengeluaran'),
+  ]) {
+    test('$tag: tanggal asli, label dan nama bulan ikut bahasa', () async {
+      final date = DateTime(2026, 8, 17, 23, 59);
+      add(
+        asset('Kas', CurrencyCode.idr),
+        1000,
+        category: category('Makan', CategoryType.expense),
+        date: date,
+      );
+
+      final labels = _labels(tag);
+      final path = await export(labels);
+      final book = readRawXlsx(path);
+      final tx = book[labels['sheet.transactions']]!;
+
+      expect(tx['H1'].value, amountHeader);
+      expect(tx['F2'].value, category_);
+      expect(tx['A5'].value, total);
+
+      expect(tx['B2'].isNumber, isTrue);
+      expect(
+        double.parse(tx['B2'].value),
+        _serial(DateTime(date.year, date.month, date.day)),
+      );
+      expect(tx['B2'].format, '${lcid}dd mmm yyyy');
+      expect(double.parse(tx['J2'].value), closeTo(_serial(createdAt), 1e-6));
+      expect(tx['J2'].format, '${lcid}dd mmm yyyy hh:mm');
+      expect(tx.widths['B'], greaterThanOrEqualTo(12));
+      expect(tx.widths['J'], greaterThanOrEqualTo(18));
+
+      for (final (sheet, ref) in [('assets', 'E2'), ('categories', 'G2')]) {
+        final cell = book[labels['sheet.$sheet']]![ref];
+        expect(cell.format, '${lcid}dd mmm yyyy hh:mm', reason: sheet);
+        expect(double.parse(cell.value), closeTo(_serial(createdAt), 1e-6));
+        expect(book[labels['sheet.$sheet']]!.widths[ref[0]], greaterThan(17));
+      }
+
+      final decoded = Excel.decodeBytes(File(path).readAsBytesSync());
+      expect(
+        decoded.tables[labels['sheet.transactions']]!.rows[1][1]!.value,
+        const DateCellValue(year: 2026, month: 8, day: 17),
+      );
+    });
+  }
 
   test('teks berawalan = + - @ tetap teks, bukan rumus', () async {
     const risky = [

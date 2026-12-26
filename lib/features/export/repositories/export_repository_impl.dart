@@ -24,12 +24,13 @@ import 'package:ikuyo_finance/features/transaction/models/transaction_effective_
 import 'package:ikuyo_finance/objectbox.g.dart';
 import 'package:intl/intl.dart';
 
-/// Sel angka beserta formatnya; `String` ditulis sebagai teks
+/// Sel angka atau tanggal beserta formatnya; `String` ditulis sebagai teks
 typedef _Typed = (CellValue, NumFormat);
 
 class ExportRepositoryImpl implements ExportRepository {
   // * Cukup untuk 10^15 (batas server) beserta pemisah dan tanda minus
   static const double _moneyWidth = 24;
+  static const double _dateTimeWidth = 20;
 
   final ObjectBoxStorage _storage;
 
@@ -227,8 +228,8 @@ class ExportRepositoryImpl implements ExportRepository {
 
     _writeHeaderRow(sheet, headers);
 
-    final dateFormat = DateFormat('dd MMM yyyy');
-    final dateTimeFormat = DateFormat('dd MMM yyyy HH:mm');
+    final dateFormat = _dateFormat(labels, 'dd mmm yyyy');
+    final dateTimeFormat = _dateFormat(labels, 'dd mmm yyyy hh:mm');
 
     // * Mata uang berbeda tidak pernah dijumlahkan
     final income = <CurrencyCode, int>{};
@@ -251,7 +252,9 @@ class ExportRepositoryImpl implements ExportRepository {
 
       final row = [
         (i + 1).toString(),
-        t.transactionDate != null ? dateFormat.format(t.transactionDate!) : '-',
+        t.transactionDate != null
+            ? (DateCellValue.fromDateTime(t.transactionDate!), dateFormat)
+            : '-',
         asset?.name ?? '-',
         assetTypeName,
         category?.name ?? '-',
@@ -259,7 +262,7 @@ class ExportRepositoryImpl implements ExportRepository {
         category?.parent.target?.name ?? '-',
         _money(currency, t.amountMinor!),
         t.description ?? '-',
-        dateTimeFormat.format(t.createdAt),
+        (DateTimeCellValue.fromDateTime(t.createdAt), dateTimeFormat),
         currency.name.toUpperCase(),
       ];
 
@@ -292,7 +295,7 @@ class ExportRepositoryImpl implements ExportRepository {
     }
 
     // * Angka yang tidak muat tampil sebagai ####; kolom 1 juga berisi total
-    _setWidths(sheet, {1: _moneyWidth, 7: _moneyWidth});
+    _setWidths(sheet, {1: _moneyWidth, 7: _moneyWidth, 9: _dateTimeWidth});
   }
 
   // ── Sheet 2: Assets ──────────────────────────────────────────────────────
@@ -317,7 +320,7 @@ class ExportRepositoryImpl implements ExportRepository {
 
     _writeHeaderRow(sheet, headers);
 
-    final dateTimeFormat = DateFormat('dd MMM yyyy HH:mm');
+    final dateTimeFormat = _dateFormat(labels, 'dd mmm yyyy hh:mm');
     final balances = <CurrencyCode, int>{};
 
     for (var i = 0; i < assets.length; i++) {
@@ -330,7 +333,7 @@ class ExportRepositoryImpl implements ExportRepository {
         a.name,
         _assetTypeLabel(a.assetType, labels),
         _money(currency, a.balanceMinor!),
-        dateTimeFormat.format(a.createdAt),
+        (DateTimeCellValue.fromDateTime(a.createdAt), dateTimeFormat),
         currency.name.toUpperCase(),
       ];
 
@@ -353,7 +356,7 @@ class ExportRepositoryImpl implements ExportRepository {
       );
     }
 
-    _setWidths(sheet, {1: _moneyWidth, 3: _moneyWidth});
+    _setWidths(sheet, {1: _moneyWidth, 3: _moneyWidth, 4: _dateTimeWidth});
   }
 
   // ── Sheet 3: Categories ──────────────────────────────────────────────────
@@ -378,7 +381,7 @@ class ExportRepositoryImpl implements ExportRepository {
 
     _writeHeaderRow(sheet, headers);
 
-    final dateTimeFormat = DateFormat('dd MMM yyyy HH:mm');
+    final dateTimeFormat = _dateFormat(labels, 'dd mmm yyyy hh:mm');
 
     for (var i = 0; i < categories.length; i++) {
       final c = categories[i];
@@ -390,11 +393,13 @@ class ExportRepositoryImpl implements ExportRepository {
         c.parent.target?.name ?? '-',
         c.icon ?? '-',
         c.color ?? '-',
-        dateTimeFormat.format(c.createdAt),
+        (DateTimeCellValue.fromDateTime(c.createdAt), dateTimeFormat),
       ];
 
       _writeDataRow(sheet, i + 1, row);
     }
+
+    _setWidths(sheet, {6: _dateTimeWidth});
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
@@ -490,5 +495,11 @@ class ExportRepositoryImpl implements ExportRepository {
     return digits == 0
         ? (IntCellValue(minor), NumFormat.standard_3)
         : (DoubleCellValue(minorToAmount(minor, digits)), NumFormat.standard_4);
+  }
+
+  // * Tanpa kode bahasa, nama bulan mengikuti perangkat yang membuka file
+  NumFormat _dateFormat(Map<String, String> labels, String pattern) {
+    final lcid = labels['locale'] == 'id' ? '421' : '409';
+    return NumFormat.custom(formatCode: '[\$-$lcid]$pattern');
   }
 }
