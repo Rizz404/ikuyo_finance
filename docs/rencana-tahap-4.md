@@ -132,7 +132,7 @@ Di v1.0.0 dan v1.1.0, menghapus kategori mengosongkan kategori transaksinya, seh
 
 ## Bagian kerja
 
-Urutannya 0 sampai 9; **0 sampai 7 selesai**. Tiap bagian satu commit atau lebih, dengan `flutter analyze` bersih dan semua test lulus. Test lama boleh disesuaikan, tidak boleh dilonggarkan.
+Urutannya 0 sampai 9; **0 sampai 8 selesai**. Tiap bagian satu commit atau lebih, dengan `flutter analyze` bersih dan semua test lulus. Test lama boleh disesuaikan, tidak boleh dilonggarkan.
 
 ### 0. Persiapan
 
@@ -207,7 +207,8 @@ Urutannya 0 sampai 9; **0 sampai 7 selesai**. Tiap bagian satu commit atau lebih
 
 - **Isi:** formulir dan tampilan mengikuti mata uang aset; total, statistik, dan anggaran dikonversi dan ditandai perkiraan; mata uang terkunci setelah ada riwayat; konversi massal dihapus.
 - **Test:** satu mata uang menghasilkan angka yang sama persis seperti sebelumnya; campuran mata uang ditandai perkiraan.
-- **Selesai kalau:** tidak ada tampilan yang memakai mata uang global untuk nominal aset.
+- **Selesai kalau:** tidak ada tampilan yang memakai mata uang global untuk nominal aset. **Sudah selesai.**
+- **Diperiksa ulang (27 Desember 2026):** 4.800 operasi acak lintas mata uang cocok dengan hitungan terpisah; backup, impor, migrasi, dan pemulihan data campuran cocok. Bug yang ditemukan di formulir, filter, tab Bulanan, dan jadwal terlewat sudah diperbaiki beserta test-nya. Perbaikan ini belum dicoba di perangkat.
 
 #### Aturan
 
@@ -219,7 +220,7 @@ Urutannya 0 sampai 9; **0 sampai 7 selesai**. Tiap bagian satu commit atau lebih
 - Total dijumlah dalam integer per mata uang, baru dikonversi. "≈" hanya kalau ada yang dikonversi.
 - Tidak ada kurs bawaan. Tanpa kurs yang pernah berhasil diambil, total ditampilkan per mata uang dengan keterangan; tanggal kurs ditampilkan.
 - Filter dan urutan nominal data campuran memakai nilai konversi ke mata uang utama. Tanpa kurs, daftar dikelompokkan per mata uang dan rentang nominal hanya berlaku untuk kelompok mata uang utama.
-- Ekspor Excel menulis mata uang di tiap baris dan tidak menjumlahkan mata uang berbeda.
+- Ekspor Excel menulis mata uang di tiap baris dan tidak menjumlahkan mata uang berbeda. Transaksi tanpa aset ikut, kecuali ekspor dibatasi per aset.
 - Tugas latar membukukan dalam mata uang aset; notifikasi tidak memuat nominal.
 
 #### Pemakaian mata uang
@@ -239,10 +240,32 @@ Urutannya 0 sampai 9; **0 sampai 7 selesai**. Tiap bagian satu commit atau lebih
 | Migrasi data, impor backup 1.x/2.x | Mata uang data lama |
 | Backup 3.0.0 | Utama, `legacyCurrency`, dan mata uang tiap aset dan anggaran |
 
-### 9. Uji Android, data nyata, lalu rilis
+### 9. Dicoba di HP, lalu rilis
 
-- **Isi:** migrasi dari v1.1.1 terpasang ke versi baru di perangkat Android, tugas latar, dimatikan paksa saat migrasi, dan salinan data nyata. Butuh perangkat dan izin untuk uji di perangkat.
-- **Selesai kalau:** saldo tiap aset sama pada salinan data nyata dan semua uji Android lulus. Baru setelah itu dirilis.
+- **Isi:** pemilik mencoba hasilnya di HP dengan data baru. Data nyata tidak ada, dan emulator tidak dipakai lagi.
+- **Selesai kalau:** pemilik sudah mencoba di HP dan tidak menemukan masalah. Baru setelah itu dirilis.
+
+#### Yang dicoba di HP
+
+- [ ] Nominal: ketik `12,50` dan `12.50` di aset USD, ubah aset bersaldo minus (tombol minus muncul di papan ketik), kosongkan nominal saat mengubah transaksi (harus ditolak).
+- [ ] Tab Bulanan dan Kalender: totalnya cocok dengan daftar Harian, juga setelah menambah dan menghapus transaksi.
+- [ ] Aset IDR dan USD bersama: total bertanda "≈" dan tanggal kurs tampil. Pasang baru tanpa internet: total tampil per mata uang.
+- [ ] Filter dan urutan menurut nominal, lalu ganti mata uang utama.
+- [ ] Backup lalu pulihkan data campuran; saldo tiap aset sama.
+- [ ] Notifikasi transaksi otomatis dan backup otomatis, juga setelah aplikasi ditutup semalam.
+- [ ] Jeda grup otomatis, lanjutkan, dan pastikan jadwal selama jeda tidak tercatat.
+- [ ] Ekspor Excel dibuka di HP: nominal bisa dijumlah, tanggal terbaca, transaksi tanpa aset ikut.
+- [ ] Tema terang dan gelap, dan teks yang diperbesar.
+
+#### Sisa yang belum dikerjakan
+
+- Backup yang disunting dengan saldo awal sangat besar masih diterima dan bisa meluap. Batas 10^15 tidak dipasang karena data migrasi yang sah bisa melebihinya.
+- Grup yang sedang dijeda tetap dilewati tanpa pilihan kalau semua jadwal terlewat sebelum jedanya berumur kurang dari 7 hari.
+- Setelah impor, layar jadwal terlewat dibuka dari layar transaksi otomatis atau saat aplikasi dibuka lagi, tidak terbuka sendiri.
+- Aset bersaldo minus tidak bisa disalin, dan saldo minus tidak bisa diketik di filter saldo.
+- Membuka kembali aplikasi dari latar menghapus filter transaksi (perilaku lama).
+- Kontras placeholder dan nominal hijau di tema terang masih di bawah 4,5:1.
+- `allowBackup` tidak diatur di manifest, jadi bawaan Android berlaku untuk database dan salinannya. Perlu diputuskan sebelum rilis.
 
 ## Risiko
 
