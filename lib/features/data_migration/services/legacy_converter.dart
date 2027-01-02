@@ -24,7 +24,7 @@ import 'package:ikuyo_finance/features/transaction/models/transaction.dart';
 import 'package:ikuyo_finance/objectbox.g.dart';
 
 /// Pilihan awal di konfirmasi mata uang (tabel "Mata uang data lama" di
-/// docs/rencana-tahap-4.md): (pilihan awal, perlu peringatan)
+/// docs/DATABASE.md): (pilihan awal, perlu peringatan)
 (CurrencyCode?, bool) suggestCurrency(
   CurrencyCode? stored, {
   required bool fractional,
