@@ -51,7 +51,9 @@ android {
     buildTypes {
         release {
             if (!keyPropertiesFile.exists() &&
-                System.getenv("IKUYO_REQUIRE_RELEASE_SIGNING") == "true"
+                // qa.yml sets the first, the platform release workflow the second.
+                (System.getenv("IKUYO_REQUIRE_RELEASE_SIGNING") == "true" ||
+                    System.getenv("REQUIRE_RELEASE_SIGNING") == "true")
             ) {
                 throw GradleException(
                     "Release signing required but android/key.properties is missing",

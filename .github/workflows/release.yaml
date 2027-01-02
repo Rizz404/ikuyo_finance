@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing version tag, for example v1.2.0
+        required: true
+        type: string
+      pre_release:
+        description: Mark as pre-release?
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Android release
+    permissions:
+      contents: write
+    uses: Rizz404/platform-workflows/.github/workflows/release-flutter.yaml@__PLATFORM_SHA__
+    with:
+      version: ${{ inputs.version }}
+      pre-release: ${{ inputs.pre_release == true }}
+      flutter-version: "3.44.5"
+      app-name: ikuyo-finance
+      app-title: Ikuyo Finance
+      package-name: rizz.learn.finance.ikuyo_finance
+      min-sdk: 24
+      # Historical Ikuyo release signing certificate (same as qa.yml).
+      signer-cert-sha256: 3cb92848113a05569dc0647b1d1563d094b47ad167f0ee2ffdf382591c546feb
+      env-keys: SUPABASE_URL SUPABASE_ANON_KEY
+      test-env: |
+        SUPABASE_URL=http://127.0.0.1:9
+        SUPABASE_ANON_KEY=synthetic-qa-key-not-a-secret
+      # objectbox-c release used by objectbox_flutter_libs in pubspec.lock; GitHub's digest of the asset.
+      test-library-url: https://github.com/objectbox/objectbox-c/releases/download/v5.0.0-rc/objectbox-linux-x64.tar.gz
+      test-library-sha256: 280195f19594227068fcf389d32d5b315c9a6daabc3115cd3aac9c3cc8ad39a8
+      test-library-path: lib/libobjectbox.so
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      DOTENV: |
+        SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+        SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}

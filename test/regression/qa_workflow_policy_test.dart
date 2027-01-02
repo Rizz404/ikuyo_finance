@@ -66,7 +66,8 @@ Signer #1 public key SHA-1 digest: e4bb66a25105155cef6f7418c2b3bec11c82262d
 Signer #1 public key MD5 digest: 79faa84965c42f52ace65f6a5dcf70f9
 ''';
 // * the certificate step published at dc1b118 (failed on build-tools 37.0.0)
-const _publishedCertStep = r'''      - name: Verify APK signing certificate (fail closed)
+const _publishedCertStep =
+    r'''      - name: Verify APK signing certificate (fail closed)
         run: |
           set -euo pipefail
           apk="build/app/outputs/flutter-apk/app-release.apk"
@@ -104,6 +105,9 @@ const _uploadPaths = [
   'qa-out/apk-cert.txt',
   'qa-out/qa-manifest.txt',
 ];
+
+/// The reader below, for release_workflow_policy_test.dart.
+Object? parseWorkflowYaml(String source) => _parseYaml(source);
 
 /// Minimal block-YAML reader for GitHub workflow files: mappings, sequences,
 /// block scalars, quoted/plain scalars and flow sequences. Anything else
@@ -331,7 +335,9 @@ List<String> _certStepViolations(String r) {
         r'|| status=$?',
       ) ||
       !fatal(r'if [ "$status" -ne 0 ]; then')) {
-    v.add('signed-apk: apksigner verify exit status must be captured and fatal');
+    v.add(
+      'signed-apk: apksigner verify exit status must be captured and fatal',
+    );
   }
   if (!r.contains(r'''out="$(tr -d '\r' < qa-out/apk-cert.txt)"''')) {
     v.add('signed-apk: certificate output must be CR-stripped before parsing');
@@ -346,8 +352,12 @@ List<String> _certStepViolations(String r) {
   final bad = re == null
       ? ['no leaf pattern']
       : [
-          ..._leafAccept.where((l) => !re!.hasMatch(l)).map((l) => 'misses "$l"'),
-          ..._leafReject.where((l) => re!.hasMatch(l)).map((l) => 'accepts "$l"'),
+          ..._leafAccept
+              .where((l) => !re!.hasMatch(l))
+              .map((l) => 'misses "$l"'),
+          ..._leafReject
+              .where((l) => re!.hasMatch(l))
+              .map((l) => 'accepts "$l"'),
         ];
   if (bad.isNotEmpty) {
     v.add('signed-apk: leaf signer pattern is wrong: ${bad.join('; ')}');
@@ -383,8 +393,9 @@ List<String> _certStepViolations(String r) {
       !RegExp(r'::error::APK signer mismatch[^\n]*\n\s*exit 1').hasMatch(r)) {
     v.add('signed-apk: certificate check must fail (exit 1) on mismatch');
   }
-  if (RegExp(r'\bhead\b|\buniq\b|\bsort\s+-u\b|grep[^\n]*QA_EXPECTED_CERT_SHA256')
-      .hasMatch(r)) {
+  if (RegExp(
+    r'\bhead\b|\buniq\b|\bsort\s+-u\b|grep[^\n]*QA_EXPECTED_CERT_SHA256',
+  ).hasMatch(r)) {
     v.add(
       'signed-apk: certificate check must compare only the single leaf digest '
       '(no head/uniq/sort -u/grep of the expected hash)',
@@ -405,7 +416,9 @@ String? _certDecision(String run, String stdout, int exit) {
   ];
   final all = lines.where((l) => l.contains(' certificate SHA-256 digest: '));
   final stamp = lines.where(
-    (l) => RegExp(r'^Source Stamp Signer:? certificate SHA-256 digest: ').hasMatch(l),
+    (l) => RegExp(
+      r'^Source Stamp Signer:? certificate SHA-256 digest: ',
+    ).hasMatch(l),
   );
   final count = lines.where((l) => l == 'Number of signers: 1');
   if (digests.length != 1 ||
@@ -461,14 +474,18 @@ List<String> _qaWorkflowViolations(String source) {
 
   final env = _asMap(doc['env']);
   if (env['FLUTTER_VERSION'] != _testedFlutter) {
-    v.add('FLUTTER_VERSION must be $_testedFlutter, got ${env['FLUTTER_VERSION']}');
+    v.add(
+      'FLUTTER_VERSION must be $_testedFlutter, got ${env['FLUTTER_VERSION']}',
+    );
   }
 
   final jobs = _asMap(doc['jobs']);
   if (jobs.length != 2 ||
       !jobs.containsKey('verify') ||
       !jobs.containsKey('signed-apk')) {
-    v.add('jobs must be exactly verify and signed-apk, got ${jobs.keys.toList()}');
+    v.add(
+      'jobs must be exactly verify and signed-apk, got ${jobs.keys.toList()}',
+    );
   }
 
   // * secrets only as env of signed-apk steps, and only the signing secrets
@@ -483,7 +500,8 @@ List<String> _qaWorkflowViolations(String source) {
       v.add('$name: runs-on must be ubuntu-latest, got ${job['runs-on']}');
     }
     final jp = job['permissions'];
-    if (jp != null && (jp is! Map || jp.length != 1 || jp['contents'] != 'read')) {
+    if (jp != null &&
+        (jp is! Map || jp.length != 1 || jp['contents'] != 'read')) {
       v.add('$name: job permissions must be contents: read only, got $jp');
     }
     if (job.containsKey('environment')) {
@@ -576,7 +594,9 @@ List<String> _qaWorkflowViolations(String source) {
 
     if (name == 'verify') {
       if (job.containsKey('needs')) v.add('verify: must not depend on jobs');
-      if (secretRefs.hasMatch('$job')) v.add('verify: job must be secrets-free');
+      if (secretRefs.hasMatch('$job')) {
+        v.add('verify: job must be secrets-free');
+      }
       final analyze = stepOf((c) => c.startsWith('flutter analyze') ? c : '');
       final tests = stepOf((c) => c.startsWith('flutter test') ? c : '');
       if (analyze < 0 || tests < 0 || analyze < pubGet || tests < analyze) {
@@ -595,7 +615,9 @@ List<String> _qaWorkflowViolations(String source) {
         v.add('verify: synthetic loopback .env must be created before pub get');
       }
       if (env['OBX_C_VERSION'] != _obxVersion) {
-        v.add('OBX_C_VERSION must be $_obxVersion (objectbox_flutter_libs 5.0.2)');
+        v.add(
+          'OBX_C_VERSION must be $_obxVersion (objectbox_flutter_libs 5.0.2)',
+        );
       }
       if (env['OBX_C_SHA256'] != _obxSha256) {
         v.add('OBX_C_SHA256 must be the official objectbox-linux-x64 digest');
@@ -604,14 +626,21 @@ List<String> _qaWorkflowViolations(String source) {
       final obxRun = obx < 0 ? '' : steps[obx]['run'] as String;
       final checked =
           obxRun.contains('set -euo pipefail') &&
-          obxRun.contains(r'test "$OBX_C_VERSION" = "' '$_obxVersion"') &&
+          obxRun.contains(
+            r'test "$OBX_C_VERSION" = "'
+            '$_obxVersion"',
+          ) &&
           obxRun.contains(
             'releases/download/v$_obxVersion/objectbox-linux-x64.tar.gz',
           ) &&
-          RegExp(r'echo "\$OBX_C_SHA256 .*\| sha256sum -c -').hasMatch(obxRun) &&
+          RegExp(
+            r'echo "\$OBX_C_SHA256 .*\| sha256sum -c -',
+          ).hasMatch(obxRun) &&
           obxRun.indexOf('sha256sum -c') < obxRun.indexOf('cp ');
       if (!checked || obx < pubGet || obx > tests) {
-        v.add('verify: ObjectBox native lib must be digest-verified before tests');
+        v.add(
+          'verify: ObjectBox native lib must be digest-verified before tests',
+        );
       }
     }
 
@@ -651,7 +680,9 @@ List<String> _qaWorkflowViolations(String source) {
         (r) =>
             r.contains('Missing required signing secrets') &&
             _signingSecrets.every(r.contains) &&
-            RegExp(r'Missing required signing secrets[^\n]*\n\s*exit 1').hasMatch(r),
+            RegExp(
+              r'Missing required signing secrets[^\n]*\n\s*exit 1',
+            ).hasMatch(r),
       );
       final setup = runStep(
         (r) =>
@@ -660,19 +691,25 @@ List<String> _qaWorkflowViolations(String source) {
             r.contains('} > android/key.properties'),
       );
       if (check < 0 || setup < 0 || check > setup) {
-        v.add('signed-apk: fail-closed signing secrets check must precede setup');
+        v.add(
+          'signed-apk: fail-closed signing secrets check must precede setup',
+        );
       }
       if (setup < 0 || build < 0 || setup > build) {
         v.add('signed-apk: CI signing setup must precede the build');
       }
       if (env['QA_EXPECTED_CERT_SHA256'] != _releaseCertSha256) {
-        v.add('QA_EXPECTED_CERT_SHA256 must be the expected certificate digest');
+        v.add(
+          'QA_EXPECTED_CERT_SHA256 must be the expected certificate digest',
+        );
       }
       final cert = runStep(
         (r) => RegExp(r'apksigner"?\s+verify\b[^\n]*--print-certs').hasMatch(r),
       );
       if (cert < 0 || cert < build) {
-        v.add('signed-apk: no apksigner verify --print-certs check after build');
+        v.add(
+          'signed-apk: no apksigner verify --print-certs check after build',
+        );
       } else {
         v.addAll(_certStepViolations(steps[cert]['run'] as String));
       }
@@ -691,7 +728,9 @@ List<String> _qaWorkflowViolations(String source) {
             ).hasMatch('${s['run']}'),
       );
       if (cleanup < 0 || cleanup < setup) {
-        v.add('signed-apk: cleanup of CI signing material must run if: always()');
+        v.add(
+          'signed-apk: cleanup of CI signing material must run if: always()',
+        );
       }
       final up = steps.indexWhere(
         (s) => s['uses'] == 'actions/upload-artifact@v4',
@@ -714,7 +753,9 @@ List<String> _qaWorkflowViolations(String source) {
           .where((l) => l.isNotEmpty)
           .toList();
       if (paths.join('|') != _uploadPaths.join('|')) {
-        v.add('signed-apk: upload path must be exactly APK/cert/manifest, got $paths');
+        v.add(
+          'signed-apk: upload path must be exactly APK/cert/manifest, got $paths',
+        );
       }
       if (up < cert || up < manifest) {
         v.add('signed-apk: upload must follow certificate check and manifest');
@@ -724,7 +765,9 @@ List<String> _qaWorkflowViolations(String source) {
   if (uploads != 1) v.add('exactly one artifact upload expected, got $uploads');
   final allRefs = secretRefs.allMatches(text).length;
   if (allRefs != allowedRefs) {
-    v.add('secret reference outside signed-apk step env ($allRefs vs $allowedRefs)');
+    v.add(
+      'secret reference outside signed-apk step env ($allRefs vs $allowedRefs)',
+    );
   }
   return v;
 }
@@ -751,17 +794,15 @@ void main() {
     expect(_asMap(jobs['signed-apk'])['needs'], 'verify');
     expect(_asList(_asMap(jobs['verify'])['steps']), hasLength(8));
     final release = _asMap(
-      _parseYaml(File('.github/workflows/release.yml').readAsStringSync()),
+      _parseYaml(File('.github/workflows/release.yaml').readAsStringSync()),
     );
-    expect(_asList(_asMap(_asMap(release['on'])['push'])['tags']), [
-      'v*.*.*',
-    ]);
-    expect(_asMap(release['jobs']).keys, ['build', 'release']);
+    expect(_asList(_asMap(_asMap(release['on'])['push'])['tags']), ['v*.*.*']);
+    expect(_asMap(release['jobs']).keys, ['release']);
   });
 
   test('QA-CI the release workflow is not an acceptable QA workflow', () {
     final out = _qaWorkflowViolations(
-      File('.github/workflows/release.yml').readAsStringSync(),
+      File('.github/workflows/release.yaml').readAsStringSync(),
     );
     expect(out.join('\n'), contains('on.push must filter only branches'));
     expect(out.join('\n'), contains('write permission'));
@@ -794,7 +835,11 @@ void main() {
     // * name: (stdout, apksigner exit, null = passes / expected failure reason)
     final cases = <String, (String, int, String?)>{
       'real build-tools 36 output, expected cert': (lf, 0, null),
-      'real output with CRLF line endings': (lf.replaceAll('\n', '\r\n'), 0, null),
+      'real output with CRLF line endings': (
+        lf.replaceAll('\n', '\r\n'),
+        0,
+        null,
+      ),
       'BOM before the first line': ('\uFEFF$lf', 0, null),
       'uppercase hex digest': (
         lf.replaceFirst(_releaseCertSha256, _releaseCertSha256.toUpperCase()),
@@ -825,7 +870,10 @@ void main() {
       'zero signer lines': (noLeaf(lf), 0, 'exactly one leaf'),
       'empty output': ('', 0, 'exactly one leaf'),
       'two signers, same certificate twice': (
-        two.replaceFirst('Signer #1 $digest\n', 'Signer #1 $digest\nSigner #2 $digest\n'),
+        two.replaceFirst(
+          'Signer #1 $digest\n',
+          'Signer #1 $digest\nSigner #2 $digest\n',
+        ),
         0,
         'exactly one leaf',
       ),
@@ -902,17 +950,19 @@ void main() {
         'malformed',
       ),
       'non-hex digest': (
-        lf.replaceFirst(_releaseCertSha256, '${_releaseCertSha256.substring(1)}g'),
+        lf.replaceFirst(
+          _releaseCertSha256,
+          '${_releaseCertSha256.substring(1)}g',
+        ),
         0,
         'malformed',
       ),
       'colon separated digest': (
         lf.replaceFirst(
           _releaseCertSha256,
-          RegExp('..')
-              .allMatches(_releaseCertSha256)
-              .map((m) => m.group(0))
-              .join(':'),
+          RegExp(
+            '..',
+          ).allMatches(_releaseCertSha256).map((m) => m.group(0)).join(':'),
         ),
         0,
         'malformed',
@@ -1194,11 +1244,7 @@ void main() {
         'OBX_C_SHA256',
       ),
       'split-per-abi build': (
-        (s) => sub(
-          s,
-          '$_signedBuild\n',
-          '$_signedBuild --split-per-abi\n',
-        ),
+        (s) => sub(s, '$_signedBuild\n', '$_signedBuild --split-per-abi\n'),
         'universal APK',
       ),
       'published --no-pub build (debug-mode registrant)': (
