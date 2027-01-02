@@ -40,7 +40,7 @@ void main() {
       job['uses'],
       matches(
         RegExp(
-          r'^Rizz404/platform-workflows/\.github/workflows/release-flutter\.yaml@([0-9a-f]{40}|__PLATFORM_SHA__)$',
+          r'^Rizz404/platform-workflows/\.github/workflows/release-flutter\.yaml@[0-9a-f]{40}$',
         ),
       ),
     );

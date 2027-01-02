@@ -20,7 +20,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@__PLATFORM_SHA__
+    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
     with:
       force-full: false
       non-app-paths: '["[^/]+\\.md","docs/.*","\\.github/copilot-instructions\\.md"]'
@@ -30,7 +30,7 @@ jobs:
     name: App
     needs: plan
     if: ${{ !cancelled() }}
-    uses: Rizz404/platform-workflows/.github/workflows/ci-flutter.yaml@__PLATFORM_SHA__
+    uses: Rizz404/platform-workflows/.github/workflows/ci-flutter.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
     with:
       skip: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
       flutter-version: "3.44.5"
@@ -48,7 +48,7 @@ jobs:
     if: ${{ !cancelled() }}
     permissions:
       contents: read
-    uses: Rizz404/platform-workflows/.github/workflows/source-security.yaml@__PLATFORM_SHA__
+    uses: Rizz404/platform-workflows/.github/workflows/source-security.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
     with:
       secrets-only: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
 
@@ -57,7 +57,7 @@ jobs:
     needs: [plan, app, source-security]
     if: ${{ always() }}
     permissions: {}
-    uses: Rizz404/platform-workflows/.github/workflows/ci-gate.yaml@__PLATFORM_SHA__
+    uses: Rizz404/platform-workflows/.github/workflows/ci-gate.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
     with:
       language-results: '["${{ needs.app.result }}"]'
       security-result: ${{ needs.source-security.result }}

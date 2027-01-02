@@ -27,7 +27,7 @@ jobs:
     name: Android release
     permissions:
       contents: write
-    uses: Rizz404/platform-workflows/.github/workflows/release-flutter.yaml@__PLATFORM_SHA__
+    uses: Rizz404/platform-workflows/.github/workflows/release-flutter.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
     with:
       version: ${{ inputs.version }}
       pre-release: ${{ inputs.pre_release == true }}
