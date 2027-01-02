@@ -57,10 +57,7 @@ class SecureLocalStorage extends LocalStorage {
       talker.error('[SecureLocalStorage] Gagal menghapus sesi', e, s);
       // * Timpa dengan nilai kosong; bila ini juga gagal, sesi lama masih
       // * ada sehingga error harus diteruskan ke pemanggil
-      await _secureStorage.write(
-        key: StorageKeys.supabaseAuthToken,
-        value: '',
-      );
+      await _secureStorage.write(key: StorageKeys.supabaseAuthToken, value: '');
     }
   }
 }

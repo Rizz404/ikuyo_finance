@@ -307,8 +307,7 @@ class SecurityCubit extends Cubit<SecurityState> {
       if (SecurityHasher.needsRehash(storedHash)) {
         _rehashLegacy(
           stillCurrent: (s) => s.pinHash == storedHash,
-          upgrade: (s) =>
-              s.copyWith(pinHash: SecurityHasher.hashSecret(pin)),
+          upgrade: (s) => s.copyWith(pinHash: SecurityHasher.hashSecret(pin)),
         );
       }
     } else {

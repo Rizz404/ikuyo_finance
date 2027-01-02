@@ -15,7 +15,9 @@ void main() {
       expect(CreateCategoryValidator.name(''), isNotNull);
     });
 
-    testWidgets('rejects a single-character name (below min length)', (tester) async {
+    testWidgets('rejects a single-character name (below min length)', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(CreateCategoryValidator.name('A'), isNotNull);
     });
@@ -30,7 +32,9 @@ void main() {
       expect(CreateCategoryValidator.name('Food'), isNull);
     });
 
-    testWidgets('accepts the boundary lengths (2 and 50 chars)', (tester) async {
+    testWidgets('accepts the boundary lengths (2 and 50 chars)', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(CreateCategoryValidator.name('AB'), isNull);
       expect(CreateCategoryValidator.name('A' * 50), isNull);

@@ -42,7 +42,5 @@ void setupBlocs() {
         getIt<AutoTransactionAlarmService>(),
       ),
     )
-    ..registerFactory<ExportBloc>(
-      () => ExportBloc(getIt<ExportRepository>()),
-    );
+    ..registerFactory<ExportBloc>(() => ExportBloc(getIt<ExportRepository>()));
 }

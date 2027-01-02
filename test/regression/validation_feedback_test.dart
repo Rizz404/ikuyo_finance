@@ -29,8 +29,9 @@ void main() {
   });
   tearDown(() => app.close());
 
-  testWidgets('A19 asset name error clears once the name is fixed',
-      (tester) async {
+  testWidgets('A19 asset name error clears once the name is fixed', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);

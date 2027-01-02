@@ -68,7 +68,10 @@ void main() {
 
       final next = AutoScheduleCalculator.calculateNext(group, from);
 
-      expect(next, DateTime(allowedDay.year, allowedDay.month, allowedDay.day, 8, 0));
+      expect(
+        next,
+        DateTime(allowedDay.year, allowedDay.month, allowedDay.day, 8, 0),
+      );
     });
 
     test('mask allowing the immediate next day returns that day unchanged', () {
@@ -244,32 +247,38 @@ void main() {
       expect(next, DateTime(2026, 6, 10, 8, 0));
     });
 
-    test('clamps Feb 29 down to Feb 28 when the next year is not a leap year', () {
-      final from = DateTime(2024, 2, 29, 8, 0);
-      final group = _group(
-        frequency: AutoScheduleFrequency.yearly,
-        monthOfYear: 2,
-        dayOfMonth: 29,
-        startDate: from,
-      );
+    test(
+      'clamps Feb 29 down to Feb 28 when the next year is not a leap year',
+      () {
+        final from = DateTime(2024, 2, 29, 8, 0);
+        final group = _group(
+          frequency: AutoScheduleFrequency.yearly,
+          monthOfYear: 2,
+          dayOfMonth: 29,
+          startDate: from,
+        );
 
-      final next = AutoScheduleCalculator.calculateNext(group, from);
+        final next = AutoScheduleCalculator.calculateNext(group, from);
 
-      expect(next, DateTime(2025, 2, 28, 8, 0));
-    });
+        expect(next, DateTime(2025, 2, 28, 8, 0));
+      },
+    );
 
-    test('falls back to startDate month/day when monthOfYear/dayOfMonth are null', () {
-      final startDate = DateTime(2024, 9, 5, 8, 0);
-      final from = DateTime(2025, 9, 5, 8, 0);
-      final group = _group(
-        frequency: AutoScheduleFrequency.yearly,
-        startDate: startDate,
-      );
+    test(
+      'falls back to startDate month/day when monthOfYear/dayOfMonth are null',
+      () {
+        final startDate = DateTime(2024, 9, 5, 8, 0);
+        final from = DateTime(2025, 9, 5, 8, 0);
+        final group = _group(
+          frequency: AutoScheduleFrequency.yearly,
+          startDate: startDate,
+        );
 
-      final next = AutoScheduleCalculator.calculateNext(group, from);
+        final next = AutoScheduleCalculator.calculateNext(group, from);
 
-      expect(next, DateTime(2026, 9, 5, 8, 0));
-    });
+        expect(next, DateTime(2026, 9, 5, 8, 0));
+      },
+    );
   });
 
   group('calculateFirst', () {
@@ -284,28 +293,37 @@ void main() {
 
       final first = AutoScheduleCalculator.calculateFirst(group);
 
-      expect(first, DateTime(startDate.year, startDate.month, startDate.day, 8, 0));
-    });
-
-    test('daily with mask: skips to the first active day on/after the start date', () {
-      final startDate = DateTime.now().add(const Duration(days: 10));
-      // * Disallow startDate's own weekday, but allow the day after it — the
-      // * "inclusive search" in calculateFirst should then land 1 day later.
-      final dayAfter = startDate.add(const Duration(days: 1));
-      final mask = 1 << (dayAfter.weekday - 1);
-
-      final group = _group(
-        frequency: AutoScheduleFrequency.daily,
-        scheduleHour: 8,
-        scheduleMinute: 0,
-        activeDaysMask: mask,
-        startDate: startDate,
+      expect(
+        first,
+        DateTime(startDate.year, startDate.month, startDate.day, 8, 0),
       );
-
-      final first = AutoScheduleCalculator.calculateFirst(group);
-
-      expect(first, DateTime(dayAfter.year, dayAfter.month, dayAfter.day, 8, 0));
     });
+
+    test(
+      'daily with mask: skips to the first active day on/after the start date',
+      () {
+        final startDate = DateTime.now().add(const Duration(days: 10));
+        // * Disallow startDate's own weekday, but allow the day after it — the
+        // * "inclusive search" in calculateFirst should then land 1 day later.
+        final dayAfter = startDate.add(const Duration(days: 1));
+        final mask = 1 << (dayAfter.weekday - 1);
+
+        final group = _group(
+          frequency: AutoScheduleFrequency.daily,
+          scheduleHour: 8,
+          scheduleMinute: 0,
+          activeDaysMask: mask,
+          startDate: startDate,
+        );
+
+        final first = AutoScheduleCalculator.calculateFirst(group);
+
+        expect(
+          first,
+          DateTime(dayAfter.year, dayAfter.month, dayAfter.day, 8, 0),
+        );
+      },
+    );
 
     test('everyNDays: schedules for the start date itself', () {
       final startDate = DateTime.now().add(const Duration(days: 5));
@@ -319,43 +337,61 @@ void main() {
 
       final first = AutoScheduleCalculator.calculateFirst(group);
 
-      expect(first, DateTime(startDate.year, startDate.month, startDate.day, 8, 0));
-    });
-
-    test('weekly: lands on the start date when dayOfWeek matches its weekday', () {
-      final startDate = DateTime.now().add(const Duration(days: 14));
-      final group = _group(
-        frequency: AutoScheduleFrequency.weekly,
-        dayOfWeek: startDate.weekday,
-        scheduleHour: 8,
-        scheduleMinute: 0,
-        startDate: startDate,
-      );
-
-      final first = AutoScheduleCalculator.calculateFirst(group);
-
-      expect(first, DateTime(startDate.year, startDate.month, startDate.day, 8, 0));
-    });
-
-    test('weekly: advances to the next occurrence of dayOfWeek after the start date', () {
-      final startDate = DateTime.now().add(const Duration(days: 14));
-      final targetDow = startDate.weekday == 7 ? 1 : startDate.weekday + 1;
-      final group = _group(
-        frequency: AutoScheduleFrequency.weekly,
-        dayOfWeek: targetDow,
-        scheduleHour: 8,
-        scheduleMinute: 0,
-        startDate: startDate,
-      );
-
-      final first = AutoScheduleCalculator.calculateFirst(group);
-      final expectedDate = startDate.add(const Duration(days: 1));
-
       expect(
         first,
-        DateTime(expectedDate.year, expectedDate.month, expectedDate.day, 8, 0),
+        DateTime(startDate.year, startDate.month, startDate.day, 8, 0),
       );
     });
+
+    test(
+      'weekly: lands on the start date when dayOfWeek matches its weekday',
+      () {
+        final startDate = DateTime.now().add(const Duration(days: 14));
+        final group = _group(
+          frequency: AutoScheduleFrequency.weekly,
+          dayOfWeek: startDate.weekday,
+          scheduleHour: 8,
+          scheduleMinute: 0,
+          startDate: startDate,
+        );
+
+        final first = AutoScheduleCalculator.calculateFirst(group);
+
+        expect(
+          first,
+          DateTime(startDate.year, startDate.month, startDate.day, 8, 0),
+        );
+      },
+    );
+
+    test(
+      'weekly: advances to the next occurrence of dayOfWeek after the start date',
+      () {
+        final startDate = DateTime.now().add(const Duration(days: 14));
+        final targetDow = startDate.weekday == 7 ? 1 : startDate.weekday + 1;
+        final group = _group(
+          frequency: AutoScheduleFrequency.weekly,
+          dayOfWeek: targetDow,
+          scheduleHour: 8,
+          scheduleMinute: 0,
+          startDate: startDate,
+        );
+
+        final first = AutoScheduleCalculator.calculateFirst(group);
+        final expectedDate = startDate.add(const Duration(days: 1));
+
+        expect(
+          first,
+          DateTime(
+            expectedDate.year,
+            expectedDate.month,
+            expectedDate.day,
+            8,
+            0,
+          ),
+        );
+      },
+    );
 
     test('monthly: uses dayOfMonth relative to the start date', () {
       final startDate = DateTime.now().add(const Duration(days: 20));
@@ -369,7 +405,10 @@ void main() {
 
       final first = AutoScheduleCalculator.calculateFirst(group);
 
-      expect(first, DateTime(startDate.year, startDate.month, startDate.day, 8, 0));
+      expect(
+        first,
+        DateTime(startDate.year, startDate.month, startDate.day, 8, 0),
+      );
     });
 
     test('yearly: uses monthOfYear/dayOfMonth relative to the start date', () {
@@ -385,27 +424,36 @@ void main() {
 
       final first = AutoScheduleCalculator.calculateFirst(group);
 
-      expect(first, DateTime(startDate.year, startDate.month, startDate.day, 8, 0));
-    });
-
-    test('advances past a candidate that has already passed relative to now', () {
-      // * startDate in the past -> ref becomes "now", and scheduling at
-      // * 00:00 guarantees the initial candidate is already behind "now",
-      // * forcing the while-loop in calculateFirst to advance one period.
-      final now = DateTime.now();
-      final startDate = now.subtract(const Duration(days: 5));
-      final group = _group(
-        frequency: AutoScheduleFrequency.daily,
-        scheduleHour: 0,
-        scheduleMinute: 0,
-        startDate: startDate,
+      expect(
+        first,
+        DateTime(startDate.year, startDate.month, startDate.day, 8, 0),
       );
-
-      final first = AutoScheduleCalculator.calculateFirst(group);
-      final tomorrow = now.add(const Duration(days: 1));
-
-      expect(first, DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 0, 0));
     });
+
+    test(
+      'advances past a candidate that has already passed relative to now',
+      () {
+        // * startDate in the past -> ref becomes "now", and scheduling at
+        // * 00:00 guarantees the initial candidate is already behind "now",
+        // * forcing the while-loop in calculateFirst to advance one period.
+        final now = DateTime.now();
+        final startDate = now.subtract(const Duration(days: 5));
+        final group = _group(
+          frequency: AutoScheduleFrequency.daily,
+          scheduleHour: 0,
+          scheduleMinute: 0,
+          startDate: startDate,
+        );
+
+        final first = AutoScheduleCalculator.calculateFirst(group);
+        final tomorrow = now.add(const Duration(days: 1));
+
+        expect(
+          first,
+          DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 0, 0),
+        );
+      },
+    );
 
     test('the returned date is always strictly after now', () {
       final startDate = DateTime.now().subtract(const Duration(days: 100));

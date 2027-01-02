@@ -208,18 +208,23 @@ void main() {
     });
 
     test('paginates using cursor and reports hasNextPage', () async {
-      final firstPage = (await repository
-              .getAssets(const GetAssetsParams(limit: 2))
-              .run())
-          .getOrElse((_) => throw Exception());
+      final firstPage =
+          (await repository.getAssets(const GetAssetsParams(limit: 2)).run())
+              .getOrElse((_) => throw Exception());
 
       expect(firstPage.data, hasLength(2));
       expect(firstPage.cursor.hasNextPage, isTrue);
 
-      final secondPage = (await repository
-              .getAssets(GetAssetsParams(limit: 2, cursor: firstPage.cursor.nextCursor))
-              .run())
-          .getOrElse((_) => throw Exception());
+      final secondPage =
+          (await repository
+                  .getAssets(
+                    GetAssetsParams(
+                      limit: 2,
+                      cursor: firstPage.cursor.nextCursor,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception());
 
       expect(secondPage.data, hasLength(1));
       expect(secondPage.cursor.hasNextPage, isFalse);
@@ -238,13 +243,14 @@ void main() {
 
   group('getAssetById', () {
     test('returns the matching asset', () async {
-      final created = (await repository
-              .createAsset(
-                const CreateAssetParams(name: 'Cash', type: AssetType.cash),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createAsset(
+                    const CreateAssetParams(name: 'Cash', type: AssetType.cash),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository.getAssetById(ulid: created.ulid).run();
 
@@ -261,13 +267,14 @@ void main() {
 
   group('updateAsset', () {
     test('updates name, type and balance', () async {
-      final created = (await repository
-              .createAsset(
-                const CreateAssetParams(name: 'Cash', type: AssetType.cash),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createAsset(
+                    const CreateAssetParams(name: 'Cash', type: AssetType.cash),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository
           .updateAsset(
@@ -286,30 +293,32 @@ void main() {
       expect(updated.balanceMinor, 250);
     });
 
-    test('partially updates only the balance, leaving other fields untouched', () async {
-      final created = (await repository
-              .createAsset(
-                const CreateAssetParams(
-                  name: 'Cash',
-                  type: AssetType.cash,
-                  balance: 100,
-                ),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+    test(
+      'partially updates only the balance, leaving other fields untouched',
+      () async {
+        final created =
+            (await repository
+                    .createAsset(
+                      const CreateAssetParams(
+                        name: 'Cash',
+                        type: AssetType.cash,
+                        balance: 100,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
 
-      final result = await repository
-          .updateAsset(
-            UpdateAssetParams(ulid: created.ulid, balance: 900),
-          )
-          .run();
+        final result = await repository
+            .updateAsset(UpdateAssetParams(ulid: created.ulid, balance: 900))
+            .run();
 
-      final updated = result.getOrElse((_) => throw Exception()).data!;
-      expect(updated.name, 'Cash');
-      expect(updated.assetType, AssetType.cash);
-      expect(updated.balanceMinor, 900);
-    });
+        final updated = result.getOrElse((_) => throw Exception()).data!;
+        expect(updated.name, 'Cash');
+        expect(updated.assetType, AssetType.cash);
+        expect(updated.balanceMinor, 900);
+      },
+    );
 
     test('fails for an unknown ulid', () async {
       final result = await repository
@@ -319,41 +328,46 @@ void main() {
       expect(result.isLeft(), isTrue);
     });
 
-    test('replaces the icon via AppFileStorage.updateFile and deletes the old one', () async {
-      final created = (await repository
-              .createAsset(
-                const CreateAssetParams(
-                  name: 'Cash',
-                  type: AssetType.cash,
-                  icon: '/tmp/old_icon.png',
-                ),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
-      final oldIcon = created.icon!;
+    test(
+      'replaces the icon via AppFileStorage.updateFile and deletes the old one',
+      () async {
+        final created =
+            (await repository
+                    .createAsset(
+                      const CreateAssetParams(
+                        name: 'Cash',
+                        type: AssetType.cash,
+                        icon: '/tmp/old_icon.png',
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
+        final oldIcon = created.icon!;
 
-      await repository
-          .updateAsset(
-            UpdateAssetParams(ulid: created.ulid, icon: '/tmp/new_icon.png'),
-          )
-          .run();
+        await repository
+            .updateAsset(
+              UpdateAssetParams(ulid: created.ulid, icon: '/tmp/new_icon.png'),
+            )
+            .run();
 
-      expect(fileStorage.deletedPaths, contains(oldIcon));
-    });
+        expect(fileStorage.deletedPaths, contains(oldIcon));
+      },
+    );
 
     test('does not touch AppFileStorage when icon is unchanged', () async {
-      final created = (await repository
-              .createAsset(
-                const CreateAssetParams(
-                  name: 'Cash',
-                  type: AssetType.cash,
-                  icon: '/tmp/icon.png',
-                ),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createAsset(
+                    const CreateAssetParams(
+                      name: 'Cash',
+                      type: AssetType.cash,
+                      icon: '/tmp/icon.png',
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
       fileStorage.savedPaths.clear();
 
       await repository
@@ -369,13 +383,14 @@ void main() {
 
   group('deleteAsset', () {
     test('removes the asset', () async {
-      final created = (await repository
-              .createAsset(
-                const CreateAssetParams(name: 'Cash', type: AssetType.cash),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createAsset(
+                    const CreateAssetParams(name: 'Cash', type: AssetType.cash),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository.deleteAsset(ulid: created.ulid).run();
 
@@ -391,17 +406,18 @@ void main() {
     });
 
     test('deletes the icon file through AppFileStorage', () async {
-      final created = (await repository
-              .createAsset(
-                const CreateAssetParams(
-                  name: 'Cash',
-                  type: AssetType.cash,
-                  icon: '/tmp/icon.png',
-                ),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createAsset(
+                    const CreateAssetParams(
+                      name: 'Cash',
+                      type: AssetType.cash,
+                      icon: '/tmp/icon.png',
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       await repository.deleteAsset(ulid: created.ulid).run();
 

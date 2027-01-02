@@ -38,11 +38,15 @@ void main() {
   tearDown(() => app.close());
 
   Future<void> goToStatisticScreen(WidgetTester tester) async {
-    await tester.tap(find.text(LocaleKeys.sharedWidgetsUserShellStatistics.tr()));
+    await tester.tap(
+      find.text(LocaleKeys.sharedWidgetsUserShellStatistics.tr()),
+    );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows a zero-category summary when there is no transaction data', (tester) async {
+  testWidgets('shows a zero-category summary when there is no transaction data', (
+    tester,
+  ) async {
     await tester.pumpWidget(app.build());
     await tester.pumpAndSettle();
 
@@ -51,22 +55,32 @@ void main() {
     // * CategorySummaryList itself renders nothing when empty (SizedBox.shrink) —
     // * the "0 categories • 0 transactions" count line in the summary card
     // * (above the fold, no scrolling needed) is the real observable signal.
-    expect(find.textContaining('0 ${LocaleKeys.statisticCommonCategoryCount.tr()}'), findsOneWidget);
+    expect(
+      find.textContaining('0 ${LocaleKeys.statisticCommonCategoryCount.tr()}'),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
     'aggregates real transactions by category for the current month',
     (tester) async {
-      final asset = (await app.assetRepository
-              .createAsset(const CreateAssetParams(name: 'Cash', type: AssetType.cash))
-              .run())
-          .fold((_) => throw Exception('setup failed'), (s) => s.data!);
-      final category = (await app.categoryRepository
-              .createCategory(
-                const CreateCategoryParams(name: 'Dining', type: CategoryType.expense),
-              )
-              .run())
-          .fold((_) => throw Exception('setup failed'), (s) => s.data!);
+      final asset =
+          (await app.assetRepository
+                  .createAsset(
+                    const CreateAssetParams(name: 'Cash', type: AssetType.cash),
+                  )
+                  .run())
+              .fold((_) => throw Exception('setup failed'), (s) => s.data!);
+      final category =
+          (await app.categoryRepository
+                  .createCategory(
+                    const CreateCategoryParams(
+                      name: 'Dining',
+                      type: CategoryType.expense,
+                    ),
+                  )
+                  .run())
+              .fold((_) => throw Exception('setup failed'), (s) => s.data!);
       await app.transactionRepository
           .createTransaction(
             CreateTransactionParams(
@@ -83,7 +97,12 @@ void main() {
       await goToStatisticScreen(tester);
 
       // * Summary card is above the fold — visible without scrolling.
-      expect(find.textContaining('1 ${LocaleKeys.statisticCommonCategoryCount.tr()}'), findsOneWidget);
+      expect(
+        find.textContaining(
+          '1 ${LocaleKeys.statisticCommonCategoryCount.tr()}',
+        ),
+        findsOneWidget,
+      );
 
       // * Scroll past the chart to build+reveal CategorySummaryList's sliver.
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));

@@ -62,8 +62,9 @@ void main() {
     when(() => s.saveSettings(any())).thenAnswer((i) async {
       current = i.positionalArguments.first as BackupScheduleSettings;
     });
-    when(() => s.schedule(any(), keepExisting: any(named: 'keepExisting')))
-        .thenAnswer((_) async {});
+    when(
+      () => s.schedule(any(), keepExisting: any(named: 'keepExisting')),
+    ).thenAnswer((_) async {});
     when(() => s.schedule(any())).thenAnswer((_) async {});
     when(() => s.setupKey(any())).thenAnswer((_) async {
       key = AutoBackupKeyState.ready;
@@ -192,8 +193,9 @@ void main() {
     expect(autoSwitch(tester).value, isTrue);
   });
 
-  testWidgets('an unreadable key shows the reinstall/restore explanation',
-      (tester) async {
+  testWidgets('an unreadable key shows the reinstall/restore explanation', (
+    tester,
+  ) async {
     final service = serviceWith(
       settings: const BackupScheduleSettings(isEnabled: true),
       keyState: AutoBackupKeyState.unreadable,
@@ -211,8 +213,9 @@ void main() {
       settings: const BackupScheduleSettings(),
       keyState: AutoBackupKeyState.missing,
     );
-    when(() => service.setupKey(any()))
-        .thenThrow(const AutoBackupKeyException('write'));
+    when(
+      () => service.setupKey(any()),
+    ).thenThrow(const AutoBackupKeyException('write'));
     await open(tester, service);
     await tester.ensureVisible(find.byKey(const Key('auto_backup_switch')));
     await tester.tap(find.byKey(const Key('auto_backup_switch')));
@@ -239,8 +242,9 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('turning auto backup off cancels and clears the key',
-      (tester) async {
+  testWidgets('turning auto backup off cancels and clears the key', (
+    tester,
+  ) async {
     final service = serviceWith(
       settings: const BackupScheduleSettings(isEnabled: true),
       keyState: AutoBackupKeyState.ready,

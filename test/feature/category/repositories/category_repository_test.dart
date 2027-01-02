@@ -28,7 +28,10 @@ void main() {
     test('persists a root category and assigns a ulid', () async {
       final result = await repository
           .createCategory(
-            const CreateCategoryParams(name: 'Salary', type: CategoryType.income),
+            const CreateCategoryParams(
+              name: 'Salary',
+              type: CategoryType.income,
+            ),
           )
           .run();
 
@@ -43,7 +46,10 @@ void main() {
     test('nests under an existing root category', () async {
       final parentResult = await repository
           .createCategory(
-            const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
+            const CreateCategoryParams(
+              name: 'Food',
+              type: CategoryType.expense,
+            ),
           )
           .run();
       final parent = parentResult.getOrElse((_) => throw Exception()).data!;
@@ -77,38 +83,46 @@ void main() {
       expect(result.isLeft(), isTrue);
     });
 
-    test('rejects nesting under a category that already has a parent (2-level nesting)', () async {
-      final root = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
-      final child = (await repository
-              .createCategory(
-                CreateCategoryParams(
-                  name: 'Groceries',
-                  type: CategoryType.expense,
-                  parentUlid: root.ulid,
-                ),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+    test(
+      'rejects nesting under a category that already has a parent (2-level nesting)',
+      () async {
+        final root =
+            (await repository
+                    .createCategory(
+                      const CreateCategoryParams(
+                        name: 'Food',
+                        type: CategoryType.expense,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
+        final child =
+            (await repository
+                    .createCategory(
+                      CreateCategoryParams(
+                        name: 'Groceries',
+                        type: CategoryType.expense,
+                        parentUlid: root.ulid,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
 
-      final grandchildResult = await repository
-          .createCategory(
-            CreateCategoryParams(
-              name: 'Vegetables',
-              type: CategoryType.expense,
-              parentUlid: child.ulid,
-            ),
-          )
-          .run();
+        final grandchildResult = await repository
+            .createCategory(
+              CreateCategoryParams(
+                name: 'Vegetables',
+                type: CategoryType.expense,
+                parentUlid: child.ulid,
+              ),
+            )
+            .run();
 
-      expect(grandchildResult.isLeft(), isTrue);
-    });
+        expect(grandchildResult.isLeft(), isTrue);
+      },
+    );
 
     test('saves the icon through AppFileStorage', () async {
       await repository
@@ -129,23 +143,34 @@ void main() {
     setUp(() async {
       await repository
           .createCategory(
-            const CreateCategoryParams(name: 'Salary', type: CategoryType.income),
+            const CreateCategoryParams(
+              name: 'Salary',
+              type: CategoryType.income,
+            ),
           )
           .run();
       await repository
           .createCategory(
-            const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
+            const CreateCategoryParams(
+              name: 'Food',
+              type: CategoryType.expense,
+            ),
           )
           .run();
       await repository
           .createCategory(
-            const CreateCategoryParams(name: 'Transport', type: CategoryType.expense),
+            const CreateCategoryParams(
+              name: 'Transport',
+              type: CategoryType.expense,
+            ),
           )
           .run();
     });
 
     test('returns all categories with no filters', () async {
-      final result = await repository.getCategories(const GetCategoriesParams()).run();
+      final result = await repository
+          .getCategories(const GetCategoriesParams())
+          .run();
 
       final success = result.getOrElse((_) => throw Exception());
       expect(success.data, hasLength(3));
@@ -158,7 +183,10 @@ void main() {
 
       final success = result.getOrElse((_) => throw Exception());
       expect(success.data, hasLength(2));
-      expect(success.data!.every((c) => c.categoryType == CategoryType.expense), isTrue);
+      expect(
+        success.data!.every((c) => c.categoryType == CategoryType.expense),
+        isTrue,
+      );
     });
 
     test('searches case-insensitively by name', () async {
@@ -172,18 +200,25 @@ void main() {
     });
 
     test('paginates using cursor and reports hasNextPage', () async {
-      final firstPage = (await repository
-              .getCategories(const GetCategoriesParams(limit: 2))
-              .run())
-          .getOrElse((_) => throw Exception());
+      final firstPage =
+          (await repository
+                  .getCategories(const GetCategoriesParams(limit: 2))
+                  .run())
+              .getOrElse((_) => throw Exception());
 
       expect(firstPage.data, hasLength(2));
       expect(firstPage.cursor.hasNextPage, isTrue);
 
-      final secondPage = (await repository
-              .getCategories(GetCategoriesParams(limit: 2, cursor: firstPage.cursor.nextCursor))
-              .run())
-          .getOrElse((_) => throw Exception());
+      final secondPage =
+          (await repository
+                  .getCategories(
+                    GetCategoriesParams(
+                      limit: 2,
+                      cursor: firstPage.cursor.nextCursor,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception());
 
       expect(secondPage.data, hasLength(1));
       expect(secondPage.cursor.hasNextPage, isFalse);
@@ -200,12 +235,13 @@ void main() {
     });
 
     test('isRootOnly excludes categories that have a parent', () async {
-      final food = (await repository
-              .getCategories(const GetCategoriesParams(searchQuery: 'Food'))
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!
-          .single;
+      final food =
+          (await repository
+                  .getCategories(const GetCategoriesParams(searchQuery: 'Food'))
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!
+              .single;
       await repository
           .createCategory(
             CreateCategoryParams(
@@ -225,12 +261,13 @@ void main() {
     });
 
     test('filters by parentUlid', () async {
-      final food = (await repository
-              .getCategories(const GetCategoriesParams(searchQuery: 'Food'))
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!
-          .single;
+      final food =
+          (await repository
+                  .getCategories(const GetCategoriesParams(searchQuery: 'Food'))
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!
+              .single;
       await repository
           .createCategory(
             CreateCategoryParams(
@@ -253,13 +290,17 @@ void main() {
 
   group('getCategoryById', () {
     test('returns the matching category', () async {
-      final created = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Salary', type: CategoryType.income),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createCategory(
+                    const CreateCategoryParams(
+                      name: 'Salary',
+                      type: CategoryType.income,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository.getCategoryById(ulid: created.ulid).run();
 
@@ -276,13 +317,17 @@ void main() {
 
   group('updateCategory', () {
     test('updates name, color and type', () async {
-      final created = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Salary', type: CategoryType.income),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createCategory(
+                    const CreateCategoryParams(
+                      name: 'Salary',
+                      type: CategoryType.income,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository
           .updateCategory(
@@ -311,13 +356,17 @@ void main() {
     });
 
     test('rejects setting itself as its own parent', () async {
-      final created = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createCategory(
+                    const CreateCategoryParams(
+                      name: 'Food',
+                      type: CategoryType.expense,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository
           .updateCategory(
@@ -333,88 +382,109 @@ void main() {
       expect(result.isLeft(), isTrue);
     });
 
-    test('rejects becoming a sub-category when it already has children', () async {
-      final parent = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
-      await repository
-          .createCategory(
-            CreateCategoryParams(
-              name: 'Snacks',
-              type: CategoryType.expense,
-              parentUlid: parent.ulid,
-            ),
-          )
-          .run();
-      final otherRoot = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Transport', type: CategoryType.expense),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+    test(
+      'rejects becoming a sub-category when it already has children',
+      () async {
+        final parent =
+            (await repository
+                    .createCategory(
+                      const CreateCategoryParams(
+                        name: 'Food',
+                        type: CategoryType.expense,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
+        await repository
+            .createCategory(
+              CreateCategoryParams(
+                name: 'Snacks',
+                type: CategoryType.expense,
+                parentUlid: parent.ulid,
+              ),
+            )
+            .run();
+        final otherRoot =
+            (await repository
+                    .createCategory(
+                      const CreateCategoryParams(
+                        name: 'Transport',
+                        type: CategoryType.expense,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
 
-      final result = await repository
-          .updateCategory(
-            UpdateCategoryParams(
-              ulid: parent.ulid,
-              name: null,
-              type: null,
-              parentUlid: otherRoot.ulid,
-            ),
-          )
-          .run();
+        final result = await repository
+            .updateCategory(
+              UpdateCategoryParams(
+                ulid: parent.ulid,
+                name: null,
+                type: null,
+                parentUlid: otherRoot.ulid,
+              ),
+            )
+            .run();
 
-      expect(result.isLeft(), isTrue);
-    });
+        expect(result.isLeft(), isTrue);
+      },
+    );
 
-    test('replaces the icon via AppFileStorage.updateFile and deletes the old one', () async {
-      final created = (await repository
-              .createCategory(
-                const CreateCategoryParams(
-                  name: 'Food',
-                  type: CategoryType.expense,
-                  icon: '/tmp/old_icon.png',
-                ),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
-      final oldIcon = created.icon!;
+    test(
+      'replaces the icon via AppFileStorage.updateFile and deletes the old one',
+      () async {
+        final created =
+            (await repository
+                    .createCategory(
+                      const CreateCategoryParams(
+                        name: 'Food',
+                        type: CategoryType.expense,
+                        icon: '/tmp/old_icon.png',
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
+        final oldIcon = created.icon!;
 
-      await repository
-          .updateCategory(
-            UpdateCategoryParams(
-              ulid: created.ulid,
-              name: null,
-              type: null,
-              icon: '/tmp/new_icon.png',
-            ),
-          )
-          .run();
+        await repository
+            .updateCategory(
+              UpdateCategoryParams(
+                ulid: created.ulid,
+                name: null,
+                type: null,
+                icon: '/tmp/new_icon.png',
+              ),
+            )
+            .run();
 
-      expect(fileStorage.deletedPaths, contains(oldIcon));
-    });
+        expect(fileStorage.deletedPaths, contains(oldIcon));
+      },
+    );
   });
 
   group('deleteCategory', () {
     test('removes the category', () async {
-      final created = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Salary', type: CategoryType.income),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createCategory(
+                    const CreateCategoryParams(
+                      name: 'Salary',
+                      type: CategoryType.income,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository.deleteCategory(ulid: created.ulid).run();
 
       expect(result.isRight(), isTrue);
-      final getResult = await repository.getCategoryById(ulid: created.ulid).run();
+      final getResult = await repository
+          .getCategoryById(ulid: created.ulid)
+          .run();
       expect(getResult.isLeft(), isTrue);
     });
 
@@ -425,13 +495,17 @@ void main() {
     });
 
     test('rejects deleting a category that has children', () async {
-      final parent = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final parent =
+          (await repository
+                  .createCategory(
+                    const CreateCategoryParams(
+                      name: 'Food',
+                      type: CategoryType.expense,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
       await repository
           .createCategory(
             CreateCategoryParams(
@@ -448,17 +522,18 @@ void main() {
     });
 
     test('deletes the icon file through AppFileStorage', () async {
-      final created = (await repository
-              .createCategory(
-                const CreateCategoryParams(
-                  name: 'Food',
-                  type: CategoryType.expense,
-                  icon: '/tmp/icon.png',
-                ),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createCategory(
+                    const CreateCategoryParams(
+                      name: 'Food',
+                      type: CategoryType.expense,
+                      icon: '/tmp/icon.png',
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       await repository.deleteCategory(ulid: created.ulid).run();
 
@@ -467,54 +542,75 @@ void main() {
   });
 
   group('getValidParentCategories', () {
-    test('only returns root categories of the same type, excluding self', () async {
-      final root1 = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
-      final root2 = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Transport', type: CategoryType.expense),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
-      await repository
-          .createCategory(
-            CreateCategoryParams(
-              name: 'Snacks',
+    test(
+      'only returns root categories of the same type, excluding self',
+      () async {
+        final root1 =
+            (await repository
+                    .createCategory(
+                      const CreateCategoryParams(
+                        name: 'Food',
+                        type: CategoryType.expense,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
+        final root2 =
+            (await repository
+                    .createCategory(
+                      const CreateCategoryParams(
+                        name: 'Transport',
+                        type: CategoryType.expense,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
+        await repository
+            .createCategory(
+              CreateCategoryParams(
+                name: 'Snacks',
+                type: CategoryType.expense,
+                parentUlid: root1.ulid,
+              ),
+            )
+            .run();
+        await repository
+            .createCategory(
+              const CreateCategoryParams(
+                name: 'Salary',
+                type: CategoryType.income,
+              ),
+            )
+            .run();
+
+        final result = await repository
+            .getValidParentCategories(
               type: CategoryType.expense,
-              parentUlid: root1.ulid,
-            ),
-          )
-          .run();
-      await repository
-          .createCategory(
-            const CreateCategoryParams(name: 'Salary', type: CategoryType.income),
-          )
-          .run();
+              excludeUlid: root1.ulid,
+            )
+            .run();
 
-      final result = await repository
-          .getValidParentCategories(type: CategoryType.expense, excludeUlid: root1.ulid)
-          .run();
-
-      final valid = result.getOrElse((_) => throw Exception()).data!;
-      expect(valid.map((c) => c.ulid), [root2.ulid]);
-    });
+        final valid = result.getOrElse((_) => throw Exception()).data!;
+        expect(valid.map((c) => c.ulid), [root2.ulid]);
+      },
+    );
   });
 
   group('hasChildren', () {
     test('is false for a category without children', () async {
-      final created = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createCategory(
+                    const CreateCategoryParams(
+                      name: 'Food',
+                      type: CategoryType.expense,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository.hasChildren(ulid: created.ulid).run();
 
@@ -522,13 +618,17 @@ void main() {
     });
 
     test('is true once a child is added', () async {
-      final parent = (await repository
-              .createCategory(
-                const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final parent =
+          (await repository
+                  .createCategory(
+                    const CreateCategoryParams(
+                      name: 'Food',
+                      type: CategoryType.expense,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
       await repository
           .createCategory(
             CreateCategoryParams(

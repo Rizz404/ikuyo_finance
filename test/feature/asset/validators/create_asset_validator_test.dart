@@ -15,7 +15,9 @@ void main() {
       expect(CreateAssetValidator.name(''), isNotNull);
     });
 
-    testWidgets('rejects a single-character name (below min length)', (tester) async {
+    testWidgets('rejects a single-character name (below min length)', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(CreateAssetValidator.name('A'), isNotNull);
     });
@@ -30,7 +32,9 @@ void main() {
       expect(CreateAssetValidator.name('Cash'), isNull);
     });
 
-    testWidgets('accepts the boundary lengths (2 and 50 chars)', (tester) async {
+    testWidgets('accepts the boundary lengths (2 and 50 chars)', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(CreateAssetValidator.name('AB'), isNull);
       expect(CreateAssetValidator.name('A' * 50), isNull);

@@ -126,13 +126,16 @@ void main() {
       );
 
   group('AutoBackupService (WorkManager-only)', () {
-    test('A06a disable cancels the WorkManager task without throwing', () async {
-      installMocks(TargetPlatform.android);
-      final svc = AutoBackupService(await prefsWith(null));
-      await svc.schedule(const BackupScheduleSettings(isEnabled: false));
-      expect(calls, contains('wm.cancelByUniqueName'));
-      expect(calls.where((c) => c.startsWith('notif.')), isEmpty);
-    });
+    test(
+      'A06a disable cancels the WorkManager task without throwing',
+      () async {
+        installMocks(TargetPlatform.android);
+        final svc = AutoBackupService(await prefsWith(null));
+        await svc.schedule(const BackupScheduleSettings(isEnabled: false));
+        expect(calls, contains('wm.cancelByUniqueName'));
+        expect(calls.where((c) => c.startsWith('notif.')), isEmpty);
+      },
+    );
 
     test('A06d/BKSEC-2 enable (exact alarms allowed) registers WorkManager, '
         'no tz.local / exact alarm involved', () async {
@@ -159,17 +162,15 @@ void main() {
       addTearDown(() => dir.deleteSync(recursive: true));
       for (var i = 1; i <= 13; i++) {
         final d = i.toString().padLeft(2, '0');
-        File('${dir.path}/ikuyo_backup_202601${d}_020000.ikuyo')
-            .writeAsStringSync('IKYB');
+        File(
+          '${dir.path}/ikuyo_backup_202601${d}_020000.ikuyo',
+        ).writeAsStringSync('IKYB');
       }
       File('${dir.path}/notes.txt').writeAsStringSync('keep me');
 
       await AutoBackupService.pruneOldBackups(dir, keep: 10);
 
-      final names = dir
-          .listSync()
-          .map((e) => e.uri.pathSegments.last)
-          .toList()
+      final names = dir.listSync().map((e) => e.uri.pathSegments.last).toList()
         ..sort();
       expect(names, contains('notes.txt'));
       expect(names.where((n) => n.startsWith('ikuyo_backup_')), hasLength(10));
@@ -220,8 +221,11 @@ void main() {
         bloc.add(BackupScheduleLoaded());
         await pumpEventQueue();
         bloc.add(BackupAutoEnableRequested('synthetic passphrase'));
-        await _waitFor(() => !bloc.state.autoKeyBusy &&
-            statuses.contains(BackupStatus.failure));
+        await _waitFor(
+          () =>
+              !bloc.state.autoKeyBusy &&
+              statuses.contains(BackupStatus.failure),
+        );
       }, (e, s) => errors.add(e));
       expect(errors, isEmpty);
       expect(persisted(prefs).isEnabled, isFalse);
@@ -265,7 +269,8 @@ void main() {
 
       bloc.add(BackupAutoEnableRequested('synthetic passphrase'));
       await _waitFor(
-        () => bloc.state.schedule.isEnabled &&
+        () =>
+            bloc.state.schedule.isEnabled &&
             !bloc.state.autoKeyBusy &&
             bloc.state.autoKeyState == AutoBackupKeyState.ready,
       );
@@ -310,7 +315,8 @@ void main() {
 
       bloc.add(BackupAutoKeySetupRequested('synthetic passphrase'));
       await _waitFor(
-        () => bloc.state.autoKeyState == AutoBackupKeyState.ready &&
+        () =>
+            bloc.state.autoKeyState == AutoBackupKeyState.ready &&
             !bloc.state.autoKeyBusy,
       );
       expect(bloc.state.autoBackupPaused, isFalse);
@@ -318,22 +324,24 @@ void main() {
       await bloc.close();
     }, timeout: const Timeout(Duration(minutes: 1)));
 
-    test('F10 an unreadable stored key is reported as paused (unreadable)',
-        () async {
-      installMocks(TargetPlatform.android);
-      FlutterSecureStorage.setMockInitialValues({
-        AutoBackupKeyStore.storageKey: 'garbage',
-      });
-      final prefs = await prefsWith(
-        const BackupScheduleSettings(isEnabled: true),
-      );
-      final bloc = BackupBloc(_FakeBackupRepo(), AutoBackupService(prefs));
-      bloc.add(BackupScheduleLoaded());
-      await _waitFor(() => bloc.state.autoKeyState != null);
-      expect(bloc.state.autoKeyState, AutoBackupKeyState.unreadable);
-      expect(bloc.state.autoBackupPaused, isTrue);
-      await bloc.close();
-    });
+    test(
+      'F10 an unreadable stored key is reported as paused (unreadable)',
+      () async {
+        installMocks(TargetPlatform.android);
+        FlutterSecureStorage.setMockInitialValues({
+          AutoBackupKeyStore.storageKey: 'garbage',
+        });
+        final prefs = await prefsWith(
+          const BackupScheduleSettings(isEnabled: true),
+        );
+        final bloc = BackupBloc(_FakeBackupRepo(), AutoBackupService(prefs));
+        bloc.add(BackupScheduleLoaded());
+        await _waitFor(() => bloc.state.autoKeyState != null);
+        expect(bloc.state.autoKeyState, AutoBackupKeyState.unreadable);
+        expect(bloc.state.autoBackupPaused, isTrue);
+        await bloc.close();
+      },
+    );
 
     test('F10 a passphrase too short for setup fails without touching the '
         'schedule or storing anything', () async {
@@ -359,37 +367,43 @@ void main() {
       await bloc.close();
     });
 
-    test('BKSEC-5 exported data is one-shot: later emits do not carry it',
-        () async {
-      installMocks(TargetPlatform.android);
-      FlutterSecureStorage.setMockInitialValues({});
-      final prefs = await prefsWith(null);
-      final bloc = BackupBloc(_FakeBackupRepo(), AutoBackupService(prefs));
-      bloc.add(BackupExportRequested());
-      await pumpEventQueue();
-      expect(bloc.state.exportedData, isNotNull);
-      bloc.add(BackupSummaryRequested());
-      await pumpEventQueue();
-      expect(bloc.state.summary, isNotNull);
-      expect(bloc.state.exportedData, isNull);
-      expect(bloc.state.isImport, isFalse);
+    test(
+      'BKSEC-5 exported data is one-shot: later emits do not carry it',
+      () async {
+        installMocks(TargetPlatform.android);
+        FlutterSecureStorage.setMockInitialValues({});
+        final prefs = await prefsWith(null);
+        final bloc = BackupBloc(_FakeBackupRepo(), AutoBackupService(prefs));
+        bloc.add(BackupExportRequested());
+        await pumpEventQueue();
+        expect(bloc.state.exportedData, isNotNull);
+        bloc.add(BackupSummaryRequested());
+        await pumpEventQueue();
+        expect(bloc.state.summary, isNotNull);
+        expect(bloc.state.exportedData, isNull);
+        expect(bloc.state.isImport, isFalse);
 
-      bloc.add(BackupImportRequested(bloc.state.exportedData ??
-          BackupData(
-            version: '1',
-            createdAt: DateTime(2026),
-            appName: 'x',
-            categories: const [],
-            assets: const [],
-            transactions: const [],
-            budgets: const [],
-          )));
-      await pumpEventQueue();
-      expect(bloc.state.isImport, isTrue);
-      bloc.add(BackupSummaryRequested());
-      await pumpEventQueue();
-      expect(bloc.state.isImport, isFalse);
-      await bloc.close();
-    });
+        bloc.add(
+          BackupImportRequested(
+            bloc.state.exportedData ??
+                BackupData(
+                  version: '1',
+                  createdAt: DateTime(2026),
+                  appName: 'x',
+                  categories: const [],
+                  assets: const [],
+                  transactions: const [],
+                  budgets: const [],
+                ),
+          ),
+        );
+        await pumpEventQueue();
+        expect(bloc.state.isImport, isTrue);
+        bloc.add(BackupSummaryRequested());
+        await pumpEventQueue();
+        expect(bloc.state.isImport, isFalse);
+        await bloc.close();
+      },
+    );
   });
 }

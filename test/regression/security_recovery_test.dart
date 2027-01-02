@@ -119,66 +119,98 @@ void main() {
       );
 
   group('hint policy (evidence-backed)', () {
-    test('fresh install: no stored settings loads unlocked and seeds hint=false', () async {
-      await seed();
-      final cubit = newCubit(_DeviceAuth(deviceSecure: false));
-      await pumpEventQueue();
-      expect(cubit.state.status, SecurityStatus.unlocked);
-      expect(cubit.state.loadFailed, isFalse);
-      expect(prefs.getBool(_hintKey), isFalse);
-      await cubit.close();
-    });
+    test(
+      'fresh install: no stored settings loads unlocked and seeds hint=false',
+      () async {
+        await seed();
+        final cubit = newCubit(_DeviceAuth(deviceSecure: false));
+        await pumpEventQueue();
+        expect(cubit.state.status, SecurityStatus.unlocked);
+        expect(cubit.state.loadFailed, isFalse);
+        expect(prefs.getBool(_hintKey), isFalse);
+        await cubit.close();
+      },
+    );
 
-    test('legacy lock (no hint) that reads fine locks and seeds hint=true', () async {
-      await seed(secure: {_key: _pinLock()});
-      final cubit = newCubit(_DeviceAuth(deviceSecure: false));
-      await pumpEventQueue();
-      expect(cubit.state.shouldLock, isTrue);
-      expect(cubit.state.canUsePin, isTrue);
-      expect(prefs.getBool(_hintKey), isTrue);
-      await cubit.close();
-    });
+    test(
+      'legacy lock (no hint) that reads fine locks and seeds hint=true',
+      () async {
+        await seed(secure: {_key: _pinLock()});
+        final cubit = newCubit(_DeviceAuth(deviceSecure: false));
+        await pumpEventQueue();
+        expect(cubit.state.shouldLock, isTrue);
+        expect(cubit.state.canUsePin, isTrue);
+        expect(prefs.getBool(_hintKey), isTrue);
+        await cubit.close();
+      },
+    );
 
-    test('legacy lock with unknown hint and a read error stays locked, data untouched', () async {
-      await seed(secure: {_key: _pinLock()});
-      final cubit = newCubit(_DeviceAuth(deviceSecure: true), _BrokenReadStorage());
-      await pumpEventQueue();
-      expect(cubit.state.shouldLock, isTrue);
-      expect(cubit.state.loadFailed, isTrue);
-      expect(cubit.state.lockHint, isNull);
-      expect(prefs.getBool(_hintKey), isNull, reason: 'a failure never writes the hint');
-      expect(await _raw(), _pinLock());
-      await cubit.close();
-    });
+    test(
+      'legacy lock with unknown hint and a read error stays locked, data untouched',
+      () async {
+        await seed(secure: {_key: _pinLock()});
+        final cubit = newCubit(
+          _DeviceAuth(deviceSecure: true),
+          _BrokenReadStorage(),
+        );
+        await pumpEventQueue();
+        expect(cubit.state.shouldLock, isTrue);
+        expect(cubit.state.loadFailed, isTrue);
+        expect(cubit.state.lockHint, isNull);
+        expect(
+          prefs.getBool(_hintKey),
+          isNull,
+          reason: 'a failure never writes the hint',
+        );
+        expect(await _raw(), _pinLock());
+        await cubit.close();
+      },
+    );
   });
 
   group('corrupted store', () {
-    test('invalid JSON is reported as corrupt, locked, and never auto-repaired', () async {
-      await seed(secure: {_key: 'not-json{'});
-      final auth = _DeviceAuth(deviceSecure: true);
-      final cubit = newCubit(auth);
-      await pumpEventQueue();
-      expect(cubit.state.shouldLock, isTrue);
-      expect(cubit.state.loadFailed, isTrue);
-      expect(cubit.state.loadError, 'corrupt');
-      await cubit.retryLoad();
-      expect(cubit.state.shouldLock, isTrue);
-      expect(await _raw(), 'not-json{');
-      expect(auth.prompts, 0, reason: 'no reset/unlock without an explicit user action');
-      await cubit.close();
-    });
+    test(
+      'invalid JSON is reported as corrupt, locked, and never auto-repaired',
+      () async {
+        await seed(secure: {_key: 'not-json{'});
+        final auth = _DeviceAuth(deviceSecure: true);
+        final cubit = newCubit(auth);
+        await pumpEventQueue();
+        expect(cubit.state.shouldLock, isTrue);
+        expect(cubit.state.loadFailed, isTrue);
+        expect(cubit.state.loadError, 'corrupt');
+        await cubit.retryLoad();
+        expect(cubit.state.shouldLock, isTrue);
+        expect(await _raw(), 'not-json{');
+        expect(
+          auth.prompts,
+          0,
+          reason: 'no reset/unlock without an explicit user action',
+        );
+        await cubit.close();
+      },
+    );
 
-    test('diagnostics expose error kind, hint and credential state but no secrets', () async {
-      await seed(secure: {_key: _pinLock()}, prefsValues: {_hintKey: true});
-      final cubit = newCubit(_DeviceAuth(deviceSecure: false), _BrokenReadStorage());
-      await pumpEventQueue();
-      final d = cubit.state.diagnostics;
-      expect(d, contains('error=platform:keystore'));
-      expect(d, contains('lockHint=true'));
-      expect(d, contains('deviceCredential=false'));
-      expect(d, isNot(contains(SecurityHasher.hash('123456').substring(0, 8))));
-      await cubit.close();
-    });
+    test(
+      'diagnostics expose error kind, hint and credential state but no secrets',
+      () async {
+        await seed(secure: {_key: _pinLock()}, prefsValues: {_hintKey: true});
+        final cubit = newCubit(
+          _DeviceAuth(deviceSecure: false),
+          _BrokenReadStorage(),
+        );
+        await pumpEventQueue();
+        final d = cubit.state.diagnostics;
+        expect(d, contains('error=platform:keystore'));
+        expect(d, contains('lockHint=true'));
+        expect(d, contains('deviceCredential=false'));
+        expect(
+          d,
+          isNot(contains(SecurityHasher.hash('123456').substring(0, 8))),
+        );
+        await cubit.close();
+      },
+    );
   });
 
   group('no device credential', () {
@@ -194,18 +226,21 @@ void main() {
       await cubit.close();
     });
 
-    test('setting up a device screen lock then retrying re-enables recovery', () async {
-      await seed(secure: {_key: _pinLock()});
-      final auth = _DeviceAuth(deviceSecure: false);
-      final cubit = newCubit(auth, _BrokenReadStorage());
-      await pumpEventQueue();
-      expect(cubit.state.deviceCredentialAvailable, isFalse);
-      auth.deviceSecure = true;
-      await cubit.retryLoad();
-      expect(cubit.state.shouldLock, isTrue);
-      expect(cubit.state.deviceCredentialAvailable, isTrue);
-      await cubit.close();
-    });
+    test(
+      'setting up a device screen lock then retrying re-enables recovery',
+      () async {
+        await seed(secure: {_key: _pinLock()});
+        final auth = _DeviceAuth(deviceSecure: false);
+        final cubit = newCubit(auth, _BrokenReadStorage());
+        await pumpEventQueue();
+        expect(cubit.state.deviceCredentialAvailable, isFalse);
+        auth.deviceSecure = true;
+        await cubit.retryLoad();
+        expect(cubit.state.shouldLock, isTrue);
+        expect(cubit.state.deviceCredentialAvailable, isTrue);
+        await cubit.close();
+      },
+    );
   });
 
   group('device-credential-gated reset', () {
@@ -221,43 +256,46 @@ void main() {
       await cubit.close();
     });
 
-    test('granted reset clears only the lock; DB, other secrets and prefs survive', () async {
-      final db = await ObjectBoxTestStore.open();
-      addTearDown(db.close);
-      db.storage.box<Category>().put(Category(name: 'Food', type: 1));
+    test(
+      'granted reset clears only the lock; DB, other secrets and prefs survive',
+      () async {
+        final db = await ObjectBoxTestStore.open();
+        addTearDown(db.close);
+        db.storage.box<Category>().put(Category(name: 'Food', type: 1));
 
-      await seed(
-        secure: {_key: 'not-json{', _otherSecret: 'synthetic-token'},
-        prefsValues: {'currency_code': 'IDR'},
-      );
-      final auth = _DeviceAuth(deviceSecure: true);
-      final cubit = newCubit(auth);
-      await pumpEventQueue();
-      expect(cubit.state.shouldLock, isTrue);
+        await seed(
+          secure: {_key: 'not-json{', _otherSecret: 'synthetic-token'},
+          prefsValues: {'currency_code': 'IDR'},
+        );
+        final auth = _DeviceAuth(deviceSecure: true);
+        final cubit = newCubit(auth);
+        await pumpEventQueue();
+        expect(cubit.state.shouldLock, isTrue);
 
-      expect(await cubit.resetLockWithDeviceCredential(), isTrue);
-      expect(auth.prompts, 1);
-      expect(cubit.state.status, SecurityStatus.unlocked);
-      expect(cubit.state.loadFailed, isFalse);
-      expect(cubit.state.settings.isEnabled, isFalse);
+        expect(await cubit.resetLockWithDeviceCredential(), isTrue);
+        expect(auth.prompts, 1);
+        expect(cubit.state.status, SecurityStatus.unlocked);
+        expect(cubit.state.loadFailed, isFalse);
+        expect(cubit.state.settings.isEnabled, isFalse);
 
-      expect(await _raw(), isNull);
-      expect(
-        await const FlutterSecureStorage().read(key: _otherSecret),
-        'synthetic-token',
-      );
-      expect(prefs.getString('currency_code'), 'IDR');
-      expect(prefs.getBool(_hintKey), isFalse);
-      expect(db.storage.box<Category>().getAll().single.name, 'Food');
+        expect(await _raw(), isNull);
+        expect(
+          await const FlutterSecureStorage().read(key: _otherSecret),
+          'synthetic-token',
+        );
+        expect(prefs.getString('currency_code'), 'IDR');
+        expect(prefs.getBool(_hintKey), isFalse);
+        expect(db.storage.box<Category>().getAll().single.name, 'Food');
 
-      // * Restart: fresh cubit reads the reset store normally
-      final relaunched = newCubit(_DeviceAuth(deviceSecure: true));
-      await pumpEventQueue();
-      expect(relaunched.state.status, SecurityStatus.unlocked);
-      expect(relaunched.state.loadFailed, isFalse);
-      await relaunched.close();
-      await cubit.close();
-    });
+        // * Restart: fresh cubit reads the reset store normally
+        final relaunched = newCubit(_DeviceAuth(deviceSecure: true));
+        await pumpEventQueue();
+        expect(relaunched.state.status, SecurityStatus.unlocked);
+        expect(relaunched.state.loadFailed, isFalse);
+        await relaunched.close();
+        await cubit.close();
+      },
+    );
 
     test('reset is refused when settings loaded fine (not a bypass)', () async {
       await seed(secure: {_key: _pinLock()});
@@ -287,35 +325,50 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('no credential: retry + diagnostics + copy, no reset, still hidden', (
-      tester,
-    ) async {
-      await seed(secure: {_key: _pinLock()});
-      String? copied;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            copied = (call.arguments as Map)['text'] as String?;
-          }
-          return null;
-        },
-      );
-      final cubit = newCubit(_DeviceAuth(deviceSecure: false), _BrokenReadStorage());
-      await tester.pumpWidget(host(cubit));
-      await settle(tester);
+    testWidgets(
+      'no credential: retry + diagnostics + copy, no reset, still hidden',
+      (tester) async {
+        await seed(secure: {_key: _pinLock()});
+        String? copied;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copied = (call.arguments as Map)['text'] as String?;
+            }
+            return null;
+          },
+        );
+        final cubit = newCubit(
+          _DeviceAuth(deviceSecure: false),
+          _BrokenReadStorage(),
+        );
+        await tester.pumpWidget(host(cubit));
+        await settle(tester);
 
-      expect(find.text('BALANCE-SECRET'), findsNothing);
-      expect(find.byKey(const ValueKey('security-load-retry')), findsOneWidget);
-      expect(find.byKey(const ValueKey('security-no-device-credential')), findsOneWidget);
-      expect(find.byKey(const ValueKey('security-reset-lock')), findsNothing);
-      expect(find.byKey(const ValueKey('security-diagnostics')), findsOneWidget);
+        expect(find.text('BALANCE-SECRET'), findsNothing);
+        expect(
+          find.byKey(const ValueKey('security-load-retry')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('security-no-device-credential')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('security-reset-lock')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('security-diagnostics')),
+          findsOneWidget,
+        );
 
-      await tester.tap(find.byKey(const ValueKey('security-copy-diagnostics')));
-      await tester.pumpAndSettle();
-      expect(copied, contains('lockHint=unknown'));
-      await cubit.close();
-    });
+        await tester.tap(
+          find.byKey(const ValueKey('security-copy-diagnostics')),
+        );
+        await tester.pumpAndSettle();
+        expect(copied, contains('lockHint=unknown'));
+        await cubit.close();
+      },
+    );
 
     testWidgets('with credential: reset needs confirmation then device auth', (
       tester,
@@ -329,14 +382,18 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('security-reset-lock')));
       await tester.pumpAndSettle();
       expect(auth.prompts, 0, reason: 'confirmation first');
-      await tester.tap(find.byKey(const ValueKey('security-reset-lock-cancel')));
+      await tester.tap(
+        find.byKey(const ValueKey('security-reset-lock-cancel')),
+      );
       await tester.pumpAndSettle();
       expect(auth.prompts, 0);
       expect(find.text('BALANCE-SECRET'), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('security-reset-lock')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('security-reset-lock-confirm')));
+      await tester.tap(
+        find.byKey(const ValueKey('security-reset-lock-confirm')),
+      );
       await settle(tester);
       expect(auth.prompts, 1);
       expect(find.text('BALANCE-SECRET'), findsOneWidget);

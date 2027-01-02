@@ -31,7 +31,9 @@ void main() {
       expect(BulkCopyTransactionValidator.amount('1000'), isNull);
     });
 
-    testWidgets('strips "." thousands separators before parsing', (tester) async {
+    testWidgets('strips "." thousands separators before parsing', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(BulkCopyTransactionValidator.amount('2.500'), isNull);
     });
@@ -68,7 +70,9 @@ void main() {
   });
 
   group('optional fields', () {
-    testWidgets('categoryUlid and transactionDate are always valid', (tester) async {
+    testWidgets('categoryUlid and transactionDate are always valid', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(BulkCopyTransactionValidator.categoryUlid(null), isNull);
       expect(BulkCopyTransactionValidator.transactionDate(null), isNull);

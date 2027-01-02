@@ -83,10 +83,11 @@ void main() {
       // * Back on the list, the new category should be visible...
       expect(find.text('Groceries'), findsOneWidget);
       // * ...and it must actually be in the database, not just in memory.
-      final created = (await app.categoryRepository
-              .getCategories(const GetCategoriesParams())
-              .run())
-          .fold((_) => <Category>[], (s) => s.data ?? []);
+      final created =
+          (await app.categoryRepository
+                  .getCategories(const GetCategoriesParams())
+                  .run())
+              .fold((_) => <Category>[], (s) => s.data ?? []);
       expect(created.any((c) => c.name == 'Groceries'), isTrue);
 
       // * Long-press to open the batch-delete sheet, then delete it.
@@ -102,15 +103,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Groceries'), findsNothing);
-      final remaining = (await app.categoryRepository
-              .getCategories(const GetCategoriesParams())
-              .run())
-          .fold((_) => <Category>[], (s) => s.data ?? []);
+      final remaining =
+          (await app.categoryRepository
+                  .getCategories(const GetCategoriesParams())
+                  .run())
+              .fold((_) => <Category>[], (s) => s.data ?? []);
       expect(remaining.any((c) => c.name == 'Groceries'), isFalse);
     },
   );
 
-  testWidgets('switching to the Expense tab filters out income categories', (tester) async {
+  testWidgets('switching to the Expense tab filters out income categories', (
+    tester,
+  ) async {
     await app.categoryRepository
         .createCategory(
           const CreateCategoryParams(name: 'Salary', type: CategoryType.income),
@@ -129,7 +133,10 @@ void main() {
     // * "Expense" also appears as a per-card type label, so scope the tap
     // * to the TabBar itself.
     await tester.tap(
-      find.descendant(of: find.byType(TabBar), matching: find.text(LocaleKeys.categoryScreenTabExpense.tr())),
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text(LocaleKeys.categoryScreenTabExpense.tr()),
+      ),
     );
     await tester.pumpAndSettle();
 

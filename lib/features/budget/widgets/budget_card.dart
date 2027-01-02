@@ -177,7 +177,9 @@ class BudgetCard extends StatelessWidget {
               ? (p.isUnknown
                         ? LocaleKeys.budgetCardOverspentAtLeast
                         : LocaleKeys.budgetCardOverspent)
-                    .tr(namedArgs: {'amount': _amount(context, -p.remaining, p)})
+                    .tr(
+                      namedArgs: {'amount': _amount(context, -p.remaining, p)},
+                    )
               : LocaleKeys.budgetCardRemaining.tr(
                   namedArgs: {'amount': _amount(context, p.remaining, p)},
                 ),

@@ -18,7 +18,10 @@ void main() {
 
   setUp(() async {
     testStore = await ObjectBoxTestStore.open();
-    repository = CategoryRepositoryImpl(testStore.storage, FakeAppFileStorage());
+    repository = CategoryRepositoryImpl(
+      testStore.storage,
+      FakeAppFileStorage(),
+    );
   });
 
   tearDown(() => testStore.close());
@@ -29,7 +32,10 @@ void main() {
       setUp: () async {
         await repository
             .createCategory(
-              const CreateCategoryParams(name: 'Salary', type: CategoryType.income),
+              const CreateCategoryParams(
+                name: 'Salary',
+                type: CategoryType.income,
+              ),
             )
             .run();
       },
@@ -65,11 +71,16 @@ void main() {
       build: () => CategoryBloc(repository),
       act: (bloc) => bloc.add(
         const CategoryCreated(
-          params: CreateCategoryParams(name: 'Food', type: CategoryType.expense),
+          params: CreateCategoryParams(
+            name: 'Food',
+            type: CategoryType.expense,
+          ),
         ),
       ),
       expect: () => [
-        predicate<CategoryState>((s) => s.writeStatus == CategoryWriteStatus.loading),
+        predicate<CategoryState>(
+          (s) => s.writeStatus == CategoryWriteStatus.loading,
+        ),
         predicate<CategoryState>(
           (s) =>
               s.writeStatus == CategoryWriteStatus.success &&
@@ -92,8 +103,12 @@ void main() {
         ),
       ),
       expect: () => [
-        predicate<CategoryState>((s) => s.writeStatus == CategoryWriteStatus.loading),
-        predicate<CategoryState>((s) => s.writeStatus == CategoryWriteStatus.failure),
+        predicate<CategoryState>(
+          (s) => s.writeStatus == CategoryWriteStatus.loading,
+        ),
+        predicate<CategoryState>(
+          (s) => s.writeStatus == CategoryWriteStatus.failure,
+        ),
       ],
     );
   });
@@ -104,7 +119,10 @@ void main() {
       setUp: () async {
         await repository
             .createCategory(
-              const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
+              const CreateCategoryParams(
+                name: 'Food',
+                type: CategoryType.expense,
+              ),
             )
             .run();
       },
@@ -115,13 +133,19 @@ void main() {
         final ulid = bloc.state.categories.single.ulid;
         bloc.add(
           CategoryUpdated(
-            params: UpdateCategoryParams(ulid: ulid, name: 'Groceries', type: null),
+            params: UpdateCategoryParams(
+              ulid: ulid,
+              name: 'Groceries',
+              type: null,
+            ),
           ),
         );
       },
       skip: 2,
       expect: () => [
-        predicate<CategoryState>((s) => s.writeStatus == CategoryWriteStatus.loading),
+        predicate<CategoryState>(
+          (s) => s.writeStatus == CategoryWriteStatus.loading,
+        ),
         predicate<CategoryState>(
           (s) =>
               s.writeStatus == CategoryWriteStatus.success &&
@@ -137,7 +161,10 @@ void main() {
       setUp: () async {
         await repository
             .createCategory(
-              const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
+              const CreateCategoryParams(
+                name: 'Food',
+                type: CategoryType.expense,
+              ),
             )
             .run();
       },
@@ -150,9 +177,13 @@ void main() {
       },
       skip: 2,
       expect: () => [
-        predicate<CategoryState>((s) => s.writeStatus == CategoryWriteStatus.loading),
         predicate<CategoryState>(
-          (s) => s.writeStatus == CategoryWriteStatus.success && s.categories.isEmpty,
+          (s) => s.writeStatus == CategoryWriteStatus.loading,
+        ),
+        predicate<CategoryState>(
+          (s) =>
+              s.writeStatus == CategoryWriteStatus.success &&
+              s.categories.isEmpty,
         ),
       ],
     );
@@ -162,8 +193,12 @@ void main() {
       build: () => CategoryBloc(repository),
       act: (bloc) => bloc.add(const CategoryDeleted(ulid: 'unknown')),
       expect: () => [
-        predicate<CategoryState>((s) => s.writeStatus == CategoryWriteStatus.loading),
-        predicate<CategoryState>((s) => s.writeStatus == CategoryWriteStatus.failure),
+        predicate<CategoryState>(
+          (s) => s.writeStatus == CategoryWriteStatus.loading,
+        ),
+        predicate<CategoryState>(
+          (s) => s.writeStatus == CategoryWriteStatus.failure,
+        ),
       ],
     );
   });
@@ -174,12 +209,18 @@ void main() {
       setUp: () async {
         await repository
             .createCategory(
-              const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
+              const CreateCategoryParams(
+                name: 'Food',
+                type: CategoryType.expense,
+              ),
             )
             .run();
         await repository
             .createCategory(
-              const CreateCategoryParams(name: 'Transport', type: CategoryType.expense),
+              const CreateCategoryParams(
+                name: 'Transport',
+                type: CategoryType.expense,
+              ),
             )
             .run();
       },
@@ -208,8 +249,12 @@ void main() {
       ),
       act: (bloc) => bloc.add(const CategoryFilterCleared()),
       expect: () => [
-        predicate<CategoryState>((s) => s.status == CategoryStatus.loading && !s.hasActiveFilters),
-        predicate<CategoryState>((s) => s.status == CategoryStatus.success && !s.hasActiveFilters),
+        predicate<CategoryState>(
+          (s) => s.status == CategoryStatus.loading && !s.hasActiveFilters,
+        ),
+        predicate<CategoryState>(
+          (s) => s.status == CategoryStatus.success && !s.hasActiveFilters,
+        ),
       ],
     );
   });
@@ -241,12 +286,18 @@ void main() {
       setUp: () async {
         await repository
             .createCategory(
-              const CreateCategoryParams(name: 'Food', type: CategoryType.expense),
+              const CreateCategoryParams(
+                name: 'Food',
+                type: CategoryType.expense,
+              ),
             )
             .run();
         await repository
             .createCategory(
-              const CreateCategoryParams(name: 'Salary', type: CategoryType.income),
+              const CreateCategoryParams(
+                name: 'Salary',
+                type: CategoryType.income,
+              ),
             )
             .run();
       },

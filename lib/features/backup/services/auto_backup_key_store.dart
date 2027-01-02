@@ -44,7 +44,9 @@ class AutoBackupKeyStore {
     try {
       raw = await _storage.read(key: storageKey);
     } catch (e) {
-      talker.error('[AutoBackupKeyStore] kunci tidak terbaca: ${e.runtimeType}');
+      talker.error(
+        '[AutoBackupKeyStore] kunci tidak terbaca: ${e.runtimeType}',
+      );
       throw const AutoBackupKeyException('unreadable');
     }
     if (raw == null || raw.isEmpty) return null;
@@ -142,7 +144,9 @@ class AutoBackupKeyStore {
     try {
       await _storage.delete(key: storageKey);
     } catch (e) {
-      talker.error('[AutoBackupKeyStore] gagal menghapus kunci: ${e.runtimeType}');
+      talker.error(
+        '[AutoBackupKeyStore] gagal menghapus kunci: ${e.runtimeType}',
+      );
       await _storage.write(key: storageKey, value: '');
     }
   }

@@ -10,22 +10,30 @@ void main() {
       expect(PinValidator.pin(null, 6), isNotNull);
     });
 
-    testWidgets('rejects a value shorter than the expected length', (tester) async {
+    testWidgets('rejects a value shorter than the expected length', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(PinValidator.pin('123', 6), isNotNull);
     });
 
-    testWidgets('rejects a value longer than the expected length', (tester) async {
+    testWidgets('rejects a value longer than the expected length', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(PinValidator.pin('1234567', 6), isNotNull);
     });
 
-    testWidgets('accepts a value matching the expected 6-digit length', (tester) async {
+    testWidgets('accepts a value matching the expected 6-digit length', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(PinValidator.pin('123456', 6), isNull);
     });
 
-    testWidgets('accepts a value matching the expected 4-digit length', (tester) async {
+    testWidgets('accepts a value matching the expected 4-digit length', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(PinValidator.pin('1234', 4), isNull);
     });
@@ -47,12 +55,16 @@ void main() {
       expect(PinValidator.confirmPin('123456', '123456'), isNull);
     });
 
-    testWidgets('rejects when confirmation is null but pin is not', (tester) async {
+    testWidgets('rejects when confirmation is null but pin is not', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(PinValidator.confirmPin('123456', null), isNotNull);
     });
 
-    testWidgets('treats both null as matching (no mismatch reported)', (tester) async {
+    testWidgets('treats both null as matching (no mismatch reported)', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(PinValidator.confirmPin(null, null), isNull);
     });

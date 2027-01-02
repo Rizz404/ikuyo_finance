@@ -41,7 +41,9 @@ void main() {
     double balance = 0,
   }) async {
     final result = await assetRepository
-        .createAsset(CreateAssetParams(name: name, type: type, balance: balance))
+        .createAsset(
+          CreateAssetParams(name: name, type: type, balance: balance),
+        )
         .run();
     return result.getOrElse((_) => throw Exception()).data!;
   }
@@ -73,12 +75,19 @@ void main() {
       },
       build: () => TransactionBloc(repository),
       act: (bloc) => bloc.add(
-        TransactionFetched(startDate: DateTime(2026, 1, 1), endDate: DateTime(2026, 1, 31)),
+        TransactionFetched(
+          startDate: DateTime(2026, 1, 1),
+          endDate: DateTime(2026, 1, 31),
+        ),
       ),
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
         predicate<TransactionState>(
-          (s) => s.status == TransactionStatus.success && s.transactions.length == 1,
+          (s) => s.status == TransactionStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) =>
+              s.status == TransactionStatus.success &&
+              s.transactions.length == 1,
         ),
       ],
     );
@@ -87,12 +96,18 @@ void main() {
       'emits an empty success state when nothing matches',
       build: () => TransactionBloc(repository),
       act: (bloc) => bloc.add(
-        TransactionFetched(startDate: DateTime(2026, 1, 1), endDate: DateTime(2026, 1, 31)),
+        TransactionFetched(
+          startDate: DateTime(2026, 1, 1),
+          endDate: DateTime(2026, 1, 31),
+        ),
       ),
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
         predicate<TransactionState>(
-          (s) => s.status == TransactionStatus.success && s.transactions.isEmpty,
+          (s) => s.status == TransactionStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) =>
+              s.status == TransactionStatus.success && s.transactions.isEmpty,
         ),
       ],
     );
@@ -114,9 +129,13 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) => bloc.add(const TransactionFetched()),
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
         predicate<TransactionState>(
-          (s) => s.status == TransactionStatus.success && s.transactions.length == 1,
+          (s) => s.status == TransactionStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) =>
+              s.status == TransactionStatus.success &&
+              s.transactions.length == 1,
         ),
       ],
     );
@@ -142,14 +161,21 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) async {
         bloc.add(
-          TransactionFetched(startDate: DateTime(2026, 1, 1), endDate: DateTime(2026, 1, 31)),
+          TransactionFetched(
+            startDate: DateTime(2026, 1, 1),
+            endDate: DateTime(2026, 1, 31),
+          ),
         );
-        await bloc.stream.firstWhere((s) => s.status == TransactionStatus.success);
+        await bloc.stream.firstWhere(
+          (s) => s.status == TransactionStatus.success,
+        );
         bloc.add(const TransactionFetchedMore());
       },
       skip: 2,
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loadingMore),
+        predicate<TransactionState>(
+          (s) => s.status == TransactionStatus.loadingMore,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.status == TransactionStatus.success &&
@@ -190,9 +216,13 @@ void main() {
       ),
       act: (bloc) => bloc.add(const TransactionRefreshed()),
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
         predicate<TransactionState>(
-          (s) => s.status == TransactionStatus.success && s.transactions.length == 1,
+          (s) => s.status == TransactionStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) =>
+              s.status == TransactionStatus.success &&
+              s.transactions.length == 1,
         ),
       ],
     );
@@ -226,7 +256,9 @@ void main() {
       act: (bloc) => bloc.add(const TransactionSearched(query: 'groc')),
       wait: const Duration(milliseconds: 350),
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
+        predicate<TransactionState>(
+          (s) => s.status == TransactionStatus.loading,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.status == TransactionStatus.success &&
@@ -256,18 +288,25 @@ void main() {
       },
       build: () => TransactionBloc(repository),
       act: (bloc) async {
-        final asset = (await repository.getTransactions(const GetTransactionsParams()).run())
-            .getOrElse((_) => throw Exception())
-            .data!
-            .firstWhere((t) => t.amountMinor == 100)
-            .asset
-            .target!;
+        final asset =
+            (await repository
+                    .getTransactions(const GetTransactionsParams())
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!
+                .firstWhere((t) => t.amountMinor == 100)
+                .asset
+                .target!;
         bloc.add(TransactionFiltered(assetUlid: asset.ulid));
       },
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
         predicate<TransactionState>(
-          (s) => s.status == TransactionStatus.success && s.transactions.length == 1,
+          (s) => s.status == TransactionStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) =>
+              s.status == TransactionStatus.success &&
+              s.transactions.length == 1,
         ),
       ],
     );
@@ -277,8 +316,14 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) async {
         final asset = await createAsset();
-        final food = await createCategory(name: 'Food', type: CategoryType.expense);
-        final salary = await createCategory(name: 'Salary', type: CategoryType.income);
+        final food = await createCategory(
+          name: 'Food',
+          type: CategoryType.expense,
+        );
+        final salary = await createCategory(
+          name: 'Salary',
+          type: CategoryType.income,
+        );
         await repository
             .createTransaction(
               CreateTransactionParams(
@@ -300,7 +345,9 @@ void main() {
         bloc.add(TransactionFiltered(categoryUlid: food.ulid));
       },
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
+        predicate<TransactionState>(
+          (s) => s.status == TransactionStatus.loading,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.status == TransactionStatus.success &&
@@ -317,18 +364,27 @@ void main() {
       setUp: () async {
         final asset = await createAsset();
         await repository
-            .createTransaction(CreateTransactionParams(assetUlid: asset.ulid, amount: 300))
+            .createTransaction(
+              CreateTransactionParams(assetUlid: asset.ulid, amount: 300),
+            )
             .run();
         await repository
-            .createTransaction(CreateTransactionParams(assetUlid: asset.ulid, amount: 100))
+            .createTransaction(
+              CreateTransactionParams(assetUlid: asset.ulid, amount: 100),
+            )
             .run();
       },
       build: () => TransactionBloc(repository),
       act: (bloc) => bloc.add(
-        const TransactionSorted(sortBy: TransactionSortBy.amount, sortOrder: SortOrder.ascending),
+        const TransactionSorted(
+          sortBy: TransactionSortBy.amount,
+          sortOrder: SortOrder.ascending,
+        ),
       ),
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
+        predicate<TransactionState>(
+          (s) => s.status == TransactionStatus.loading,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.status == TransactionStatus.success &&
@@ -350,7 +406,9 @@ void main() {
       ),
       act: (bloc) => bloc.add(const TransactionFilterCleared()),
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
+        predicate<TransactionState>(
+          (s) => s.status == TransactionStatus.loading,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.status == TransactionStatus.success &&
@@ -379,9 +437,12 @@ void main() {
             .run();
       },
       build: () => TransactionBloc(repository),
-      act: (bloc) => bloc.add(TransactionMonthChanged(month: DateTime(2025, 3))),
+      act: (bloc) =>
+          bloc.add(TransactionMonthChanged(month: DateTime(2025, 3))),
       expect: () => [
-        predicate<TransactionState>((s) => s.status == TransactionStatus.loading),
+        predicate<TransactionState>(
+          (s) => s.status == TransactionStatus.loading,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.status == TransactionStatus.success &&
@@ -410,7 +471,9 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) => bloc.add(const TransactionYearChanged(year: 2024)),
       expect: () => [
-        predicate<TransactionState>((s) => s.yearStatus == TransactionStatus.loading),
+        predicate<TransactionState>(
+          (s) => s.yearStatus == TransactionStatus.loading,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.yearStatus == TransactionStatus.success &&
@@ -435,7 +498,9 @@ void main() {
         );
       },
       expect: () => [
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.loading),
+        predicate<TransactionState>(
+          (s) => s.writeStatus == TransactionWriteStatus.loading,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.writeStatus == TransactionWriteStatus.success &&
@@ -454,8 +519,12 @@ void main() {
         ),
       ),
       expect: () => [
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.loading),
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.failure),
+        predicate<TransactionState>(
+          (s) => s.writeStatus == TransactionWriteStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) => s.writeStatus == TransactionWriteStatus.failure,
+        ),
       ],
     );
   });
@@ -476,7 +545,9 @@ void main() {
         );
       },
       expect: () => [
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.loading),
+        predicate<TransactionState>(
+          (s) => s.writeStatus == TransactionWriteStatus.loading,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.writeStatus == TransactionWriteStatus.success &&
@@ -494,14 +565,19 @@ void main() {
         bloc.add(
           TransactionBulkCreated(
             paramsList: [
-              const CreateTransactionParams(assetUlid: 'unknown-asset', amount: 10),
+              const CreateTransactionParams(
+                assetUlid: 'unknown-asset',
+                amount: 10,
+              ),
               CreateTransactionParams(assetUlid: asset.ulid, amount: 20),
             ],
           ),
         );
       },
       expect: () => [
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.loading),
+        predicate<TransactionState>(
+          (s) => s.writeStatus == TransactionWriteStatus.loading,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.writeStatus == TransactionWriteStatus.success &&
@@ -532,13 +608,21 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) async {
         bloc.add(const TransactionFetched());
-        await bloc.stream.firstWhere((s) => s.status == TransactionStatus.success);
+        await bloc.stream.firstWhere(
+          (s) => s.status == TransactionStatus.success,
+        );
         final ulid = bloc.state.transactions.single.ulid;
-        bloc.add(TransactionUpdated(params: UpdateTransactionParams(ulid: ulid, amount: 250)));
+        bloc.add(
+          TransactionUpdated(
+            params: UpdateTransactionParams(ulid: ulid, amount: 250),
+          ),
+        );
       },
       skip: 2,
       expect: () => [
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.loading),
+        predicate<TransactionState>(
+          (s) => s.writeStatus == TransactionWriteStatus.loading,
+        ),
         predicate<TransactionState>(
           (s) =>
               s.writeStatus == TransactionWriteStatus.success &&
@@ -551,11 +635,17 @@ void main() {
       'emits writeFailure for an unknown ulid',
       build: () => TransactionBloc(repository),
       act: (bloc) => bloc.add(
-        const TransactionUpdated(params: UpdateTransactionParams(ulid: 'unknown', amount: 10)),
+        const TransactionUpdated(
+          params: UpdateTransactionParams(ulid: 'unknown', amount: 10),
+        ),
       ),
       expect: () => [
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.loading),
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.failure),
+        predicate<TransactionState>(
+          (s) => s.writeStatus == TransactionWriteStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) => s.writeStatus == TransactionWriteStatus.failure,
+        ),
       ],
     );
   });
@@ -578,15 +668,21 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) async {
         bloc.add(const TransactionFetched());
-        await bloc.stream.firstWhere((s) => s.status == TransactionStatus.success);
+        await bloc.stream.firstWhere(
+          (s) => s.status == TransactionStatus.success,
+        );
         final ulid = bloc.state.transactions.single.ulid;
         bloc.add(TransactionDeleted(ulid: ulid));
       },
       skip: 2,
       expect: () => [
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.loading),
         predicate<TransactionState>(
-          (s) => s.writeStatus == TransactionWriteStatus.success && s.transactions.isEmpty,
+          (s) => s.writeStatus == TransactionWriteStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) =>
+              s.writeStatus == TransactionWriteStatus.success &&
+              s.transactions.isEmpty,
         ),
       ],
     );
@@ -596,8 +692,12 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) => bloc.add(const TransactionDeleted(ulid: 'unknown')),
       expect: () => [
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.loading),
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.failure),
+        predicate<TransactionState>(
+          (s) => s.writeStatus == TransactionWriteStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) => s.writeStatus == TransactionWriteStatus.failure,
+        ),
       ],
     );
   });
@@ -608,25 +708,43 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) async {
         final asset = await createAsset();
-        final first = (await repository
-                .createTransaction(CreateTransactionParams(assetUlid: asset.ulid, amount: 10))
-                .run())
-            .getOrElse((_) => throw Exception())
-            .data!;
-        final second = (await repository
-                .createTransaction(CreateTransactionParams(assetUlid: asset.ulid, amount: 20))
-                .run())
-            .getOrElse((_) => throw Exception())
-            .data!;
+        final first =
+            (await repository
+                    .createTransaction(
+                      CreateTransactionParams(
+                        assetUlid: asset.ulid,
+                        amount: 10,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
+        final second =
+            (await repository
+                    .createTransaction(
+                      CreateTransactionParams(
+                        assetUlid: asset.ulid,
+                        amount: 20,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
         bloc.add(const TransactionFetched());
-        await bloc.stream.firstWhere((s) => s.status == TransactionStatus.success);
+        await bloc.stream.firstWhere(
+          (s) => s.status == TransactionStatus.success,
+        );
         bloc.add(TransactionBatchDeleted(ulids: [first.ulid, second.ulid]));
       },
       skip: 2,
       expect: () => [
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.loading),
         predicate<TransactionState>(
-          (s) => s.writeStatus == TransactionWriteStatus.success && s.transactions.isEmpty,
+          (s) => s.writeStatus == TransactionWriteStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) =>
+              s.writeStatus == TransactionWriteStatus.success &&
+              s.transactions.isEmpty,
         ),
       ],
     );
@@ -636,20 +754,34 @@ void main() {
       build: () => TransactionBloc(repository),
       act: (bloc) async {
         final asset = await createAsset();
-        final created = (await repository
-                .createTransaction(CreateTransactionParams(assetUlid: asset.ulid, amount: 10))
-                .run())
-            .getOrElse((_) => throw Exception())
-            .data!;
+        final created =
+            (await repository
+                    .createTransaction(
+                      CreateTransactionParams(
+                        assetUlid: asset.ulid,
+                        amount: 10,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
         bloc.add(const TransactionFetched());
-        await bloc.stream.firstWhere((s) => s.status == TransactionStatus.success);
-        bloc.add(TransactionBatchDeleted(ulids: [created.ulid, 'unknown-ulid']));
+        await bloc.stream.firstWhere(
+          (s) => s.status == TransactionStatus.success,
+        );
+        bloc.add(
+          TransactionBatchDeleted(ulids: [created.ulid, 'unknown-ulid']),
+        );
       },
       skip: 2,
       expect: () => [
-        predicate<TransactionState>((s) => s.writeStatus == TransactionWriteStatus.loading),
         predicate<TransactionState>(
-          (s) => s.writeStatus == TransactionWriteStatus.failure && s.transactions.isEmpty,
+          (s) => s.writeStatus == TransactionWriteStatus.loading,
+        ),
+        predicate<TransactionState>(
+          (s) =>
+              s.writeStatus == TransactionWriteStatus.failure &&
+              s.transactions.isEmpty,
         ),
       ],
     );

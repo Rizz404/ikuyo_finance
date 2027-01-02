@@ -19,32 +19,36 @@ void main() {
   setUp(() async => store = await ObjectBoxTestStore.open());
   tearDown(() => store.close());
 
-  test('monthly statistics include a transaction in the final second',
-      () async {
-    final asset = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
-    store.storage.box<Asset>().put(asset);
-    final cat = Category(name: 'Food', type: CategoryType.expense.index);
-    store.storage.box<Category>().put(cat);
-    store.storage.box<Transaction>().put(
-      Transaction(
-        amountMinor: 50,
-        transactionDate: DateTime(2026, 1, 31, 23, 59, 59, 500),
-      )
-        ..asset.target = asset
-        ..category.target = cat,
-    );
+  test(
+    'monthly statistics include a transaction in the final second',
+    () async {
+      final asset = Asset(name: 'Cash', type: 0, openingBalanceMinor: 0);
+      store.storage.box<Asset>().put(asset);
+      final cat = Category(name: 'Food', type: CategoryType.expense.index);
+      store.storage.box<Category>().put(cat);
+      store.storage.box<Transaction>().put(
+        Transaction(
+            amountMinor: 50,
+            transactionDate: DateTime(2026, 1, 31, 23, 59, 59, 500),
+          )
+          ..asset.target = asset
+          ..category.target = cat,
+      );
 
-    final period = StatisticPeriod.monthly(referenceDate: DateTime(2026, 1, 15));
-    final result = await TransactionRepositoryImpl(store.storage)
-        .getStatisticSummary(
-          GetStatisticParams(
-            startDate: period.startDate,
-            endDate: period.endDate,
-          ),
-        )
-        .run();
-    expect(result.getOrElse((f) => throw f).data!.totalExpense, 50);
-  });
+      final period = StatisticPeriod.monthly(
+        referenceDate: DateTime(2026, 1, 15),
+      );
+      final result = await TransactionRepositoryImpl(store.storage)
+          .getStatisticSummary(
+            GetStatisticParams(
+              startDate: period.startDate,
+              endDate: period.endDate,
+            ),
+          )
+          .run();
+      expect(result.getOrElse((f) => throw f).data!.totalExpense, 50);
+    },
+  );
 
   test('every period end is the last millisecond of its final day', () {
     final ref = DateTime(2026, 3, 18);

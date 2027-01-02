@@ -44,9 +44,9 @@ PlatformFile _file(String name) =>
     PlatformFile(name: name, size: 10, path: '/tmp/$name');
 
 Widget _host(Widget child) => MaterialApp(
-      theme: AppTheme.lightTheme,
-      home: Scaffold(body: FormBuilder(child: child)),
-    );
+  theme: AppTheme.lightTheme,
+  home: Scaffold(body: FormBuilder(child: child)),
+);
 
 void main() {
   setUpAll(bootstrapTestLogger);
@@ -58,21 +58,29 @@ void main() {
     talker.cleanHistory();
   });
 
-  bool loggedPickError() => talker.history
-      .any((e) => (e.message ?? '').contains('Error picking files'));
+  bool loggedPickError() => talker.history.any(
+    (e) => (e.message ?? '').contains('Error picking files'),
+  );
 
-  testWidgets('SHARED-7 maxFiles is enforced across repeated picks',
-      (tester) async {
+  testWidgets('SHARED-7 maxFiles is enforced across repeated picks', (
+    tester,
+  ) async {
     final picked = <List<PlatformFile>?>[];
-    await tester.pumpWidget(_host(AppFilePicker(
-      name: 'files',
-      allowMultiple: true,
-      maxFiles: 2,
-      onChanged: picked.add,
-    )));
+    await tester.pumpWidget(
+      _host(
+        AppFilePicker(
+          name: 'files',
+          allowMultiple: true,
+          maxFiles: 2,
+          onChanged: picked.add,
+        ),
+      ),
+    );
 
     await tester.tap(find.byIcon(Icons.upload_file_outlined));
-    picker.calls.last.complete(FilePickerResult([_file('a.pdf'), _file('b.pdf')]));
+    picker.calls.last.complete(
+      FilePickerResult([_file('a.pdf'), _file('b.pdf')]),
+    );
     await tester.pump();
     await tester.tap(find.byIcon(Icons.upload_file_outlined));
     picker.calls.last.complete(FilePickerResult([_file('c.pdf')]));
@@ -85,8 +93,9 @@ void main() {
     expect(picked.last, hasLength(2));
   });
 
-  testWidgets('SHARED-7 a pick completing after dispose does not setState',
-      (tester) async {
+  testWidgets('SHARED-7 a pick completing after dispose does not setState', (
+    tester,
+  ) async {
     await tester.pumpWidget(_host(const AppFilePicker(name: 'files')));
     await tester.tap(find.byIcon(Icons.upload_file_outlined));
     await tester.pumpWidget(_host(const SizedBox()));
@@ -98,13 +107,13 @@ void main() {
     expect(loggedPickError(), isFalse);
   });
 
-  testWidgets('SHARED-7 removing a file does not mutate initialFiles',
-      (tester) async {
+  testWidgets('SHARED-7 removing a file does not mutate initialFiles', (
+    tester,
+  ) async {
     final initial = List<PlatformFile>.unmodifiable([_file('a.pdf')]);
-    await tester.pumpWidget(_host(AppFilePicker(
-      name: 'files',
-      initialFiles: initial,
-    )));
+    await tester.pumpWidget(
+      _host(AppFilePicker(name: 'files', initialFiles: initial)),
+    );
 
     await tester.tap(find.byIcon(Icons.close));
     await tester.pump();
@@ -114,20 +123,25 @@ void main() {
     expect(initial, hasLength(1));
   });
 
-  testWidgets('SHARED-8 search completing after dispose does not setState',
-      (tester) async {
+  testWidgets('SHARED-8 search completing after dispose does not setState', (
+    tester,
+  ) async {
     final pending = Completer<List<String>>();
     var searchStarted = false;
-    await tester.pumpWidget(_host(AppSearchField<String>(
-      name: 'q',
-      enableAutocomplete: true,
-      onSearch: (_) {
-        searchStarted = true;
-        return pending.future;
-      },
-      itemDisplayMapper: (s) => s,
-      itemValueMapper: (s) => s,
-    )));
+    await tester.pumpWidget(
+      _host(
+        AppSearchField<String>(
+          name: 'q',
+          enableAutocomplete: true,
+          onSearch: (_) {
+            searchStarted = true;
+            return pending.future;
+          },
+          itemDisplayMapper: (s) => s,
+          itemValueMapper: (s) => s,
+        ),
+      ),
+    );
 
     await tester.enterText(find.byType(TextField), 'abc');
     // * Debounce membandingkan jam dinding: tunggu waktu nyata
@@ -143,19 +157,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('SHARED-8 a debounce pending at dispose does not search',
-      (tester) async {
+  testWidgets('SHARED-8 a debounce pending at dispose does not search', (
+    tester,
+  ) async {
     var searches = 0;
-    await tester.pumpWidget(_host(AppSearchField<String>(
-      name: 'q',
-      enableAutocomplete: true,
-      onSearch: (_) async {
-        searches++;
-        return const [];
-      },
-      itemDisplayMapper: (s) => s,
-      itemValueMapper: (s) => s,
-    )));
+    await tester.pumpWidget(
+      _host(
+        AppSearchField<String>(
+          name: 'q',
+          enableAutocomplete: true,
+          onSearch: (_) async {
+            searches++;
+            return const [];
+          },
+          itemDisplayMapper: (s) => s,
+          itemValueMapper: (s) => s,
+        ),
+      ),
+    );
 
     await tester.enterText(find.byType(TextField), 'abc');
     await tester.pumpWidget(_host(const SizedBox()));

@@ -35,7 +35,10 @@ void main() {
 
     testWidgets('accepts a non-null value', (tester) async {
       await loadTestLocale(tester);
-      expect(CreateAutoGroupValidator.frequency(AutoScheduleFrequency.daily), isNull);
+      expect(
+        CreateAutoGroupValidator.frequency(AutoScheduleFrequency.daily),
+        isNull,
+      );
     });
   });
 
@@ -76,7 +79,10 @@ void main() {
     testWidgets('required and validated for monthly frequency', (tester) async {
       await loadTestLocale(tester);
       expect(
-        CreateAutoGroupValidator.dayOfMonth(null, AutoScheduleFrequency.monthly),
+        CreateAutoGroupValidator.dayOfMonth(
+          null,
+          AutoScheduleFrequency.monthly,
+        ),
         isNotNull,
       );
       expect(
@@ -84,7 +90,10 @@ void main() {
         isNotNull,
       );
       expect(
-        CreateAutoGroupValidator.dayOfMonth('abc', AutoScheduleFrequency.monthly),
+        CreateAutoGroupValidator.dayOfMonth(
+          'abc',
+          AutoScheduleFrequency.monthly,
+        ),
         isNotNull,
       );
       expect(
@@ -92,7 +101,10 @@ void main() {
         isNotNull,
       );
       expect(
-        CreateAutoGroupValidator.dayOfMonth('29', AutoScheduleFrequency.monthly),
+        CreateAutoGroupValidator.dayOfMonth(
+          '29',
+          AutoScheduleFrequency.monthly,
+        ),
         isNotNull,
       );
       expect(
@@ -100,12 +112,17 @@ void main() {
         isNull,
       );
       expect(
-        CreateAutoGroupValidator.dayOfMonth('28', AutoScheduleFrequency.monthly),
+        CreateAutoGroupValidator.dayOfMonth(
+          '28',
+          AutoScheduleFrequency.monthly,
+        ),
         isNull,
       );
     });
 
-    testWidgets('required and validated for yearly frequency too', (tester) async {
+    testWidgets('required and validated for yearly frequency too', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(
         CreateAutoGroupValidator.dayOfMonth(null, AutoScheduleFrequency.yearly),
@@ -128,7 +145,10 @@ void main() {
         isNull,
       );
       expect(
-        CreateAutoGroupValidator.dayOfMonth(null, AutoScheduleFrequency.everyNDays),
+        CreateAutoGroupValidator.dayOfMonth(
+          null,
+          AutoScheduleFrequency.everyNDays,
+        ),
         isNull,
       );
     });
@@ -138,7 +158,10 @@ void main() {
     testWidgets('is required only when frequency is yearly', (tester) async {
       await loadTestLocale(tester);
       expect(
-        CreateAutoGroupValidator.monthOfYear(null, AutoScheduleFrequency.yearly),
+        CreateAutoGroupValidator.monthOfYear(
+          null,
+          AutoScheduleFrequency.yearly,
+        ),
         isNotNull,
       );
       expect(
@@ -146,41 +169,67 @@ void main() {
         isNull,
       );
       expect(
-        CreateAutoGroupValidator.monthOfYear(null, AutoScheduleFrequency.monthly),
+        CreateAutoGroupValidator.monthOfYear(
+          null,
+          AutoScheduleFrequency.monthly,
+        ),
         isNull,
       );
     });
   });
 
   group('CreateAutoGroupValidator.intervalDays', () {
-    testWidgets('required and validated for everyNDays frequency', (tester) async {
+    testWidgets('required and validated for everyNDays frequency', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(
-        CreateAutoGroupValidator.intervalDays(null, AutoScheduleFrequency.everyNDays),
+        CreateAutoGroupValidator.intervalDays(
+          null,
+          AutoScheduleFrequency.everyNDays,
+        ),
         isNotNull,
       );
       expect(
-        CreateAutoGroupValidator.intervalDays('', AutoScheduleFrequency.everyNDays),
+        CreateAutoGroupValidator.intervalDays(
+          '',
+          AutoScheduleFrequency.everyNDays,
+        ),
         isNotNull,
       );
       expect(
-        CreateAutoGroupValidator.intervalDays('abc', AutoScheduleFrequency.everyNDays),
+        CreateAutoGroupValidator.intervalDays(
+          'abc',
+          AutoScheduleFrequency.everyNDays,
+        ),
         isNotNull,
       );
       expect(
-        CreateAutoGroupValidator.intervalDays('0', AutoScheduleFrequency.everyNDays),
+        CreateAutoGroupValidator.intervalDays(
+          '0',
+          AutoScheduleFrequency.everyNDays,
+        ),
         isNotNull,
       );
       expect(
-        CreateAutoGroupValidator.intervalDays('-1', AutoScheduleFrequency.everyNDays),
+        CreateAutoGroupValidator.intervalDays(
+          '-1',
+          AutoScheduleFrequency.everyNDays,
+        ),
         isNotNull,
       );
       expect(
-        CreateAutoGroupValidator.intervalDays('1', AutoScheduleFrequency.everyNDays),
+        CreateAutoGroupValidator.intervalDays(
+          '1',
+          AutoScheduleFrequency.everyNDays,
+        ),
         isNull,
       );
       expect(
-        CreateAutoGroupValidator.intervalDays('365', AutoScheduleFrequency.everyNDays),
+        CreateAutoGroupValidator.intervalDays(
+          '365',
+          AutoScheduleFrequency.everyNDays,
+        ),
         isNull,
       );
     });
@@ -188,7 +237,10 @@ void main() {
     testWidgets('is optional for every other frequency', (tester) async {
       await loadTestLocale(tester);
       expect(
-        CreateAutoGroupValidator.intervalDays(null, AutoScheduleFrequency.daily),
+        CreateAutoGroupValidator.intervalDays(
+          null,
+          AutoScheduleFrequency.daily,
+        ),
         isNull,
       );
     });

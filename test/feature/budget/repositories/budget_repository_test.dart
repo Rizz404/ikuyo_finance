@@ -25,7 +25,10 @@ void main() {
   // * Budgets belong to a Category, which BudgetRepositoryImpl looks up
   // * directly via ObjectBoxStorage (no repository dependency) - so tests
   // * seed categories straight into the box.
-  Category createCategory({String name = 'Food', CategoryType type = CategoryType.expense}) {
+  Category createCategory({
+    String name = 'Food',
+    CategoryType type = CategoryType.expense,
+  }) {
     final category = Category(name: name, type: type.index);
     testStore.storage.box<Category>().put(category);
     return category;
@@ -131,7 +134,9 @@ void main() {
     });
 
     test('returns all budgets with no filters', () async {
-      final result = await repository.getBudgets(const GetBudgetsParams()).run();
+      final result = await repository
+          .getBudgets(const GetBudgetsParams())
+          .run();
 
       final success = result.getOrElse((_) => throw Exception());
       expect(success.data, hasLength(3));
@@ -154,7 +159,10 @@ void main() {
 
       final success = result.getOrElse((_) => throw Exception());
       expect(success.data, hasLength(2));
-      expect(success.data!.every((b) => b.category.target?.ulid == food.ulid), isTrue);
+      expect(
+        success.data!.every((b) => b.category.target?.ulid == food.ulid),
+        isTrue,
+      );
     });
 
     test('searches case-insensitively by category name', () async {
@@ -164,12 +172,17 @@ void main() {
 
       final success = result.getOrElse((_) => throw Exception());
       expect(success.data, hasLength(2));
-      expect(success.data!.every((b) => b.category.target?.name == 'Food'), isTrue);
+      expect(
+        success.data!.every((b) => b.category.target?.name == 'Food'),
+        isTrue,
+      );
     });
 
     test('filters by amount limit range', () async {
       final result = await repository
-          .getBudgets(const GetBudgetsParams(minAmountLimit: 600, maxAmountLimit: 1000))
+          .getBudgets(
+            const GetBudgetsParams(minAmountLimit: 600, maxAmountLimit: 1000),
+          )
           .run();
 
       final success = result.getOrElse((_) => throw Exception());
@@ -222,18 +235,23 @@ void main() {
     });
 
     test('paginates using cursor and reports hasNextPage', () async {
-      final firstPage = (await repository
-              .getBudgets(const GetBudgetsParams(limit: 2))
-              .run())
-          .getOrElse((_) => throw Exception());
+      final firstPage =
+          (await repository.getBudgets(const GetBudgetsParams(limit: 2)).run())
+              .getOrElse((_) => throw Exception());
 
       expect(firstPage.data, hasLength(2));
       expect(firstPage.cursor.hasNextPage, isTrue);
 
-      final secondPage = (await repository
-              .getBudgets(GetBudgetsParams(limit: 2, cursor: firstPage.cursor.nextCursor))
-              .run())
-          .getOrElse((_) => throw Exception());
+      final secondPage =
+          (await repository
+                  .getBudgets(
+                    GetBudgetsParams(
+                      limit: 2,
+                      cursor: firstPage.cursor.nextCursor,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception());
 
       expect(secondPage.data, hasLength(1));
       expect(secondPage.cursor.hasNextPage, isFalse);
@@ -253,18 +271,25 @@ void main() {
   group('getBudgetById', () {
     test('returns the matching budget', () async {
       final category = createCategory();
-      final created = (await repository
-              .createBudget(
-                CreateBudgetParams(categoryUlid: category.ulid, amountLimit: 1000),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createBudget(
+                    CreateBudgetParams(
+                      categoryUlid: category.ulid,
+                      amountLimit: 1000,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository.getBudgetById(ulid: created.ulid).run();
 
       expect(result.isRight(), isTrue);
-      expect(result.getOrElse((_) => throw Exception()).data!.amountLimitMinor, 1000);
+      expect(
+        result.getOrElse((_) => throw Exception()).data!.amountLimitMinor,
+        1000,
+      );
     });
 
     test('fails for an unknown ulid', () async {
@@ -277,13 +302,17 @@ void main() {
   group('updateBudget', () {
     test('updates amountLimit, period, startDate and endDate', () async {
       final category = createCategory();
-      final created = (await repository
-              .createBudget(
-                CreateBudgetParams(categoryUlid: category.ulid, amountLimit: 1000),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createBudget(
+                    CreateBudgetParams(
+                      categoryUlid: category.ulid,
+                      amountLimit: 1000,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository
           .updateBudget(
@@ -304,41 +333,55 @@ void main() {
       expect(updated.endDate, DateTime(2026, 12, 31));
     });
 
-    test('partially updates only amountLimit, leaving category untouched', () async {
-      final category = createCategory();
-      final created = (await repository
-              .createBudget(
-                CreateBudgetParams(categoryUlid: category.ulid, amountLimit: 1000),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+    test(
+      'partially updates only amountLimit, leaving category untouched',
+      () async {
+        final category = createCategory();
+        final created =
+            (await repository
+                    .createBudget(
+                      CreateBudgetParams(
+                        categoryUlid: category.ulid,
+                        amountLimit: 1000,
+                      ),
+                    )
+                    .run())
+                .getOrElse((_) => throw Exception())
+                .data!;
 
-      final result = await repository
-          .updateBudget(
-            UpdateBudgetParams(ulid: created.ulid, amountLimit: 5000),
-          )
-          .run();
+        final result = await repository
+            .updateBudget(
+              UpdateBudgetParams(ulid: created.ulid, amountLimit: 5000),
+            )
+            .run();
 
-      final updated = result.getOrElse((_) => throw Exception()).data!;
-      expect(updated.amountLimitMinor, 5000);
-      expect(updated.category.target?.ulid, category.ulid);
-    });
+        final updated = result.getOrElse((_) => throw Exception()).data!;
+        expect(updated.amountLimitMinor, 5000);
+        expect(updated.category.target?.ulid, category.ulid);
+      },
+    );
 
     test('reassigns to a different category', () async {
       final food = createCategory(name: 'Food');
       final transport = createCategory(name: 'Transport');
-      final created = (await repository
-              .createBudget(
-                CreateBudgetParams(categoryUlid: food.ulid, amountLimit: 1000),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createBudget(
+                    CreateBudgetParams(
+                      categoryUlid: food.ulid,
+                      amountLimit: 1000,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository
           .updateBudget(
-            UpdateBudgetParams(ulid: created.ulid, categoryUlid: transport.ulid),
+            UpdateBudgetParams(
+              ulid: created.ulid,
+              categoryUlid: transport.ulid,
+            ),
           )
           .run();
 
@@ -348,7 +391,9 @@ void main() {
 
     test('fails for an unknown ulid', () async {
       final result = await repository
-          .updateBudget(const UpdateBudgetParams(ulid: 'unknown', amountLimit: 100))
+          .updateBudget(
+            const UpdateBudgetParams(ulid: 'unknown', amountLimit: 100),
+          )
           .run();
 
       expect(result.isLeft(), isTrue);
@@ -356,17 +401,24 @@ void main() {
 
     test('fails when reassigned to a category that does not exist', () async {
       final category = createCategory();
-      final created = (await repository
-              .createBudget(
-                CreateBudgetParams(categoryUlid: category.ulid, amountLimit: 1000),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createBudget(
+                    CreateBudgetParams(
+                      categoryUlid: category.ulid,
+                      amountLimit: 1000,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository
           .updateBudget(
-            UpdateBudgetParams(ulid: created.ulid, categoryUlid: 'unknown-ulid'),
+            UpdateBudgetParams(
+              ulid: created.ulid,
+              categoryUlid: 'unknown-ulid',
+            ),
           )
           .run();
 
@@ -377,18 +429,24 @@ void main() {
   group('deleteBudget', () {
     test('removes the budget', () async {
       final category = createCategory();
-      final created = (await repository
-              .createBudget(
-                CreateBudgetParams(categoryUlid: category.ulid, amountLimit: 1000),
-              )
-              .run())
-          .getOrElse((_) => throw Exception())
-          .data!;
+      final created =
+          (await repository
+                  .createBudget(
+                    CreateBudgetParams(
+                      categoryUlid: category.ulid,
+                      amountLimit: 1000,
+                    ),
+                  )
+                  .run())
+              .getOrElse((_) => throw Exception())
+              .data!;
 
       final result = await repository.deleteBudget(ulid: created.ulid).run();
 
       expect(result.isRight(), isTrue);
-      final getResult = await repository.getBudgetById(ulid: created.ulid).run();
+      final getResult = await repository
+          .getBudgetById(ulid: created.ulid)
+          .run();
       expect(getResult.isLeft(), isTrue);
     });
 
