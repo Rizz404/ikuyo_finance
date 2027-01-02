@@ -12,7 +12,7 @@ Tes memakai store ObjectBox sungguhan di folder sementara, sehingga butuh librar
 - Windows: `lib/objectbox.dll` (sudah ada di `.gitignore`).
 - Linux: `lib/libobjectbox.so`.
 
-Keduanya berasal dari rilis `objectbox-c` 5.0.0-rc. Langkah Linux yang lengkap ada di `.github/workflows/test.yml`.
+Keduanya berasal dari rilis `objectbox-c` 5.0.0-rc. CI mengunduh library Linux itu dengan URL dan checksum yang ditulis di `.github/workflows/ci.yaml`.
 
 | Folder | Isi |
 |---|---|
@@ -41,9 +41,17 @@ flutter test integration_test -d <device-id>
 
 | Workflow | Pemicu | Isi |
 |---|---|---|
-| `test.yml` | Push ke `feat/**`, pull request ke `main` | Analyze dan test |
+| `ci.yaml` | Pull request dan push ke `main` | Cek `dart format`, `flutter analyze`, `flutter test`, serta secret dan dependency scan (Trivy) |
 | `qa.yml` | Push ke `qa/herguri-*` | Analyze, test, dan satu APK bertanda tangan untuk QA |
-| `release.yml` | Tag `v*.*.*` atau manual | Lihat [Rilis](DEPLOYMENT.md) |
+| `release.yaml` | Tag `v*.*.*` atau manual | Lihat [Rilis](DEPLOYMENT.md) |
+
+`ci.yaml` dan `release.yaml` memanggil workflow bersama dari `Rizz404/platform-workflows` v0.15.0. Perubahan yang hanya menyentuh Markdown atau `docs/` bisa melewati job aplikasi; secret scan tetap berjalan.
+
+CI menolak file Dart yang belum terformat, dan temuan analyzer tingkat info juga menggagalkan job. Untuk memeriksa format di lokal:
+
+```powershell
+dart format --output=none --set-exit-if-changed lib test integration_test tools
+```
 
 ## Hasil dari catatan lama
 
