@@ -1,5 +1,5 @@
 // Satu kasus per baris tabel "Data yang akan ditolak server" di
-// docs/rencana-tahap-4.md, termasuk yang tidak ada di data uji.
+// docs/DATABASE.md, termasuk yang tidak ada di data uji.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikuyo_finance/core/currency/models/currency.dart';
 import 'package:ikuyo_finance/features/asset/models/asset.dart';

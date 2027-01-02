@@ -105,7 +105,7 @@ void main() {
       expect(data.data['budgets']!.single['categoryUlid'], category.ulid);
     });
 
-    // * 3.0.0 wajib memuat data tanpa relasi (docs/rencana-tahap-4.md)
+    // * 3.0.0 wajib memuat data tanpa relasi (docs/DATABASE.md)
     test('keeps rows whose relations are missing', () async {
       testStore.storage.box<Transaction>().put(Transaction(amountMinor: 500));
       testStore.storage.box<Budget>().put(
