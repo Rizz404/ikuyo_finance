@@ -19,8 +19,9 @@ class AuthRepositoryImpl implements AuthRepository {
     return TaskEither.tryCatch(
       () async {
         final supabase = _supabase;
-        if (supabase == null)
+        if (supabase == null) {
           throw const AuthException('Tidak dapat terhubung ke server');
+        }
         logService('Masuk dengan email', params.email);
         final response = await supabase.auth.signInWithPassword(
           email: params.email,
@@ -47,8 +48,9 @@ class AuthRepositoryImpl implements AuthRepository {
     return TaskEither.tryCatch(
       () async {
         final supabase = _supabase;
-        if (supabase == null)
+        if (supabase == null) {
           throw const AuthException('Tidak dapat terhubung ke server');
+        }
         logService('Daftar dengan email', params.email);
         final response = await supabase.auth.signUp(
           email: params.email,
@@ -74,8 +76,9 @@ class AuthRepositoryImpl implements AuthRepository {
     return TaskEither.tryCatch(
       () async {
         final supabase = _supabase;
-        if (supabase == null)
+        if (supabase == null) {
           throw const AuthException('Tidak dapat terhubung ke server');
+        }
         logService('Masuk dengan Google');
         await supabase.auth.signInWithOAuth(OAuthProvider.google);
 
@@ -108,8 +111,9 @@ class AuthRepositoryImpl implements AuthRepository {
     return TaskEither.tryCatch(
       () async {
         final supabase = _supabase;
-        if (supabase == null)
+        if (supabase == null) {
           throw const AuthException('Tidak dapat terhubung ke server');
+        }
         logService('Keluar');
         await supabase.auth.signOut();
         logInfo('Berhasil keluar');
@@ -131,8 +135,9 @@ class AuthRepositoryImpl implements AuthRepository {
     return TaskEither.tryCatch(
       () async {
         final supabase = _supabase;
-        if (supabase == null)
+        if (supabase == null) {
           throw const AuthException('Tidak dapat terhubung ke server');
+        }
         logService('Ambil pengguna saat ini');
         final user = supabase.auth.currentUser;
         if (user == null) {

@@ -460,8 +460,8 @@ void main() {
       build: () => AuthBloc(mockAuthRepository),
       // ignore: deprecated_member_use
       act: (bloc) => bloc.add(
-        // ignore: deprecated_member_use
         const AuthStateChanged(
+          // ignore: deprecated_member_use
           supabase.AuthState(supabase.AuthChangeEvent.userDeleted, null),
         ),
       ),
