@@ -60,8 +60,9 @@ class _WriteFailingStorage extends Fake implements FlutterSecureStorage {
 
 const _key = 'app_security_settings';
 
-Future<SecuritySettings> _stored() async =>
-    SecuritySettings.decode((await const FlutterSecureStorage().read(key: _key))!);
+Future<SecuritySettings> _stored() async => SecuritySettings.decode(
+  (await const FlutterSecureStorage().read(key: _key))!,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,8 +70,10 @@ void main() {
 
   late SharedPreferences prefs;
 
-  Future<SecurityCubit> boot(SecuritySettings settings,
-      [FlutterSecureStorage storage = const FlutterSecureStorage()]) async {
+  Future<SecurityCubit> boot(
+    SecuritySettings settings, [
+    FlutterSecureStorage storage = const FlutterSecureStorage(),
+  ]) async {
     FlutterSecureStorage.setMockInitialValues({_key: settings.encode()});
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
@@ -152,33 +155,35 @@ void main() {
     await cubit.close();
   });
 
-  test('a failed rehash write keeps the legacy hash usable (no lockout)',
-      () async {
-    final legacy = SecurityHasher.legacySha256('123456');
-    final storage = _WriteFailingStorage();
-    final cubit = await boot(
-      SecuritySettings(isEnabled: true, pinEnabled: true, pinHash: legacy),
-      storage,
-    );
-    storage.failWrites = true;
+  test(
+    'a failed rehash write keeps the legacy hash usable (no lockout)',
+    () async {
+      final legacy = SecurityHasher.legacySha256('123456');
+      final storage = _WriteFailingStorage();
+      final cubit = await boot(
+        SecuritySettings(isEnabled: true, pinEnabled: true, pinHash: legacy),
+        storage,
+      );
+      storage.failWrites = true;
 
-    cubit.authenticateWithPin('123456');
-    await pumpEventQueue();
+      cubit.authenticateWithPin('123456');
+      await pumpEventQueue();
 
-    expect(cubit.state.status, SecurityStatus.unlocked);
-    expect((await _stored()).pinHash, legacy);
+      expect(cubit.state.status, SecurityStatus.unlocked);
+      expect((await _stored()).pinHash, legacy);
 
-    // * Relaunch: legacy PIN still unlocks
-    storage.failWrites = false;
-    final relaunched = SecurityCubit(
-      SecurityStorageService(storage, prefs),
-      BiometricService(_NoBiometrics()),
-    );
-    await pumpEventQueue();
-    relaunched.authenticateWithPin('123456');
-    await pumpEventQueue();
-    expect(relaunched.state.status, SecurityStatus.unlocked);
-    await relaunched.close();
-    await cubit.close();
-  });
+      // * Relaunch: legacy PIN still unlocks
+      storage.failWrites = false;
+      final relaunched = SecurityCubit(
+        SecurityStorageService(storage, prefs),
+        BiometricService(_NoBiometrics()),
+      );
+      await pumpEventQueue();
+      relaunched.authenticateWithPin('123456');
+      await pumpEventQueue();
+      expect(relaunched.state.status, SecurityStatus.unlocked);
+      await relaunched.close();
+      await cubit.close();
+    },
+  );
 }

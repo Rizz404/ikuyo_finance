@@ -79,10 +79,7 @@ void main() {
           ('surface', scheme.surface),
           ('scaffold', theme.scaffoldBackgroundColor),
           ('surfaceContainerHighest', scheme.surfaceContainerHighest),
-          (
-            'header di kartu',
-            Color.alphaBlend(header, scheme.surface),
-          ),
+          ('header di kartu', Color.alphaBlend(header, scheme.surface)),
           (
             'header di scaffold',
             Color.alphaBlend(header, theme.scaffoldBackgroundColor),
@@ -193,10 +190,7 @@ void main() {
       });
       final net = total(c, {CurrencyCode.idr: -32000, CurrencyCode.usd: 275});
 
-      expect(
-        c.formatTotal(spent, sign: '-'),
-        r'-Rp 32.000 · -$ 2.75 · -¥ 400',
-      );
+      expect(c.formatTotal(spent, sign: '-'), r'-Rp 32.000 · -$ 2.75 · -¥ 400');
       expect(c.formatTotal(net, net: true), r'-Rp 32.000 · +$ 2.75');
     });
 

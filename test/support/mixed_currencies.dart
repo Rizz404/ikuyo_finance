@@ -19,7 +19,10 @@ ExchangeRates testRates([DateTime? fetchedAt]) => ExchangeRates(
 );
 
 class MixedData {
-  MixedData(this.storage, {CurrencyCode main = CurrencyCode.idr}) {
+  /// [day] dates the transactions; screens that show the current period need
+  /// one in the current month.
+  MixedData(this.storage, {CurrencyCode main = CurrencyCode.idr, DateTime? day})
+    : day = day ?? DateTime(2026, 12, 10) {
     CurrencyMigrationService(storage).markStoredCurrency(main);
     food = Category(name: 'Makan', type: CategoryType.expense.index);
     salary = Category(name: 'Gaji', type: CategoryType.income.index);
@@ -41,6 +44,7 @@ class MixedData {
   }
 
   final ObjectBoxStorage storage;
+  final DateTime day;
   late final Category food, salary;
   late final Asset idr, usd, jpy;
   late final Transaction lunch, coffee, train;
@@ -63,8 +67,8 @@ class MixedData {
             amountMinor: minor,
             type: CategoryType.expense.index,
             description: description,
-            transactionDate: DateTime(2026, 12, 10),
-            occurredOn: '2026-12-10',
+            transactionDate: day,
+            occurredOn: day.toIso8601String().substring(0, 10),
             isAdjustment: false,
           )
           ..asset.target = asset

@@ -28,19 +28,20 @@ void main() {
   });
   tearDown(() => store.close());
 
-  Future<Budget> createCustom() async => (await repo
-          .createBudget(
-            CreateBudgetParams(
-              categoryUlid: food.ulid,
-              amountLimit: 10,
-              period: BudgetPeriod.custom,
-              startDate: DateTime(2026, 1, 1),
-              endDate: DateTime(2026, 1, 31),
-            ),
-          )
-          .run())
-      .getOrElse((f) => throw Exception(f.message))
-      .data!;
+  Future<Budget> createCustom() async =>
+      (await repo
+              .createBudget(
+                CreateBudgetParams(
+                  categoryUlid: food.ulid,
+                  amountLimit: 10,
+                  period: BudgetPeriod.custom,
+                  startDate: DateTime(2026, 1, 1),
+                  endDate: DateTime(2026, 1, 31),
+                ),
+              )
+              .run())
+          .getOrElse((f) => throw Exception(f.message))
+          .data!;
 
   test('a custom budget without dates is rejected and not stored', () async {
     final result = await repo
@@ -85,8 +86,7 @@ void main() {
     expect(stored.endDate, DateTime(2026, 1, 31));
   });
 
-  test('switching a custom budget to monthly clears the stale range',
-      () async {
+  test('switching a custom budget to monthly clears the stale range', () async {
     final b = await createCustom();
     final result = await repo
         .updateBudget(
@@ -100,8 +100,9 @@ void main() {
     expect(stored.endDate, isNull);
   });
 
-  testWidgets('the form validator reports an end date before the start date',
-      (tester) async {
+  testWidgets('the form validator reports an end date before the start date', (
+    tester,
+  ) async {
     await loadTestLocale(tester);
     expect(
       CreateBudgetValidator.dateRange(

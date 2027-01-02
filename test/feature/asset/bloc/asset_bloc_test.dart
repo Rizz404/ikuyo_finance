@@ -317,7 +317,9 @@ void main() {
         await bloc.stream.firstWhere((s) => s.status == AssetStatus.success);
         final ulid = bloc.state.assets.single.ulid;
         bloc.add(
-          AssetUpdated(params: UpdateAssetParams(ulid: ulid, name: 'Wallet')),
+          AssetUpdated(
+            params: UpdateAssetParams(ulid: ulid, name: 'Wallet'),
+          ),
         );
       },
       skip: 2,
@@ -487,9 +489,7 @@ void main() {
     test('returns an empty list when nothing matches', () async {
       final bloc = AssetBloc(repository);
 
-      final results = await bloc.searchAssetsForDropdown(
-        type: AssetType.bank,
-      );
+      final results = await bloc.searchAssetsForDropdown(type: AssetType.bank);
 
       expect(results, isEmpty);
 

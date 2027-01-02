@@ -16,7 +16,10 @@ class FakeAppFileStorage implements AppFileStorage {
   }
 
   @override
-  Future<String?> saveFile(String? sourcePath, {required String subFolder}) async {
+  Future<String?> saveFile(
+    String? sourcePath, {
+    required String subFolder,
+  }) async {
     if (sourcePath == null || sourcePath.isEmpty) return null;
     if (isAssetPath(sourcePath)) return sourcePath;
 

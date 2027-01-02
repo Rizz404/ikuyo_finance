@@ -35,7 +35,9 @@ void main() {
       expect(CreateTransactionValidator.amount('50000'), isNull);
     });
 
-    testWidgets('strips "." thousands separators before parsing', (tester) async {
+    testWidgets('strips "." thousands separators before parsing', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       // * "1.000.000" -> "1000000" after stripping dots -> valid positive amount
       expect(CreateTransactionValidator.amount('1.000.000'), isNull);
@@ -77,11 +79,14 @@ void main() {
   });
 
   group('optional fields', () {
-    testWidgets('categoryUlid, transactionDate and imagePath are always valid', (tester) async {
-      await loadTestLocale(tester);
-      expect(CreateTransactionValidator.categoryUlid(null), isNull);
-      expect(CreateTransactionValidator.transactionDate(null), isNull);
-      expect(CreateTransactionValidator.imagePath(null), isNull);
-    });
+    testWidgets(
+      'categoryUlid, transactionDate and imagePath are always valid',
+      (tester) async {
+        await loadTestLocale(tester);
+        expect(CreateTransactionValidator.categoryUlid(null), isNull);
+        expect(CreateTransactionValidator.transactionDate(null), isNull);
+        expect(CreateTransactionValidator.imagePath(null), isNull);
+      },
+    );
   });
 }

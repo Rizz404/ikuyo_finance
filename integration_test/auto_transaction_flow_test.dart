@@ -46,25 +46,29 @@ void main() {
 
     await goToAutoTransactionScreen(tester);
 
-    expect(find.text(LocaleKeys.autoTransactionScreenEmptyTitle.tr()), findsOneWidget);
+    expect(
+      find.text(LocaleKeys.autoTransactionScreenEmptyTitle.tr()),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
     'renders a real seeded group and toggling its switch flips isActive in ObjectBox',
     (tester) async {
-      final group = (await app.autoTransactionRepository
-              .createGroup(
-                CreateAutoGroupParams(
-                  name: 'Monthly Rent',
-                  frequency: AutoScheduleFrequency.monthly,
-                  scheduleHour: 8,
-                  scheduleMinute: 0,
-                  dayOfMonth: 1,
-                  startDate: DateTime.now(),
-                ),
-              )
-              .run())
-          .fold((_) => throw Exception('setup failed'), (s) => s.data!);
+      final group =
+          (await app.autoTransactionRepository
+                  .createGroup(
+                    CreateAutoGroupParams(
+                      name: 'Monthly Rent',
+                      frequency: AutoScheduleFrequency.monthly,
+                      scheduleHour: 8,
+                      scheduleMinute: 0,
+                      dayOfMonth: 1,
+                      startDate: DateTime.now(),
+                    ),
+                  )
+                  .run())
+              .fold((_) => throw Exception('setup failed'), (s) => s.data!);
       expect(group.isActive, isTrue);
 
       await tester.pumpWidget(app.build());
@@ -76,10 +80,11 @@ void main() {
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
 
-      final updated = (await app.autoTransactionRepository
-              .getGroupByUlid(ulid: group.ulid)
-              .run())
-          .fold((_) => throw Exception('lookup failed'), (s) => s.data!);
+      final updated =
+          (await app.autoTransactionRepository
+                  .getGroupByUlid(ulid: group.ulid)
+                  .run())
+              .fold((_) => throw Exception('lookup failed'), (s) => s.data!);
       expect(updated.isActive, isFalse);
       verify(() => app.alarmService.cancelById(group.id)).called(1);
     },

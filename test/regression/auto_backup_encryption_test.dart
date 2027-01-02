@@ -81,7 +81,10 @@ void main() {
     keystore = FakeSecureStorage();
     keyStore = AutoBackupKeyStore(keystore);
     SharedPreferences.setMockInitialValues({});
-    service = AutoBackupService(await SharedPreferences.getInstance(), keyStore);
+    service = AutoBackupService(
+      await SharedPreferences.getInstance(),
+      keyStore,
+    );
     notified = [];
     exports = 0;
   });
@@ -167,26 +170,30 @@ void main() {
       expect(_files(dir).where((f) => f.path.endsWith('.tmp')), isEmpty);
     }, timeout: const Timeout(Duration(minutes: 2)));
 
-    test('every file uses the cached salt and a fresh random nonce', () async {
-      await service.setupKey(_pass);
-      final key = (await keyStore.read())!;
-      final nonces = <String>{};
-      for (var i = 0; i < 5; i++) {
-        expect(
-          await run(now: _when.add(Duration(minutes: i))),
-          AutoBackupOutcome.written,
-        );
-      }
-      final files = _files(dir);
-      expect(files, hasLength(5));
-      for (final f in files) {
-        final h = BackupEnvelopeHeader.parse(f.readAsBytesSync());
-        expect(h.salt, key.salt);
-        nonces.add(base64Encode(h.nonce));
-      }
-      expect(nonces, hasLength(5));
-      key.destroy();
-    }, timeout: const Timeout(Duration(minutes: 2)));
+    test(
+      'every file uses the cached salt and a fresh random nonce',
+      () async {
+        await service.setupKey(_pass);
+        final key = (await keyStore.read())!;
+        final nonces = <String>{};
+        for (var i = 0; i < 5; i++) {
+          expect(
+            await run(now: _when.add(Duration(minutes: i))),
+            AutoBackupOutcome.written,
+          );
+        }
+        final files = _files(dir);
+        expect(files, hasLength(5));
+        for (final f in files) {
+          final h = BackupEnvelopeHeader.parse(f.readAsBytesSync());
+          expect(h.salt, key.salt);
+          nonces.add(base64Encode(h.nonce));
+        }
+        expect(nonces, hasLength(5));
+        key.destroy();
+      },
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
   });
 
   group('fail closed without a usable key', () {
@@ -231,29 +238,38 @@ void main() {
       await expectNothingWritten(AutoBackupOutcome.keyUnreadable);
     });
 
-    test('keystore read failure: no file, no plaintext', () async {
-      await service.setupKey(_pass);
-      keystore.failRead = true;
-      await expectNothingWritten(AutoBackupOutcome.keyUnreadable);
-    }, timeout: const Timeout(Duration(minutes: 1)));
+    test(
+      'keystore read failure: no file, no plaintext',
+      () async {
+        await service.setupKey(_pass);
+        keystore.failRead = true;
+        await expectNothingWritten(AutoBackupOutcome.keyUnreadable);
+      },
+      timeout: const Timeout(Duration(minutes: 1)),
+    );
 
-    test('an export failure writes nothing and keeps earlier backups', () async {
-      await service.setupKey(_pass);
-      dir.createSync(recursive: true);
-      File('${dir.path}/ikuyo_backup_20250101_020000.json')
-          .writeAsStringSync('{"legacy":true}');
-      final outcome = await AutoBackupService.runEncryptedBackup(
-        keyStore: keyStore,
-        exportData: () async => throw StateError('db'),
-        resolveTargetDir: () async => dir,
-        notifyFailure: (o) async => notified.add(o),
-      );
-      expect(outcome, AutoBackupOutcome.failed);
-      expect(_files(dir).map((f) => f.uri.pathSegments.last), [
-        'ikuyo_backup_20250101_020000.json',
-      ]);
-      expect(notified, [AutoBackupOutcome.failed]);
-    }, timeout: const Timeout(Duration(minutes: 1)));
+    test(
+      'an export failure writes nothing and keeps earlier backups',
+      () async {
+        await service.setupKey(_pass);
+        dir.createSync(recursive: true);
+        File(
+          '${dir.path}/ikuyo_backup_20250101_020000.json',
+        ).writeAsStringSync('{"legacy":true}');
+        final outcome = await AutoBackupService.runEncryptedBackup(
+          keyStore: keyStore,
+          exportData: () async => throw StateError('db'),
+          resolveTargetDir: () async => dir,
+          notifyFailure: (o) async => notified.add(o),
+        );
+        expect(outcome, AutoBackupOutcome.failed);
+        expect(_files(dir).map((f) => f.uri.pathSegments.last), [
+          'ikuyo_backup_20250101_020000.json',
+        ]);
+        expect(notified, [AutoBackupOutcome.failed]);
+      },
+      timeout: const Timeout(Duration(minutes: 1)),
+    );
   });
 
   group('key storage', () {
@@ -283,18 +299,21 @@ void main() {
       expect(keystore.values, isEmpty);
     });
 
-    test('write failure on first setup leaves no key (no half state)',
-        () async {
-      keystore.failWrite = true;
-      await expectLater(
-        service.setupKey(_pass),
-        throwsA(isA<AutoBackupKeyException>()),
-      );
-      expect(keystore.values, isEmpty);
-      expect(await keyStore.state(), AutoBackupKeyState.missing);
-      expect(await run(), AutoBackupOutcome.keyMissing);
-      expect(_files(dir), isEmpty);
-    }, timeout: const Timeout(Duration(minutes: 1)));
+    test(
+      'write failure on first setup leaves no key (no half state)',
+      () async {
+        keystore.failWrite = true;
+        await expectLater(
+          service.setupKey(_pass),
+          throwsA(isA<AutoBackupKeyException>()),
+        );
+        expect(keystore.values, isEmpty);
+        expect(await keyStore.state(), AutoBackupKeyState.missing);
+        expect(await run(), AutoBackupOutcome.keyMissing);
+        expect(_files(dir), isEmpty);
+      },
+      timeout: const Timeout(Duration(minutes: 1)),
+    );
 
     test('a write that does not persist fails verification and is rolled '
         'back', () async {
@@ -306,22 +325,28 @@ void main() {
       expect(keystore.values, isEmpty);
     }, timeout: const Timeout(Duration(minutes: 1)));
 
-    test('a failed passphrase change keeps the previous working key',
-        () async {
-      await service.setupKey(_pass);
-      final before = keystore.values[AutoBackupKeyStore.storageKey];
-      keystore.failWrite = true;
-      await expectLater(
-        service.setupKey(_otherPass),
-        throwsA(isA<AutoBackupKeyException>()),
-      );
-      expect(keystore.values[AutoBackupKeyStore.storageKey], before);
-      keystore.failWrite = false;
-      expect(await run(), AutoBackupOutcome.written);
-      final bytes = _files(dir).single.readAsBytesSync();
-      final decoded = await BackupCrypto.decodeBackup(bytes, passphrase: _pass);
-      expect(decoded.data.categories, hasLength(1));
-    }, timeout: const Timeout(Duration(minutes: 2)));
+    test(
+      'a failed passphrase change keeps the previous working key',
+      () async {
+        await service.setupKey(_pass);
+        final before = keystore.values[AutoBackupKeyStore.storageKey];
+        keystore.failWrite = true;
+        await expectLater(
+          service.setupKey(_otherPass),
+          throwsA(isA<AutoBackupKeyException>()),
+        );
+        expect(keystore.values[AutoBackupKeyStore.storageKey], before);
+        keystore.failWrite = false;
+        expect(await run(), AutoBackupOutcome.written);
+        final bytes = _files(dir).single.readAsBytesSync();
+        final decoded = await BackupCrypto.decodeBackup(
+          bytes,
+          passphrase: _pass,
+        );
+        expect(decoded.data.categories, hasLength(1));
+      },
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
 
     test('after a passphrase change, older files still need the old '
         'passphrase and new files the new one', () async {
@@ -337,8 +362,10 @@ void main() {
       final oldBytes = files.first.readAsBytesSync();
       final newBytes = files.last.readAsBytesSync();
       expect(
-        (await BackupCrypto.decodeBackup(oldBytes, passphrase: _pass))
-            .wasEncrypted,
+        (await BackupCrypto.decodeBackup(
+          oldBytes,
+          passphrase: _pass,
+        )).wasEncrypted,
         isTrue,
       );
       expect(
@@ -348,39 +375,53 @@ void main() {
         BackupCryptoError.wrongPassphraseOrTampered,
       );
       expect(
-        (await BackupCrypto.decodeBackup(newBytes, passphrase: _otherPass))
-            .wasEncrypted,
+        (await BackupCrypto.decodeBackup(
+          newBytes,
+          passphrase: _otherPass,
+        )).wasEncrypted,
         isTrue,
       );
     }, timeout: const Timeout(Duration(minutes: 3)));
 
-    test('clearing the key (disable) makes the worker pause again', () async {
-      await service.setupKey(_pass);
-      await service.clearKey();
-      expect(keystore.values.containsKey(AutoBackupKeyStore.storageKey),
-          isFalse);
-      expect(await keyStore.state(), AutoBackupKeyState.missing);
-      expect(await run(), AutoBackupOutcome.keyMissing);
-      expect(_files(dir), isEmpty);
-    }, timeout: const Timeout(Duration(minutes: 1)));
+    test(
+      'clearing the key (disable) makes the worker pause again',
+      () async {
+        await service.setupKey(_pass);
+        await service.clearKey();
+        expect(
+          keystore.values.containsKey(AutoBackupKeyStore.storageKey),
+          isFalse,
+        );
+        expect(await keyStore.state(), AutoBackupKeyState.missing);
+        expect(await run(), AutoBackupOutcome.keyMissing);
+        expect(_files(dir), isEmpty);
+      },
+      timeout: const Timeout(Duration(minutes: 1)),
+    );
 
-    test('a failed delete overwrites the key so it cannot be used', () async {
-      await service.setupKey(_pass);
-      keystore.failDelete = true;
-      await service.clearKey();
-      expect(await keyStore.state(), AutoBackupKeyState.missing);
-    }, timeout: const Timeout(Duration(minutes: 1)));
+    test(
+      'a failed delete overwrites the key so it cannot be used',
+      () async {
+        await service.setupKey(_pass);
+        keystore.failDelete = true;
+        await service.clearKey();
+        expect(await keyStore.state(), AutoBackupKeyState.missing);
+      },
+      timeout: const Timeout(Duration(minutes: 1)),
+    );
 
-    test('runBackup on the default secure storage: no key pauses without a '
-        'WorkManager retry (true); a corrupt key reports failure (false)',
-        () async {
-      FlutterSecureStorage.setMockInitialValues({});
-      expect(await AutoBackupService.runBackup(), isTrue);
-      FlutterSecureStorage.setMockInitialValues({
-        AutoBackupKeyStore.storageKey: 'not json',
-      });
-      expect(await AutoBackupService.runBackup(), isFalse);
-    });
+    test(
+      'runBackup on the default secure storage: no key pauses without a '
+      'WorkManager retry (true); a corrupt key reports failure (false)',
+      () async {
+        FlutterSecureStorage.setMockInitialValues({});
+        expect(await AutoBackupService.runBackup(), isTrue);
+        FlutterSecureStorage.setMockInitialValues({
+          AutoBackupKeyStore.storageKey: 'not json',
+        });
+        expect(await AutoBackupService.runBackup(), isFalse);
+      },
+    );
   });
 
   group('NEW-1 size bound on the sealed size', () {
@@ -427,16 +468,20 @@ void main() {
       key.destroy();
     }, timeout: const Timeout(Duration(minutes: 3)));
 
-    test('worker reports tooLarge and writes nothing', () async {
-      await service.setupKey(_pass);
-      final fit = BackupCrypto.maxBackupBytes - BackupCrypto.envelopeOverhead;
-      expect(
-        await run(data: _data(name: 'a' * (fit + 1))),
-        AutoBackupOutcome.tooLarge,
-      );
-      expect(_files(dir), isEmpty);
-      expect(notified, [AutoBackupOutcome.tooLarge]);
-    }, timeout: const Timeout(Duration(minutes: 2)));
+    test(
+      'worker reports tooLarge and writes nothing',
+      () async {
+        await service.setupKey(_pass);
+        final fit = BackupCrypto.maxBackupBytes - BackupCrypto.envelopeOverhead;
+        expect(
+          await run(data: _data(name: 'a' * (fit + 1))),
+          AutoBackupOutcome.tooLarge,
+        );
+        expect(_files(dir), isEmpty);
+        expect(notified, [AutoBackupOutcome.tooLarge]);
+      },
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
   });
 
   group('retention with legacy files', () {

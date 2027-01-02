@@ -8,6 +8,8 @@ class AutoTransactionAlarmService {
   Future<void> scheduleForGroup(AutoTransactionGroup group) async {}
   Future<void> cancelForGroup(AutoTransactionGroup group) async {}
   Future<void> cancelById(int groupId) async {}
-  Future<void> scheduleAlarmsForAllGroups(List<AutoTransactionGroup> groups) async {}
+  Future<void> scheduleAlarmsForAllGroups(
+    List<AutoTransactionGroup> groups,
+  ) async {}
   Future<void> cancelAll(List<AutoTransactionGroup> groups) async {}
 }

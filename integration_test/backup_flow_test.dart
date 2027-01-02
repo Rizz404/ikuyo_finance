@@ -31,33 +31,47 @@ void main() {
 
   tearDown(() => app.close());
 
-  testWidgets('shows a zero-item summary when the database is empty', (tester) async {
+  testWidgets('shows a zero-item summary when the database is empty', (
+    tester,
+  ) async {
     await tester.pumpWidget(app.build());
     await tester.pumpAndSettle();
 
     app.router.go('/backup');
     await tester.pumpAndSettle();
 
-    expect(find.textContaining(LocaleKeys.backupScreenTotalItems.tr(namedArgs: {'count': '0'})), findsOneWidget);
+    expect(
+      find.textContaining(
+        LocaleKeys.backupScreenTotalItems.tr(namedArgs: {'count': '0'}),
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets(
-    'reflects a real seeded category in the data summary card',
-    (tester) async {
-      await app.categoryRepository
-          .createCategory(
-            const CreateCategoryParams(name: 'Groceries', type: CategoryType.expense),
-          )
-          .run();
+  testWidgets('reflects a real seeded category in the data summary card', (
+    tester,
+  ) async {
+    await app.categoryRepository
+        .createCategory(
+          const CreateCategoryParams(
+            name: 'Groceries',
+            type: CategoryType.expense,
+          ),
+        )
+        .run();
 
-      await tester.pumpWidget(app.build());
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(app.build());
+    await tester.pumpAndSettle();
 
-      app.router.go('/backup');
-      await tester.pumpAndSettle();
+    app.router.go('/backup');
+    await tester.pumpAndSettle();
 
-      expect(find.text(LocaleKeys.backupScreenCategories.tr()), findsOneWidget);
-      expect(find.textContaining(LocaleKeys.backupScreenTotalItems.tr(namedArgs: {'count': '1'})), findsOneWidget);
-    },
-  );
+    expect(find.text(LocaleKeys.backupScreenCategories.tr()), findsOneWidget);
+    expect(
+      find.textContaining(
+        LocaleKeys.backupScreenTotalItems.tr(namedArgs: {'count': '1'}),
+      ),
+      findsOneWidget,
+    );
+  });
 }

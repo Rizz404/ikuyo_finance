@@ -40,7 +40,9 @@ void main() {
     double balance = 0,
   }) async {
     final result = await assetRepository
-        .createAsset(CreateAssetParams(name: name, type: type, balance: balance))
+        .createAsset(
+          CreateAssetParams(name: name, type: type, balance: balance),
+        )
         .run();
     return result.getOrElse((_) => throw Exception()).data!;
   }
@@ -60,7 +62,10 @@ void main() {
       'emits [loading, success] with the aggregated summary for the current period',
       setUp: () async {
         final asset = await createAsset();
-        final salary = await createCategory(name: 'Salary', type: CategoryType.income);
+        final salary = await createCategory(
+          name: 'Salary',
+          type: CategoryType.income,
+        );
         await repository
             .createTransaction(
               CreateTransactionParams(
@@ -101,7 +106,10 @@ void main() {
       'fetches with an explicit period overriding the current one',
       setUp: () async {
         final asset = await createAsset();
-        final salary = await createCategory(name: 'Salary', type: CategoryType.income);
+        final salary = await createCategory(
+          name: 'Salary',
+          type: CategoryType.income,
+        );
         await repository
             .createTransaction(
               CreateTransactionParams(
@@ -115,7 +123,9 @@ void main() {
       },
       build: () => StatisticBloc(repository),
       act: (bloc) => bloc.add(
-        StatisticFetched(period: StatisticPeriod.monthly(referenceDate: DateTime(2025, 6, 1))),
+        StatisticFetched(
+          period: StatisticPeriod.monthly(referenceDate: DateTime(2025, 6, 1)),
+        ),
       ),
       expect: () => [
         predicate<StatisticState>((s) => s.status == StatisticStatus.loading),
@@ -135,7 +145,10 @@ void main() {
       'navigates to the previous month and fetches its data',
       setUp: () async {
         final asset = await createAsset();
-        final food = await createCategory(name: 'Food', type: CategoryType.expense);
+        final food = await createCategory(
+          name: 'Food',
+          type: CategoryType.expense,
+        );
         await repository
             .createTransaction(
               CreateTransactionParams(
@@ -148,8 +161,11 @@ void main() {
             .run();
       },
       build: () => StatisticBloc(repository),
-      seed: () =>
-          StatisticState(currentPeriod: StatisticPeriod.monthly(referenceDate: DateTime(2026, 3, 1))),
+      seed: () => StatisticState(
+        currentPeriod: StatisticPeriod.monthly(
+          referenceDate: DateTime(2026, 3, 1),
+        ),
+      ),
       act: (bloc) => bloc.add(const StatisticPeriodChanged(isNext: false)),
       expect: () => [
         predicate<StatisticState>((s) => s.status == StatisticStatus.loading),
@@ -166,7 +182,10 @@ void main() {
       'navigates to the next month and fetches its data',
       setUp: () async {
         final asset = await createAsset();
-        final food = await createCategory(name: 'Food', type: CategoryType.expense);
+        final food = await createCategory(
+          name: 'Food',
+          type: CategoryType.expense,
+        );
         await repository
             .createTransaction(
               CreateTransactionParams(
@@ -179,8 +198,11 @@ void main() {
             .run();
       },
       build: () => StatisticBloc(repository),
-      seed: () =>
-          StatisticState(currentPeriod: StatisticPeriod.monthly(referenceDate: DateTime(2026, 3, 1))),
+      seed: () => StatisticState(
+        currentPeriod: StatisticPeriod.monthly(
+          referenceDate: DateTime(2026, 3, 1),
+        ),
+      ),
       act: (bloc) => bloc.add(const StatisticPeriodChanged(isNext: true)),
       expect: () => [
         predicate<StatisticState>((s) => s.status == StatisticStatus.loading),
@@ -198,7 +220,9 @@ void main() {
     blocTest<StatisticBloc, StatisticState>(
       'switches to a yearly period and re-fetches',
       build: () => StatisticBloc(repository),
-      act: (bloc) => bloc.add(const StatisticPeriodTypeChanged(type: StatisticPeriodType.yearly)),
+      act: (bloc) => bloc.add(
+        const StatisticPeriodTypeChanged(type: StatisticPeriodType.yearly),
+      ),
       expect: () => [
         predicate<StatisticState>((s) => s.status == StatisticStatus.loading),
         predicate<StatisticState>(
@@ -215,7 +239,10 @@ void main() {
       'fetches the summary for the given custom date range',
       setUp: () async {
         final asset = await createAsset();
-        final salary = await createCategory(name: 'Salary', type: CategoryType.income);
+        final salary = await createCategory(
+          name: 'Salary',
+          type: CategoryType.income,
+        );
         await repository
             .createTransaction(
               CreateTransactionParams(
@@ -229,7 +256,10 @@ void main() {
       },
       build: () => StatisticBloc(repository),
       act: (bloc) => bloc.add(
-        StatisticCustomPeriodSet(startDate: DateTime(2026, 5, 1), endDate: DateTime(2026, 5, 31)),
+        StatisticCustomPeriodSet(
+          startDate: DateTime(2026, 5, 1),
+          endDate: DateTime(2026, 5, 31),
+        ),
       ),
       expect: () => [
         predicate<StatisticState>((s) => s.status == StatisticStatus.loading),
@@ -248,7 +278,10 @@ void main() {
       're-fetches the currently selected period',
       setUp: () async {
         final asset = await createAsset();
-        final salary = await createCategory(name: 'Salary', type: CategoryType.income);
+        final salary = await createCategory(
+          name: 'Salary',
+          type: CategoryType.income,
+        );
         await repository
             .createTransaction(
               CreateTransactionParams(
@@ -261,13 +294,18 @@ void main() {
             .run();
       },
       build: () => StatisticBloc(repository),
-      seed: () =>
-          StatisticState(currentPeriod: StatisticPeriod.monthly(referenceDate: DateTime(2026, 1, 1))),
+      seed: () => StatisticState(
+        currentPeriod: StatisticPeriod.monthly(
+          referenceDate: DateTime(2026, 1, 1),
+        ),
+      ),
       act: (bloc) => bloc.add(const StatisticRefreshed()),
       expect: () => [
         predicate<StatisticState>((s) => s.status == StatisticStatus.loading),
         predicate<StatisticState>(
-          (s) => s.status == StatisticStatus.success && s.summary.totalIncome == 999,
+          (s) =>
+              s.status == StatisticStatus.success &&
+              s.summary.totalIncome == 999,
         ),
       ],
     );
@@ -277,7 +315,9 @@ void main() {
     blocTest<StatisticBloc, StatisticState>(
       'updates the chart type synchronously',
       build: () => StatisticBloc(repository),
-      act: (bloc) => bloc.add(const StatisticChartTypeChanged(chartType: StatisticChartType.bar)),
+      act: (bloc) => bloc.add(
+        const StatisticChartTypeChanged(chartType: StatisticChartType.bar),
+      ),
       expect: () => [
         predicate<StatisticState>((s) => s.chartType == StatisticChartType.bar),
       ],

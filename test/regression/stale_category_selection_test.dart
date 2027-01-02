@@ -27,7 +27,11 @@ void main() {
     });
     rootBundle.clear();
     app = await TestApp.boot();
-    asset = Asset(name: 'Wallet', type: AssetType.cash.index, openingBalanceMinor: 1000);
+    asset = Asset(
+      name: 'Wallet',
+      type: AssetType.cash.index,
+      openingBalanceMinor: 1000,
+    );
     food = Category(name: 'Food', type: CategoryType.expense.index);
     app.storage.box<Asset>().put(asset);
     app.storage.box<Category>().put(food);

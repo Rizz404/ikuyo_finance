@@ -65,8 +65,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('AAOB-4 leaving asset search restores the full asset list',
-      (tester) async {
+  testWidgets('AAOB-4 leaving asset search restores the full asset list', (
+    tester,
+  ) async {
     app.storage.box<Asset>().putMany([
       Asset(name: 'Wallet', type: 0, openingBalanceMinor: 1),
       Asset(name: 'Bank', type: 1, openingBalanceMinor: 2),
@@ -79,8 +80,9 @@ void main() {
     expect(s.assets.map((a) => a.name), containsAll(['Wallet', 'Bank']));
   });
 
-  testWidgets('CSE-8 leaving category search restores the full category list',
-      (tester) async {
+  testWidgets('CSE-8 leaving category search restores the full category list', (
+    tester,
+  ) async {
     app.storage.box<Category>().putMany([
       Category(name: 'Food', type: CategoryType.expense.index),
       Category(name: 'Salary', type: CategoryType.income.index),
@@ -88,14 +90,17 @@ void main() {
     await start(tester, '/categories');
     await searchThenLeave(tester, '/categories/search', 'Foo');
 
-    final s =
-        tester.element(find.byType(CategoryScreen)).read<CategoryBloc>().state;
+    final s = tester
+        .element(find.byType(CategoryScreen))
+        .read<CategoryBloc>()
+        .state;
     expect(s.currentSearchQuery, isNull);
     expect(s.categories.map((c) => c.name), containsAll(['Food', 'Salary']));
   });
 
-  testWidgets('AAOB-4 leaving budget search restores the full budget list',
-      (tester) async {
+  testWidgets('AAOB-4 leaving budget search restores the full budget list', (
+    tester,
+  ) async {
     final food = Category(name: 'Food', type: CategoryType.expense.index);
     final fun = Category(name: 'Fun', type: CategoryType.expense.index);
     app.storage.box<Category>().putMany([food, fun]);
@@ -106,7 +111,10 @@ void main() {
     await start(tester, '/budget');
     await searchThenLeave(tester, '/budget/search', 'Foo');
 
-    final s = tester.element(find.byType(BudgetScreen)).read<BudgetBloc>().state;
+    final s = tester
+        .element(find.byType(BudgetScreen))
+        .read<BudgetBloc>()
+        .state;
     expect(s.currentSearchQuery, isNull);
     expect(s.budgets, hasLength(2));
   });

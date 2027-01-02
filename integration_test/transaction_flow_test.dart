@@ -30,29 +30,43 @@ void main() {
 
   tearDown(() => app.close());
 
-  testWidgets('renders the transaction screen with its add button', (tester) async {
+  testWidgets('renders the transaction screen with its add button', (
+    tester,
+  ) async {
     await tester.pumpWidget(app.build());
     await tester.pumpAndSettle();
 
     // * The screen has TWO FABs (a small "bulk copy" one plus the regular
     // * "add" one), so scope to the add icon specifically.
-    expect(find.widgetWithIcon(FloatingActionButton, Icons.add), findsOneWidget);
+    expect(
+      find.widgetWithIcon(FloatingActionButton, Icons.add),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
     'create -> list -> delete: a transaction through the real UI, persisted to real ObjectBox',
     (tester) async {
-      final asset = (await app.assetRepository
-              .createAsset(const CreateAssetParams(name: 'Cash Wallet', type: AssetType.cash))
-              .run())
-          .fold((_) => throw Exception('setup failed'), (s) => s.data!);
+      final asset =
+          (await app.assetRepository
+                  .createAsset(
+                    const CreateAssetParams(
+                      name: 'Cash Wallet',
+                      type: AssetType.cash,
+                    ),
+                  )
+                  .run())
+              .fold((_) => throw Exception('setup failed'), (s) => s.data!);
 
       await tester.pumpWidget(app.build());
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithIcon(FloatingActionButton, Icons.add));
       await tester.pumpAndSettle();
-      expect(find.text(LocaleKeys.transactionUpsertAddTitle.tr()), findsWidgets);
+      expect(
+        find.text(LocaleKeys.transactionUpsertAddTitle.tr()),
+        findsWidgets,
+      );
 
       // * Amount (currency-formatted field).
       await tester.enterText(
@@ -79,10 +93,11 @@ void main() {
       await tester.tap(find.byType(AppButton).first);
       await tester.pumpAndSettle();
 
-      final created = (await app.transactionRepository
-              .getTransactions(const GetTransactionsParams())
-              .run())
-          .fold((_) => <Transaction>[], (s) => s.data ?? []);
+      final created =
+          (await app.transactionRepository
+                  .getTransactions(const GetTransactionsParams())
+                  .run())
+              .fold((_) => <Transaction>[], (s) => s.data ?? []);
       expect(created.any((t) => t.asset.target?.ulid == asset.ulid), isTrue);
       expect(created.first.amountMinor, 75000);
 

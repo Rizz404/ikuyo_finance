@@ -37,7 +37,11 @@ void main() {
     });
     rootBundle.clear();
     app = await TestApp.boot(rates: online ? testRates : null);
-    data = MixedData(app.storage, main: main);
+    data = MixedData(
+      app.storage,
+      main: main,
+      day: DateTime(DateTime.now().year, DateTime.now().month),
+    );
   }
 
   tearDown(() => app.close());

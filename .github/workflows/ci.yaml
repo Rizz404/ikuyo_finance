@@ -1,0 +1,66 @@
+name: Continuous Integration
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'platform-cd' }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  plan:
+    name: PR validation plan
+    permissions:
+      contents: read
+      actions: read
+    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
+    with:
+      force-full: false
+      non-app-paths: '["[^/]+\\.md","docs/.*","\\.github/copilot-instructions\\.md"]'
+      baseline-job: Build and Test / Required validation
+
+  app:
+    name: App
+    needs: plan
+    if: ${{ !cancelled() }}
+    uses: Rizz404/platform-workflows/.github/workflows/ci-flutter.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
+    with:
+      skip: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
+      flutter-version: "3.44.5"
+      test-env: |
+        SUPABASE_URL=http://127.0.0.1:9
+        SUPABASE_ANON_KEY=synthetic-qa-key-not-a-secret
+      # objectbox-c release used by objectbox_flutter_libs in pubspec.lock; GitHub's digest of the asset.
+      test-library-url: https://github.com/objectbox/objectbox-c/releases/download/v5.0.0-rc/objectbox-linux-x64.tar.gz
+      test-library-sha256: 280195f19594227068fcf389d32d5b315c9a6daabc3115cd3aac9c3cc8ad39a8
+      test-library-path: lib/libobjectbox.so
+
+  source-security:
+    name: Source Security
+    needs: plan
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+    uses: Rizz404/platform-workflows/.github/workflows/source-security.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
+    with:
+      secrets-only: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
+
+  test:
+    name: Build and Test
+    needs: [plan, app, source-security]
+    if: ${{ always() }}
+    permissions: {}
+    uses: Rizz404/platform-workflows/.github/workflows/ci-gate.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
+    with:
+      language-results: '["${{ needs.app.result }}"]'
+      security-result: ${{ needs.source-security.result }}
+      plan-result: ${{ needs.plan.result }}
+      container-required: none
+      app-changed: ${{ needs.plan.outputs.app-changed }}

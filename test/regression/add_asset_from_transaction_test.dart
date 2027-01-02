@@ -28,7 +28,11 @@ void main() {
     });
     rootBundle.clear();
     app = await TestApp.boot();
-    wallet = Asset(name: 'Wallet', type: AssetType.cash.index, openingBalanceMinor: 1000);
+    wallet = Asset(
+      name: 'Wallet',
+      type: AssetType.cash.index,
+      openingBalanceMinor: 1000,
+    );
     app.storage.box<Asset>().put(wallet);
   });
   tearDown(() => app.close());

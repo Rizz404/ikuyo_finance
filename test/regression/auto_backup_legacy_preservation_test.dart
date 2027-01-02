@@ -14,7 +14,11 @@ import 'package:ikuyo_finance/features/backup/services/auto_backup_service.dart'
 import '../support/test_logger.dart';
 
 List<String> _names(Directory dir) =>
-    dir.listSync().whereType<File>().map((f) => f.uri.pathSegments.last).toList()
+    dir
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.uri.pathSegments.last)
+        .toList()
       ..sort();
 
 void main() {
@@ -48,12 +52,14 @@ void main() {
       'legacy .json and unrelated files', () async {
     for (var i = 1; i <= 13; i++) {
       final d = i.toString().padLeft(2, '0');
-      File('${dir.path}/ikuyo_backup_202602${d}_020000.ikuyo')
-          .writeAsBytesSync([0x49, 0x4B, 0x59, 0x42, i]);
+      File(
+        '${dir.path}/ikuyo_backup_202602${d}_020000.ikuyo',
+      ).writeAsBytesSync([0x49, 0x4B, 0x59, 0x42, i]);
     }
     for (var i = 1; i <= 3; i++) {
-      File('${dir.path}/ikuyo_backup_2025010${i}_020000.json')
-          .writeAsStringSync('{}');
+      File(
+        '${dir.path}/ikuyo_backup_2025010${i}_020000.json',
+      ).writeAsStringSync('{}');
     }
     File('${dir.path}/notes.txt').writeAsStringSync('keep me');
 
@@ -102,7 +108,12 @@ void main() {
         (jsonDecode(File('assets/translations/en-US.json').readAsStringSync())
                 as Map<String, dynamic>)['backup']['screen']['infoDescription']
             as String;
-    expect(en, isNot('Backups are encrypted with your passphrase and can be '
-        'imported back anytime.'));
+    expect(
+      en,
+      isNot(
+        'Backups are encrypted with your passphrase and can be '
+        'imported back anytime.',
+      ),
+    );
   });
 }

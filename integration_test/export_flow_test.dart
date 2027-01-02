@@ -44,7 +44,9 @@ void main() {
     'a real seeded asset is listed in the exclusion checklist, checked (included) by default',
     (tester) async {
       await app.assetRepository
-          .createAsset(const CreateAssetParams(name: 'Cash', type: AssetType.cash))
+          .createAsset(
+            const CreateAssetParams(name: 'Cash', type: AssetType.cash),
+          )
           .run();
 
       await tester.pumpWidget(app.build());

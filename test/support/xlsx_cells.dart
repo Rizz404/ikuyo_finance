@@ -61,8 +61,7 @@ Map<String, RawSheet> readRawXlsx(String path) {
       int.parse(f.getAttribute('numFmtId')!): f.getAttribute('formatCode')!,
   };
   final styleFormats = [
-    for (final xf
-        in styles.findAllElements('cellXfs').first.findElements('xf'))
+    for (final xf in styles.findAllElements('cellXfs').first.findElements('xf'))
       int.parse(xf.getAttribute('numFmtId') ?? '0'),
   ];
 

@@ -27,8 +27,7 @@ class SupabaseStatus {
       availability == SupabaseAvailability.available && hasSession;
 
   /// True ketika Supabase dikonfigurasi (meski sedang offline)
-  bool get isConfigured =>
-      availability != SupabaseAvailability.notConfigured;
+  bool get isConfigured => availability != SupabaseAvailability.notConfigured;
 
   @override
   String toString() =>
@@ -77,21 +76,19 @@ class SupabaseStatusService extends ChangeNotifier {
     );
 
     // * Listen ke perubahan konektivitas jaringan
-    _connectivitySub = Connectivity().onConnectivityChanged.listen(
-      (results) {
-        final hasNetwork = results.any((r) => r != ConnectivityResult.none);
-        if (!hasNetwork) {
-          _status = SupabaseStatus(
-            availability: SupabaseAvailability.unavailable,
-            hasSession: _status.hasSession,
-          );
-          notifyListeners();
-        } else if (_status.availability == SupabaseAvailability.unavailable) {
-          // * Jaringan pulih — probe Supabase
-          _probeSupabase();
-        }
-      },
-    );
+    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
+      final hasNetwork = results.any((r) => r != ConnectivityResult.none);
+      if (!hasNetwork) {
+        _status = SupabaseStatus(
+          availability: SupabaseAvailability.unavailable,
+          hasSession: _status.hasSession,
+        );
+        notifyListeners();
+      } else if (_status.availability == SupabaseAvailability.unavailable) {
+        // * Jaringan pulih — probe Supabase
+        _probeSupabase();
+      }
+    });
   }
 
   final SupabaseClient? _client;

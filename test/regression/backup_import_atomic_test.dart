@@ -57,25 +57,39 @@ void main() {
     store = await ObjectBoxTestStore.open();
     final fs = FakeAppFileStorage();
     backupRepo = BackupRepositoryImpl(store.storage);
-    final asset = (await AssetRepositoryImpl(store.storage, fs)
-            .createAsset(const CreateAssetParams(
-                name: 'Cash', type: AssetType.cash, balance: 500))
-            .run())
-        .getOrElse((f) => throw Exception(f.message))
-        .data!;
+    final asset =
+        (await AssetRepositoryImpl(store.storage, fs)
+                .createAsset(
+                  const CreateAssetParams(
+                    name: 'Cash',
+                    type: AssetType.cash,
+                    balance: 500,
+                  ),
+                )
+                .run())
+            .getOrElse((f) => throw Exception(f.message))
+            .data!;
     assetUlid = asset.ulid;
-    final category = (await CategoryRepositoryImpl(store.storage, fs)
-            .createCategory(const CreateCategoryParams(
-                name: 'Food', type: CategoryType.expense))
-            .run())
-        .getOrElse((f) => throw Exception(f.message))
-        .data!;
+    final category =
+        (await CategoryRepositoryImpl(store.storage, fs)
+                .createCategory(
+                  const CreateCategoryParams(
+                    name: 'Food',
+                    type: CategoryType.expense,
+                  ),
+                )
+                .run())
+            .getOrElse((f) => throw Exception(f.message))
+            .data!;
     await TransactionRepositoryImpl(store.storage)
-        .createTransaction(CreateTransactionParams(
+        .createTransaction(
+          CreateTransactionParams(
             assetUlid: asset.ulid,
             categoryUlid: category.ulid,
             amount: 20,
-            transactionDate: DateTime(2026, 1, 1)))
+            transactionDate: DateTime(2026, 1, 1),
+          ),
+        )
         .run();
   });
   tearDown(() => store.close());
@@ -104,10 +118,29 @@ void main() {
       appName: 'Ikuyo Finance',
       // * F3: mata uang dinyatakan agar test menguji validasi lain
       currency: BackupCurrency.of(CurrencyCode.idr),
-      categories: categories ??
-          [CategoryBackup(ulid: 'c1', name: 'New', type: 1, createdAt: now, updatedAt: now)],
-      assets: assets ??
-          [AssetBackup(ulid: 'a1', name: 'A', type: 0, balance: 1, createdAt: now, updatedAt: now)],
+      categories:
+          categories ??
+          [
+            CategoryBackup(
+              ulid: 'c1',
+              name: 'New',
+              type: 1,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          ],
+      assets:
+          assets ??
+          [
+            AssetBackup(
+              ulid: 'a1',
+              name: 'A',
+              type: 0,
+              balance: 1,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          ],
       transactions: transactions ?? const [],
       budgets: budgets ?? const [],
       autoGroups: autoGroups ?? const [],
@@ -116,32 +149,69 @@ void main() {
     );
   }
 
-  test('A01 duplicate ulid in snapshot fails and keeps existing data', () async {
-    final now = DateTime(2026, 2, 1);
-    final result = await backupRepo
-        .importData(snapshot(assets: [
-          AssetBackup(ulid: 'x', name: 'A', type: 0, balance: 1, createdAt: now, updatedAt: now),
-          AssetBackup(ulid: 'x', name: 'B', type: 0, balance: 2, createdAt: now, updatedAt: now),
-        ]))
-        .run();
-    expect(result.isLeft(), isTrue);
-    expectOriginalDataIntact();
-  });
+  test(
+    'A01 duplicate ulid in snapshot fails and keeps existing data',
+    () async {
+      final now = DateTime(2026, 2, 1);
+      final result = await backupRepo
+          .importData(
+            snapshot(
+              assets: [
+                AssetBackup(
+                  ulid: 'x',
+                  name: 'A',
+                  type: 0,
+                  balance: 1,
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+                AssetBackup(
+                  ulid: 'x',
+                  name: 'B',
+                  type: 0,
+                  balance: 2,
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              ],
+            ),
+          )
+          .run();
+      expect(result.isLeft(), isTrue);
+      expectOriginalDataIntact();
+    },
+  );
 
-  test('A01/BKSEC-6 out-of-range enum value is rejected before any write', () async {
-    final now = DateTime(2026, 2, 1);
-    final result = await backupRepo
-        .importData(snapshot(assets: [
-          AssetBackup(ulid: 'a1', name: 'A', type: 99, balance: 1, createdAt: now, updatedAt: now),
-        ]))
-        .run();
-    expect(result.isLeft(), isTrue);
-    expectOriginalDataIntact();
-  });
+  test(
+    'A01/BKSEC-6 out-of-range enum value is rejected before any write',
+    () async {
+      final now = DateTime(2026, 2, 1);
+      final result = await backupRepo
+          .importData(
+            snapshot(
+              assets: [
+                AssetBackup(
+                  ulid: 'a1',
+                  name: 'A',
+                  type: 99,
+                  balance: 1,
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              ],
+            ),
+          )
+          .run();
+      expect(result.isLeft(), isTrue);
+      expectOriginalDataIntact();
+    },
+  );
 
   test('A01 fault in the middle of import rolls back every write', () async {
     final result = await backupRepo
-        .importData(snapshot(autoLogs: _FailOnSecondIteration(<AutoLogBackup>[])))
+        .importData(
+          snapshot(autoLogs: _FailOnSecondIteration(<AutoLogBackup>[])),
+        )
         .run();
     expect(result.isLeft(), isTrue);
     expectOriginalDataIntact();
@@ -330,10 +400,9 @@ void main() {
       final t = store.storage.box<Transaction>().getAll().single;
       expect(t.asset.target!.ulid, 'A1');
       expect(t.category.target!.ulid, 'C1');
-      final c = store.storage
-          .box<Category>()
-          .getAll()
-          .firstWhere((c) => c.ulid == 'C1');
+      final c = store.storage.box<Category>().getAll().firstWhere(
+        (c) => c.ulid == 'C1',
+      );
       expect(c.parent.target!.ulid, 'P1');
       final item = store.storage.box<AutoTransactionItem>().getAll().single;
       expect(item.group.target!.ulid, 'G1');
@@ -342,7 +411,13 @@ void main() {
       expect(item.asset.target!.ulid, 'A1');
       expect(item.isComplete, isTrue);
       expect(
-        store.storage.box<AutoTransactionLog>().getAll().single.group.target!.ulid,
+        store.storage
+            .box<AutoTransactionLog>()
+            .getAll()
+            .single
+            .group
+            .target!
+            .ulid,
         'G1',
       );
       expect(

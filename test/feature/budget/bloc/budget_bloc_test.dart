@@ -26,7 +26,10 @@ void main() {
 
   // * Budgets belong to a Category, which BudgetRepositoryImpl looks up
   // * directly via ObjectBoxStorage - seed categories straight into the box.
-  Category createCategory({String name = 'Food', CategoryType type = CategoryType.expense}) {
+  Category createCategory({
+    String name = 'Food',
+    CategoryType type = CategoryType.expense,
+  }) {
     final category = Category(name: name, type: type.index);
     testStore.storage.box<Category>().put(category);
     return category;
@@ -114,7 +117,10 @@ void main() {
         for (var i = 0; i < 25; i++) {
           await repository
               .createBudget(
-                CreateBudgetParams(categoryUlid: category.ulid, amountLimit: (100 + i).toDouble()),
+                CreateBudgetParams(
+                  categoryUlid: category.ulid,
+                  amountLimit: (100 + i).toDouble(),
+                ),
               )
               .run();
         }
@@ -190,7 +196,10 @@ void main() {
             .run();
         await repository
             .createBudget(
-              CreateBudgetParams(categoryUlid: transport.ulid, amountLimit: 900),
+              CreateBudgetParams(
+                categoryUlid: transport.ulid,
+                amountLimit: 900,
+              ),
             )
             .run();
       },
@@ -312,7 +321,9 @@ void main() {
         );
       },
       expect: () => [
-        predicate<BudgetState>((s) => s.writeStatus == BudgetWriteStatus.loading),
+        predicate<BudgetState>(
+          (s) => s.writeStatus == BudgetWriteStatus.loading,
+        ),
         predicate<BudgetState>(
           (s) =>
               s.writeStatus == BudgetWriteStatus.success &&
@@ -332,8 +343,12 @@ void main() {
         ),
       ),
       expect: () => [
-        predicate<BudgetState>((s) => s.writeStatus == BudgetWriteStatus.loading),
-        predicate<BudgetState>((s) => s.writeStatus == BudgetWriteStatus.failure),
+        predicate<BudgetState>(
+          (s) => s.writeStatus == BudgetWriteStatus.loading,
+        ),
+        predicate<BudgetState>(
+          (s) => s.writeStatus == BudgetWriteStatus.failure,
+        ),
       ],
     );
   });
@@ -362,7 +377,9 @@ void main() {
       },
       skip: 2,
       expect: () => [
-        predicate<BudgetState>((s) => s.writeStatus == BudgetWriteStatus.loading),
+        predicate<BudgetState>(
+          (s) => s.writeStatus == BudgetWriteStatus.loading,
+        ),
         predicate<BudgetState>(
           (s) =>
               s.writeStatus == BudgetWriteStatus.success &&
@@ -380,8 +397,12 @@ void main() {
         ),
       ),
       expect: () => [
-        predicate<BudgetState>((s) => s.writeStatus == BudgetWriteStatus.loading),
-        predicate<BudgetState>((s) => s.writeStatus == BudgetWriteStatus.failure),
+        predicate<BudgetState>(
+          (s) => s.writeStatus == BudgetWriteStatus.loading,
+        ),
+        predicate<BudgetState>(
+          (s) => s.writeStatus == BudgetWriteStatus.failure,
+        ),
       ],
     );
   });
@@ -406,9 +427,12 @@ void main() {
       },
       skip: 2,
       expect: () => [
-        predicate<BudgetState>((s) => s.writeStatus == BudgetWriteStatus.loading),
         predicate<BudgetState>(
-          (s) => s.writeStatus == BudgetWriteStatus.success && s.budgets.isEmpty,
+          (s) => s.writeStatus == BudgetWriteStatus.loading,
+        ),
+        predicate<BudgetState>(
+          (s) =>
+              s.writeStatus == BudgetWriteStatus.success && s.budgets.isEmpty,
         ),
       ],
     );
@@ -418,8 +442,12 @@ void main() {
       build: () => BudgetBloc(repository),
       act: (bloc) => bloc.add(const BudgetDeleted(ulid: 'unknown')),
       expect: () => [
-        predicate<BudgetState>((s) => s.writeStatus == BudgetWriteStatus.loading),
-        predicate<BudgetState>((s) => s.writeStatus == BudgetWriteStatus.failure),
+        predicate<BudgetState>(
+          (s) => s.writeStatus == BudgetWriteStatus.loading,
+        ),
+        predicate<BudgetState>(
+          (s) => s.writeStatus == BudgetWriteStatus.failure,
+        ),
       ],
     );
   });

@@ -123,7 +123,9 @@ final class TransactionState extends Equatable {
   bool get _hasCustomDateRange {
     final start = currentStartDateFilter, end = currentEndDateFilter;
     // * Di luar state awal, tanggal yang dikosongkan berarti dipilih pengguna
-    if (start == null || end == null) return status != TransactionStatus.initial;
+    if (start == null || end == null) {
+      return status != TransactionStatus.initial;
+    }
     bool isRange(DateTime first, DateTime last) =>
         DateUtils.isSameDay(start, first) && DateUtils.isSameDay(end, last);
     final month = currentMonth;

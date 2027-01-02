@@ -59,9 +59,12 @@ void main() {
       expect(SecurityHasher.verify('mysecret', hash), isFalse);
     });
 
-    test('returns false when compared against an arbitrary non-matching hash string', () {
-      expect(SecurityHasher.verify('anything', 'not-a-real-hash'), isFalse);
-    });
+    test(
+      'returns false when compared against an arbitrary non-matching hash string',
+      () {
+        expect(SecurityHasher.verify('anything', 'not-a-real-hash'), isFalse);
+      },
+    );
 
     test('round-trips correctly for numeric PIN-like input', () {
       final hash = SecurityHasher.hash('654321');

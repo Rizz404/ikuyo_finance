@@ -67,11 +67,17 @@ void main() {
     matching: find.byType(Scrollable),
   );
 
-  testWidgets('AAOB-3 the asset list loads past the first page on scroll',
-      (tester) async {
+  testWidgets('AAOB-3 the asset list loads past the first page on scroll', (
+    tester,
+  ) async {
     app.storage.box<Asset>().putMany([
       for (var i = 0; i < count; i++)
-        Asset(name: name('A', i), type: 0, openingBalanceMinor: 1, createdAt: createdAt(i)),
+        Asset(
+          name: name('A', i),
+          type: 0,
+          openingBalanceMinor: 1,
+          createdAt: createdAt(i),
+        ),
     ]);
     await start(tester, '/asset');
 
@@ -84,11 +90,17 @@ void main() {
     expect(find.text(name('A', 0)), findsOneWidget);
   });
 
-  testWidgets('AAOB-3 the asset statistic totals every asset, not one page',
-      (tester) async {
+  testWidgets('AAOB-3 the asset statistic totals every asset, not one page', (
+    tester,
+  ) async {
     app.storage.box<Asset>().putMany([
       for (var i = 0; i < count; i++)
-        Asset(name: name('A', i), type: 0, openingBalanceMinor: 1, createdAt: createdAt(i)),
+        Asset(
+          name: name('A', i),
+          type: 0,
+          openingBalanceMinor: 1,
+          createdAt: createdAt(i),
+        ),
     ]);
     await start(tester, '/asset');
     await tester.tap(find.text(LocaleKeys.assetScreenTabStatistic.tr()));
@@ -102,8 +114,9 @@ void main() {
     expect(ctx.read<AssetBloc>().state.assets, hasLength(count));
   });
 
-  testWidgets('CSE-2 the category grid loads past the first page on scroll',
-      (tester) async {
+  testWidgets('CSE-2 the category grid loads past the first page on scroll', (
+    tester,
+  ) async {
     seedCategories('C');
     await start(tester, '/categories');
 
@@ -116,8 +129,9 @@ void main() {
     expect(find.text(name('C', 0)), findsOneWidget);
   });
 
-  testWidgets('AAOB-3 the budget list loads past the first page on scroll',
-      (tester) async {
+  testWidgets('AAOB-3 the budget list loads past the first page on scroll', (
+    tester,
+  ) async {
     final cats = seedCategories('B');
     app.storage.box<Budget>().putMany([
       for (var i = 0; i < count; i++)

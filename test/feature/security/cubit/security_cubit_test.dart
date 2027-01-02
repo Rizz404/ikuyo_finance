@@ -11,7 +11,8 @@ import 'package:ikuyo_finance/features/security/utils/security_hasher.dart';
 
 import '../../../support/test_logger.dart';
 
-class MockSecurityStorageService extends Mock implements SecurityStorageService {}
+class MockSecurityStorageService extends Mock
+    implements SecurityStorageService {}
 
 class MockBiometricService extends Mock implements BiometricService {}
 
@@ -81,9 +82,9 @@ void main() {
     blocTest<SecurityCubit, SecurityState>(
       'unlocked when security is disabled',
       build: () {
-        when(() => mockStorage.load()).thenAnswer(
-          (_) async => const SecuritySettings(),
-        );
+        when(
+          () => mockStorage.load(),
+        ).thenAnswer((_) async => const SecuritySettings());
         return SecurityCubit(mockStorage, mockBiometric);
       },
       wait: const Duration(milliseconds: 20),
@@ -103,7 +104,8 @@ void main() {
       wait: const Duration(milliseconds: 20),
       expect: () => [
         predicate<SecurityState>(
-          (s) => s.status == SecurityStatus.locked && s.loadFailed && s.shouldLock,
+          (s) =>
+              s.status == SecurityStatus.locked && s.loadFailed && s.shouldLock,
         ),
       ],
     );
@@ -118,7 +120,10 @@ void main() {
       wait: const Duration(milliseconds: 20),
       expect: () => [
         predicate<SecurityState>(
-          (s) => s.status == SecurityStatus.unlocked && s.loadFailed && !s.shouldLock,
+          (s) =>
+              s.status == SecurityStatus.unlocked &&
+              s.loadFailed &&
+              !s.shouldLock,
         ),
       ],
     );
@@ -126,9 +131,9 @@ void main() {
     blocTest<SecurityCubit, SecurityState>(
       'does not lock a legacy enabled lock that has no unlock method (no lockout)',
       build: () {
-        when(() => mockStorage.load()).thenAnswer(
-          (_) async => const SecuritySettings(isEnabled: true),
-        );
+        when(
+          () => mockStorage.load(),
+        ).thenAnswer((_) async => const SecuritySettings(isEnabled: true));
         return SecurityCubit(mockStorage, mockBiometric);
       },
       wait: const Duration(milliseconds: 20),
@@ -150,7 +155,9 @@ void main() {
       act: (cubit) => cubit.authenticateWithBiometric(),
       expect: () => [],
       verify: (_) {
-        verifyNever(() => mockBiometric.authenticate(reason: any(named: 'reason')));
+        verifyNever(
+          () => mockBiometric.authenticate(reason: any(named: 'reason')),
+        );
       },
     );
 
@@ -170,7 +177,9 @@ void main() {
       ),
       act: (cubit) => cubit.authenticateWithBiometric(),
       expect: () => [
-        predicate<SecurityState>((s) => s.status == SecurityStatus.authenticating),
+        predicate<SecurityState>(
+          (s) => s.status == SecurityStatus.authenticating,
+        ),
         predicate<SecurityState>(
           (s) =>
               s.status == SecurityStatus.unlocked &&
@@ -195,9 +204,13 @@ void main() {
       ),
       act: (cubit) => cubit.authenticateWithBiometric(),
       expect: () => [
-        predicate<SecurityState>((s) => s.status == SecurityStatus.authenticating),
         predicate<SecurityState>(
-          (s) => s.status == SecurityStatus.locked && s.authResult == SecurityAuthResult.idle,
+          (s) => s.status == SecurityStatus.authenticating,
+        ),
+        predicate<SecurityState>(
+          (s) =>
+              s.status == SecurityStatus.locked &&
+              s.authResult == SecurityAuthResult.idle,
         ),
       ],
     );
@@ -228,7 +241,9 @@ void main() {
       ),
       act: (cubit) => cubit.authenticateWithPin('123456'),
       expect: () => [
-        predicate<SecurityState>((s) => s.status == SecurityStatus.authenticating),
+        predicate<SecurityState>(
+          (s) => s.status == SecurityStatus.authenticating,
+        ),
         predicate<SecurityState>(
           (s) =>
               s.status == SecurityStatus.unlocked &&
@@ -252,7 +267,9 @@ void main() {
       ),
       act: (cubit) => cubit.authenticateWithPin('000000'),
       expect: () => [
-        predicate<SecurityState>((s) => s.status == SecurityStatus.authenticating),
+        predicate<SecurityState>(
+          (s) => s.status == SecurityStatus.authenticating,
+        ),
         predicate<SecurityState>(
           (s) =>
               s.status == SecurityStatus.locked &&
@@ -289,7 +306,9 @@ void main() {
       ),
       act: (cubit) => cubit.authenticateWithPassword('secret123'),
       expect: () => [
-        predicate<SecurityState>((s) => s.status == SecurityStatus.authenticating),
+        predicate<SecurityState>(
+          (s) => s.status == SecurityStatus.authenticating,
+        ),
         predicate<SecurityState>(
           (s) =>
               s.status == SecurityStatus.unlocked &&
@@ -312,7 +331,9 @@ void main() {
       ),
       act: (cubit) => cubit.authenticateWithPassword('wrong'),
       expect: () => [
-        predicate<SecurityState>((s) => s.status == SecurityStatus.authenticating),
+        predicate<SecurityState>(
+          (s) => s.status == SecurityStatus.authenticating,
+        ),
         predicate<SecurityState>(
           (s) =>
               s.status == SecurityStatus.locked &&
@@ -364,7 +385,10 @@ void main() {
       ),
       expect: () => [
         predicate<SecurityState>(
-          (s) => s.settings.isEnabled && s.settings.autoLockMinutes == 10 && s.biometricAvailable,
+          (s) =>
+              s.settings.isEnabled &&
+              s.settings.autoLockMinutes == 10 &&
+              s.biometricAvailable,
         ),
       ],
       verify: (_) {
@@ -375,11 +399,14 @@ void main() {
     blocTest<SecurityCubit, SecurityState>(
       'does not emit when saving fails (error is caught and logged)',
       build: () {
-        when(() => mockStorage.save(any())).thenThrow(Exception('write failed'));
+        when(
+          () => mockStorage.save(any()),
+        ).thenThrow(Exception('write failed'));
         return SecurityCubit(mockStorage, mockBiometric);
       },
       seed: () => loaded,
-      act: (cubit) => cubit.updateSettings(const SecuritySettings(autoLockMinutes: 5)),
+      act: (cubit) =>
+          cubit.updateSettings(const SecuritySettings(autoLockMinutes: 5)),
       expect: () => [],
       verify: (_) {
         verify(() => mockStorage.save(any())).called(1);
@@ -437,7 +464,9 @@ void main() {
       expect: () => [
         predicate<SecurityState>((s) => !s.settings.isEnabled),
         predicate<SecurityState>(
-          (s) => s.status == SecurityStatus.unlocked && s.authResult == SecurityAuthResult.idle,
+          (s) =>
+              s.status == SecurityStatus.unlocked &&
+              s.authResult == SecurityAuthResult.idle,
         ),
       ],
     );
@@ -563,15 +592,21 @@ void main() {
       build: () => SecurityCubit(mockStorage, mockBiometric),
       seed: () => loaded,
       act: (cubit) => cubit.toggleBiometric(true),
-      expect: () => [predicate<SecurityState>((s) => s.settings.biometricEnabled)],
+      expect: () => [
+        predicate<SecurityState>((s) => s.settings.biometricEnabled),
+      ],
     );
 
     blocTest<SecurityCubit, SecurityState>(
       'disables biometric in settings',
       build: () => SecurityCubit(mockStorage, mockBiometric),
-      seed: () => const SecurityState(settings: SecuritySettings(biometricEnabled: true)),
+      seed: () => const SecurityState(
+        settings: SecuritySettings(biometricEnabled: true),
+      ),
       act: (cubit) => cubit.toggleBiometric(false),
-      expect: () => [predicate<SecurityState>((s) => !s.settings.biometricEnabled)],
+      expect: () => [
+        predicate<SecurityState>((s) => !s.settings.biometricEnabled),
+      ],
     );
   });
 
@@ -582,7 +617,9 @@ void main() {
       seed: () => loaded,
       act: (cubit) => cubit.setLockTrigger(LockTrigger.both),
       expect: () => [
-        predicate<SecurityState>((s) => s.settings.lockTrigger == LockTrigger.both),
+        predicate<SecurityState>(
+          (s) => s.settings.lockTrigger == LockTrigger.both,
+        ),
       ],
     );
   });
@@ -710,29 +747,42 @@ void main() {
       'locks when the trigger is onScreenOff',
       build: () => SecurityCubit(mockStorage, mockBiometric),
       seed: () => const SecurityState(
-        settings: SecuritySettings(isEnabled: true, lockTrigger: LockTrigger.onScreenOff),
+        settings: SecuritySettings(
+          isEnabled: true,
+          lockTrigger: LockTrigger.onScreenOff,
+        ),
         status: SecurityStatus.unlocked,
       ),
       act: (cubit) => cubit.onScreenOff(),
-      expect: () => [predicate<SecurityState>((s) => s.status == SecurityStatus.locked)],
+      expect: () => [
+        predicate<SecurityState>((s) => s.status == SecurityStatus.locked),
+      ],
     );
 
     blocTest<SecurityCubit, SecurityState>(
       'locks when the trigger is both',
       build: () => SecurityCubit(mockStorage, mockBiometric),
       seed: () => const SecurityState(
-        settings: SecuritySettings(isEnabled: true, lockTrigger: LockTrigger.both),
+        settings: SecuritySettings(
+          isEnabled: true,
+          lockTrigger: LockTrigger.both,
+        ),
         status: SecurityStatus.unlocked,
       ),
       act: (cubit) => cubit.onScreenOff(),
-      expect: () => [predicate<SecurityState>((s) => s.status == SecurityStatus.locked)],
+      expect: () => [
+        predicate<SecurityState>((s) => s.status == SecurityStatus.locked),
+      ],
     );
 
     blocTest<SecurityCubit, SecurityState>(
       'does not lock when the trigger is onAppClose only',
       build: () => SecurityCubit(mockStorage, mockBiometric),
       seed: () => const SecurityState(
-        settings: SecuritySettings(isEnabled: true, lockTrigger: LockTrigger.onAppClose),
+        settings: SecuritySettings(
+          isEnabled: true,
+          lockTrigger: LockTrigger.onAppClose,
+        ),
         status: SecurityStatus.unlocked,
       ),
       act: (cubit) => cubit.onScreenOff(),
@@ -752,29 +802,42 @@ void main() {
       'locks when the trigger is onAppClose',
       build: () => SecurityCubit(mockStorage, mockBiometric),
       seed: () => const SecurityState(
-        settings: SecuritySettings(isEnabled: true, lockTrigger: LockTrigger.onAppClose),
+        settings: SecuritySettings(
+          isEnabled: true,
+          lockTrigger: LockTrigger.onAppClose,
+        ),
         status: SecurityStatus.unlocked,
       ),
       act: (cubit) => cubit.onAppClose(),
-      expect: () => [predicate<SecurityState>((s) => s.status == SecurityStatus.locked)],
+      expect: () => [
+        predicate<SecurityState>((s) => s.status == SecurityStatus.locked),
+      ],
     );
 
     blocTest<SecurityCubit, SecurityState>(
       'locks when the trigger is both',
       build: () => SecurityCubit(mockStorage, mockBiometric),
       seed: () => const SecurityState(
-        settings: SecuritySettings(isEnabled: true, lockTrigger: LockTrigger.both),
+        settings: SecuritySettings(
+          isEnabled: true,
+          lockTrigger: LockTrigger.both,
+        ),
         status: SecurityStatus.unlocked,
       ),
       act: (cubit) => cubit.onAppClose(),
-      expect: () => [predicate<SecurityState>((s) => s.status == SecurityStatus.locked)],
+      expect: () => [
+        predicate<SecurityState>((s) => s.status == SecurityStatus.locked),
+      ],
     );
 
     blocTest<SecurityCubit, SecurityState>(
       'does not lock when the trigger is onScreenOff only',
       build: () => SecurityCubit(mockStorage, mockBiometric),
       seed: () => const SecurityState(
-        settings: SecuritySettings(isEnabled: true, lockTrigger: LockTrigger.onScreenOff),
+        settings: SecuritySettings(
+          isEnabled: true,
+          lockTrigger: LockTrigger.onScreenOff,
+        ),
         status: SecurityStatus.unlocked,
       ),
       act: (cubit) => cubit.onAppClose(),

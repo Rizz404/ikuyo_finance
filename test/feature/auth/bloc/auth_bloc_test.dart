@@ -14,7 +14,10 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 class MockAuthRepository extends Mock implements AuthRepository {}
 
-supabase.User _buildUser({String id = 'user-1', String? email = 'user@example.com'}) {
+supabase.User _buildUser({
+  String id = 'user-1',
+  String? email = 'user@example.com',
+}) {
   return supabase.User(
     id: id,
     appMetadata: const {},
@@ -26,7 +29,11 @@ supabase.User _buildUser({String id = 'user-1', String? email = 'user@example.co
 }
 
 supabase.Session _buildSession(supabase.User user) {
-  return supabase.Session(accessToken: 'access-token', tokenType: 'bearer', user: user);
+  return supabase.Session(
+    accessToken: 'access-token',
+    tokenType: 'bearer',
+    user: user,
+  );
 }
 
 void main() {
@@ -65,18 +72,30 @@ void main() {
         final user = _buildUser();
         when(() => mockAuthRepository.signInWithEmail(any())).thenAnswer(
           (_) => TaskEither.right(
-            Success(message: 'Berhasil masuk', data: supabase.AuthResponse(session: _buildSession(user), user: user)),
+            Success(
+              message: 'Berhasil masuk',
+              data: supabase.AuthResponse(
+                session: _buildSession(user),
+                user: user,
+              ),
+            ),
           ),
         );
         return AuthBloc(mockAuthRepository);
       },
       act: (bloc) => bloc.add(
-        const AuthSignInRequested(email: 'user@example.com', password: 'secret123'),
+        const AuthSignInRequested(
+          email: 'user@example.com',
+          password: 'secret123',
+        ),
       ),
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
         predicate<AuthState>(
-          (s) => s.status == AuthStatus.authenticated && s.user?.id == 'user-1' && s.errorMessage == null,
+          (s) =>
+              s.status == AuthStatus.authenticated &&
+              s.user?.id == 'user-1' &&
+              s.errorMessage == null,
         ),
       ],
       verify: (_) {
@@ -95,11 +114,16 @@ void main() {
         return AuthBloc(mockAuthRepository);
       },
       act: (bloc) => bloc.add(
-        const AuthSignInRequested(email: 'user@example.com', password: 'secret123'),
+        const AuthSignInRequested(
+          email: 'user@example.com',
+          password: 'secret123',
+        ),
       ),
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
-        predicate<AuthState>((s) => s.status == AuthStatus.authenticated && s.user == null),
+        predicate<AuthState>(
+          (s) => s.status == AuthStatus.authenticated && s.user == null,
+        ),
       ],
     );
 
@@ -107,7 +131,9 @@ void main() {
       'emits [loading, failure] with the repository message on failure',
       build: () {
         when(() => mockAuthRepository.signInWithEmail(any())).thenAnswer(
-          (_) => TaskEither.left(const Failure(message: 'Email atau kata sandi salah')),
+          (_) => TaskEither.left(
+            const Failure(message: 'Email atau kata sandi salah'),
+          ),
         );
         return AuthBloc(mockAuthRepository);
       },
@@ -117,29 +143,45 @@ void main() {
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
         predicate<AuthState>(
-          (s) => s.status == AuthStatus.failure && s.errorMessage == 'Email atau kata sandi salah',
+          (s) =>
+              s.status == AuthStatus.failure &&
+              s.errorMessage == 'Email atau kata sandi salah',
         ),
       ],
     );
 
     blocTest<AuthBloc, AuthState>(
       'clears a previously seeded error message on a fresh success',
-      seed: () => const AuthState(status: AuthStatus.failure, errorMessage: 'old error'),
+      seed: () => const AuthState(
+        status: AuthStatus.failure,
+        errorMessage: 'old error',
+      ),
       build: () {
         final user = _buildUser();
         when(() => mockAuthRepository.signInWithEmail(any())).thenAnswer(
           (_) => TaskEither.right(
-            Success(message: 'ok', data: supabase.AuthResponse(session: _buildSession(user), user: user)),
+            Success(
+              message: 'ok',
+              data: supabase.AuthResponse(
+                session: _buildSession(user),
+                user: user,
+              ),
+            ),
           ),
         );
         return AuthBloc(mockAuthRepository);
       },
       act: (bloc) => bloc.add(
-        const AuthSignInRequested(email: 'user@example.com', password: 'secret123'),
+        const AuthSignInRequested(
+          email: 'user@example.com',
+          password: 'secret123',
+        ),
       ),
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
-        predicate<AuthState>((s) => s.status == AuthStatus.authenticated && s.errorMessage == null),
+        predicate<AuthState>(
+          (s) => s.status == AuthStatus.authenticated && s.errorMessage == null,
+        ),
       ],
     );
   });
@@ -151,17 +193,29 @@ void main() {
         final user = _buildUser(id: 'new-user');
         when(() => mockAuthRepository.signUpWithEmail(any())).thenAnswer(
           (_) => TaskEither.right(
-            Success(message: 'Berhasil daftar', data: supabase.AuthResponse(session: _buildSession(user), user: user)),
+            Success(
+              message: 'Berhasil daftar',
+              data: supabase.AuthResponse(
+                session: _buildSession(user),
+                user: user,
+              ),
+            ),
           ),
         );
         return AuthBloc(mockAuthRepository);
       },
       act: (bloc) => bloc.add(
-        const AuthSignUpRequested(email: 'new@example.com', password: 'secret123'),
+        const AuthSignUpRequested(
+          email: 'new@example.com',
+          password: 'secret123',
+        ),
       ),
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
-        predicate<AuthState>((s) => s.status == AuthStatus.authenticated && s.user?.id == 'new-user'),
+        predicate<AuthState>(
+          (s) =>
+              s.status == AuthStatus.authenticated && s.user?.id == 'new-user',
+        ),
       ],
       verify: (_) {
         verify(() => mockAuthRepository.signUpWithEmail(any())).called(1);
@@ -172,17 +226,23 @@ void main() {
       'emits [loading, failure] with the repository message on failure',
       build: () {
         when(() => mockAuthRepository.signUpWithEmail(any())).thenAnswer(
-          (_) => TaskEither.left(const Failure(message: 'Email sudah terdaftar')),
+          (_) =>
+              TaskEither.left(const Failure(message: 'Email sudah terdaftar')),
         );
         return AuthBloc(mockAuthRepository);
       },
       act: (bloc) => bloc.add(
-        const AuthSignUpRequested(email: 'existing@example.com', password: 'secret123'),
+        const AuthSignUpRequested(
+          email: 'existing@example.com',
+          password: 'secret123',
+        ),
       ),
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
         predicate<AuthState>(
-          (s) => s.status == AuthStatus.failure && s.errorMessage == 'Email sudah terdaftar',
+          (s) =>
+              s.status == AuthStatus.failure &&
+              s.errorMessage == 'Email sudah terdaftar',
         ),
       ],
     );
@@ -191,17 +251,21 @@ void main() {
   group('AuthSignOutRequested', () {
     blocTest<AuthBloc, AuthState>(
       'emits [loading, unauthenticated] on success and clears the user',
-      seed: () => AuthState(status: AuthStatus.authenticated, user: _buildUser()),
+      seed: () =>
+          AuthState(status: AuthStatus.authenticated, user: _buildUser()),
       build: () {
         when(() => mockAuthRepository.signOut()).thenAnswer(
-          (_) => TaskEither.right(const ActionSuccess(message: 'Berhasil keluar')),
+          (_) =>
+              TaskEither.right(const ActionSuccess(message: 'Berhasil keluar')),
         );
         return AuthBloc(mockAuthRepository);
       },
       act: (bloc) => bloc.add(const AuthSignOutRequested()),
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
-        predicate<AuthState>((s) => s.status == AuthStatus.unauthenticated && s.user == null),
+        predicate<AuthState>(
+          (s) => s.status == AuthStatus.unauthenticated && s.user == null,
+        ),
       ],
       verify: (_) {
         verify(() => mockAuthRepository.signOut()).called(1);
@@ -212,7 +276,9 @@ void main() {
       'emits [loading, failure] when the repository fails to sign out',
       build: () {
         when(() => mockAuthRepository.signOut()).thenAnswer(
-          (_) => TaskEither.left(const Failure(message: 'Gagal keluar. Silakan coba lagi.')),
+          (_) => TaskEither.left(
+            const Failure(message: 'Gagal keluar. Silakan coba lagi.'),
+          ),
         );
         return AuthBloc(mockAuthRepository);
       },
@@ -220,7 +286,9 @@ void main() {
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
         predicate<AuthState>(
-          (s) => s.status == AuthStatus.failure && s.errorMessage == 'Gagal keluar. Silakan coba lagi.',
+          (s) =>
+              s.status == AuthStatus.failure &&
+              s.errorMessage == 'Gagal keluar. Silakan coba lagi.',
         ),
       ],
     );
@@ -239,7 +307,9 @@ void main() {
       act: (bloc) => bloc.add(const AuthCheckRequested()),
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
-        predicate<AuthState>((s) => s.status == AuthStatus.authenticated && s.user?.id == 'user-1'),
+        predicate<AuthState>(
+          (s) => s.status == AuthStatus.authenticated && s.user?.id == 'user-1',
+        ),
       ],
     );
 
@@ -247,7 +317,9 @@ void main() {
       'emits [loading, unauthenticated] (not failure) when there is no session',
       build: () {
         when(() => mockAuthRepository.getCurrentUser()).thenAnswer(
-          (_) => TaskEither.left(const Failure(message: 'Tidak ada pengguna yang masuk')),
+          (_) => TaskEither.left(
+            const Failure(message: 'Tidak ada pengguna yang masuk'),
+          ),
         );
         return AuthBloc(mockAuthRepository);
       },
@@ -255,14 +327,20 @@ void main() {
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
         predicate<AuthState>(
-          (s) => s.status == AuthStatus.unauthenticated && s.user == null && s.errorMessage == null,
+          (s) =>
+              s.status == AuthStatus.unauthenticated &&
+              s.user == null &&
+              s.errorMessage == null,
         ),
       ],
     );
 
     blocTest<AuthBloc, AuthState>(
       'discards a previously seeded error message even on failure',
-      seed: () => const AuthState(status: AuthStatus.failure, errorMessage: 'stale error'),
+      seed: () => const AuthState(
+        status: AuthStatus.failure,
+        errorMessage: 'stale error',
+      ),
       build: () {
         when(() => mockAuthRepository.getCurrentUser()).thenAnswer(
           (_) => TaskEither.left(const Failure(message: 'no session')),
@@ -272,7 +350,10 @@ void main() {
       act: (bloc) => bloc.add(const AuthCheckRequested()),
       expect: () => [
         predicate<AuthState>((s) => s.status == AuthStatus.loading),
-        predicate<AuthState>((s) => s.status == AuthStatus.unauthenticated && s.errorMessage == null),
+        predicate<AuthState>(
+          (s) =>
+              s.status == AuthStatus.unauthenticated && s.errorMessage == null,
+        ),
       ],
     );
   });
@@ -283,11 +364,16 @@ void main() {
       build: () => AuthBloc(mockAuthRepository),
       act: (bloc) => bloc.add(
         AuthStateChanged(
-          supabase.AuthState(supabase.AuthChangeEvent.signedIn, _buildSession(_buildUser())),
+          supabase.AuthState(
+            supabase.AuthChangeEvent.signedIn,
+            _buildSession(_buildUser()),
+          ),
         ),
       ),
       expect: () => [
-        predicate<AuthState>((s) => s.status == AuthStatus.authenticated && s.user?.id == 'user-1'),
+        predicate<AuthState>(
+          (s) => s.status == AuthStatus.authenticated && s.user?.id == 'user-1',
+        ),
       ],
     );
 
@@ -296,10 +382,15 @@ void main() {
       build: () => AuthBloc(mockAuthRepository),
       act: (bloc) => bloc.add(
         AuthStateChanged(
-          supabase.AuthState(supabase.AuthChangeEvent.initialSession, _buildSession(_buildUser())),
+          supabase.AuthState(
+            supabase.AuthChangeEvent.initialSession,
+            _buildSession(_buildUser()),
+          ),
         ),
       ),
-      expect: () => [predicate<AuthState>((s) => s.status == AuthStatus.authenticated)],
+      expect: () => [
+        predicate<AuthState>((s) => s.status == AuthStatus.authenticated),
+      ],
     );
 
     blocTest<AuthBloc, AuthState>(
@@ -307,10 +398,15 @@ void main() {
       build: () => AuthBloc(mockAuthRepository),
       act: (bloc) => bloc.add(
         AuthStateChanged(
-          supabase.AuthState(supabase.AuthChangeEvent.tokenRefreshed, _buildSession(_buildUser())),
+          supabase.AuthState(
+            supabase.AuthChangeEvent.tokenRefreshed,
+            _buildSession(_buildUser()),
+          ),
         ),
       ),
-      expect: () => [predicate<AuthState>((s) => s.status == AuthStatus.authenticated)],
+      expect: () => [
+        predicate<AuthState>((s) => s.status == AuthStatus.authenticated),
+      ],
     );
 
     blocTest<AuthBloc, AuthState>(
@@ -318,44 +414,61 @@ void main() {
       build: () => AuthBloc(mockAuthRepository),
       act: (bloc) => bloc.add(
         AuthStateChanged(
-          supabase.AuthState(supabase.AuthChangeEvent.userUpdated, _buildSession(_buildUser())),
+          supabase.AuthState(
+            supabase.AuthChangeEvent.userUpdated,
+            _buildSession(_buildUser()),
+          ),
         ),
       ),
-      expect: () => [predicate<AuthState>((s) => s.status == AuthStatus.authenticated)],
+      expect: () => [
+        predicate<AuthState>((s) => s.status == AuthStatus.authenticated),
+      ],
     );
 
     blocTest<AuthBloc, AuthState>(
       'signedIn with no session does not emit (no user to authenticate)',
       build: () => AuthBloc(mockAuthRepository),
       act: (bloc) => bloc.add(
-        const AuthStateChanged(supabase.AuthState(supabase.AuthChangeEvent.signedIn, null)),
+        const AuthStateChanged(
+          supabase.AuthState(supabase.AuthChangeEvent.signedIn, null),
+        ),
       ),
       expect: () => [],
     );
 
     blocTest<AuthBloc, AuthState>(
       'signedOut emits unauthenticated',
-      seed: () => AuthState(status: AuthStatus.authenticated, user: _buildUser()),
+      seed: () =>
+          AuthState(status: AuthStatus.authenticated, user: _buildUser()),
       build: () => AuthBloc(mockAuthRepository),
       act: (bloc) => bloc.add(
-        const AuthStateChanged(supabase.AuthState(supabase.AuthChangeEvent.signedOut, null)),
+        const AuthStateChanged(
+          supabase.AuthState(supabase.AuthChangeEvent.signedOut, null),
+        ),
       ),
       expect: () => [
-        predicate<AuthState>((s) => s.status == AuthStatus.unauthenticated && s.user == null),
+        predicate<AuthState>(
+          (s) => s.status == AuthStatus.unauthenticated && s.user == null,
+        ),
       ],
     );
 
     blocTest<AuthBloc, AuthState>(
       'userDeleted emits unauthenticated',
-      seed: () => AuthState(status: AuthStatus.authenticated, user: _buildUser()),
+      seed: () =>
+          AuthState(status: AuthStatus.authenticated, user: _buildUser()),
       build: () => AuthBloc(mockAuthRepository),
       // ignore: deprecated_member_use
       act: (bloc) => bloc.add(
-        // ignore: deprecated_member_use
-        const AuthStateChanged(supabase.AuthState(supabase.AuthChangeEvent.userDeleted, null)),
+        const AuthStateChanged(
+          // ignore: deprecated_member_use
+          supabase.AuthState(supabase.AuthChangeEvent.userDeleted, null),
+        ),
       ),
       expect: () => [
-        predicate<AuthState>((s) => s.status == AuthStatus.unauthenticated && s.user == null),
+        predicate<AuthState>(
+          (s) => s.status == AuthStatus.unauthenticated && s.user == null,
+        ),
       ],
     );
 
@@ -363,7 +476,12 @@ void main() {
       'mfaChallengeVerified does not emit',
       build: () => AuthBloc(mockAuthRepository),
       act: (bloc) => bloc.add(
-        const AuthStateChanged(supabase.AuthState(supabase.AuthChangeEvent.mfaChallengeVerified, null)),
+        const AuthStateChanged(
+          supabase.AuthState(
+            supabase.AuthChangeEvent.mfaChallengeVerified,
+            null,
+          ),
+        ),
       ),
       expect: () => [],
     );
@@ -372,7 +490,9 @@ void main() {
       'passwordRecovery does not emit',
       build: () => AuthBloc(mockAuthRepository),
       act: (bloc) => bloc.add(
-        const AuthStateChanged(supabase.AuthState(supabase.AuthChangeEvent.passwordRecovery, null)),
+        const AuthStateChanged(
+          supabase.AuthState(supabase.AuthChangeEvent.passwordRecovery, null),
+        ),
       ),
       expect: () => [],
     );
@@ -385,23 +505,33 @@ void main() {
         final user = _buildUser(id: 'stream-user');
         when(() => mockAuthRepository.authStateChanges).thenAnswer(
           (_) => Stream.value(
-            supabase.AuthState(supabase.AuthChangeEvent.signedIn, _buildSession(user)),
+            supabase.AuthState(
+              supabase.AuthChangeEvent.signedIn,
+              _buildSession(user),
+            ),
           ),
         );
         return AuthBloc(mockAuthRepository);
       },
       wait: const Duration(milliseconds: 50),
       expect: () => [
-        predicate<AuthState>((s) => s.status == AuthStatus.authenticated && s.user?.id == 'stream-user'),
+        predicate<AuthState>(
+          (s) =>
+              s.status == AuthStatus.authenticated &&
+              s.user?.id == 'stream-user',
+        ),
       ],
     );
 
     blocTest<AuthBloc, AuthState>(
       'automatically becomes unauthenticated when the repository stream emits signedOut',
-      seed: () => AuthState(status: AuthStatus.authenticated, user: _buildUser()),
+      seed: () =>
+          AuthState(status: AuthStatus.authenticated, user: _buildUser()),
       build: () {
         when(() => mockAuthRepository.authStateChanges).thenAnswer(
-          (_) => Stream.value(const supabase.AuthState(supabase.AuthChangeEvent.signedOut, null)),
+          (_) => Stream.value(
+            const supabase.AuthState(supabase.AuthChangeEvent.signedOut, null),
+          ),
         );
         return AuthBloc(mockAuthRepository);
       },
@@ -414,7 +544,9 @@ void main() {
 
   test('close cancels the auth state subscription without throwing', () async {
     final controller = StreamController<supabase.AuthState>();
-    when(() => mockAuthRepository.authStateChanges).thenAnswer((_) => controller.stream);
+    when(
+      () => mockAuthRepository.authStateChanges,
+    ).thenAnswer((_) => controller.stream);
 
     final bloc = AuthBloc(mockAuthRepository);
     await bloc.close();

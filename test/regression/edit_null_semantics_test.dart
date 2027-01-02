@@ -24,23 +24,33 @@ void main() {
   });
   tearDown(() => store.close());
 
-  Future<Category> create(String name, CategoryType type, {String? parent}) async =>
+  Future<Category> create(
+    String name,
+    CategoryType type, {
+    String? parent,
+  }) async =>
       (await repo
               .createCategory(
-                CreateCategoryParams(name: name, type: type, parentUlid: parent),
+                CreateCategoryParams(
+                  name: name,
+                  type: type,
+                  parentUlid: parent,
+                ),
               )
               .run())
           .getOrElse((f) => throw Exception(f.message))
           .data!;
 
-  Category reload(String ulid) => store.storage
-      .box<Category>()
-      .getAll()
-      .firstWhere((c) => c.ulid == ulid);
+  Category reload(String ulid) =>
+      store.storage.box<Category>().getAll().firstWhere((c) => c.ulid == ulid);
 
   test('clearParent promotes a sub-category to a root category', () async {
     final food = await create('Food', CategoryType.expense);
-    final snacks = await create('Snacks', CategoryType.expense, parent: food.ulid);
+    final snacks = await create(
+      'Snacks',
+      CategoryType.expense,
+      parent: food.ulid,
+    );
 
     final result = await repo
         .updateCategory(
@@ -57,42 +67,60 @@ void main() {
     expect(reload(snacks.ulid).parent.target, isNull);
   });
 
-  test('null parentUlid without clearParent keeps the existing parent', () async {
-    final food = await create('Food', CategoryType.expense);
-    final snacks = await create('Snacks', CategoryType.expense, parent: food.ulid);
+  test(
+    'null parentUlid without clearParent keeps the existing parent',
+    () async {
+      final food = await create('Food', CategoryType.expense);
+      final snacks = await create(
+        'Snacks',
+        CategoryType.expense,
+        parent: food.ulid,
+      );
 
-    await repo
-        .updateCategory(
-          UpdateCategoryParams(ulid: snacks.ulid, name: 'Chips', type: null),
-        )
-        .run();
+      await repo
+          .updateCategory(
+            UpdateCategoryParams(ulid: snacks.ulid, name: 'Chips', type: null),
+          )
+          .run();
 
-    final reloaded = reload(snacks.ulid);
-    expect(reloaded.name, 'Chips');
-    expect(reloaded.parent.target?.ulid, food.ulid);
-  });
+      final reloaded = reload(snacks.ulid);
+      expect(reloaded.name, 'Chips');
+      expect(reloaded.parent.target?.ulid, food.ulid);
+    },
+  );
 
-  test('rejects changing a sub-category type away from its parent type', () async {
-    final food = await create('Food', CategoryType.expense);
-    final snacks = await create('Snacks', CategoryType.expense, parent: food.ulid);
+  test(
+    'rejects changing a sub-category type away from its parent type',
+    () async {
+      final food = await create('Food', CategoryType.expense);
+      final snacks = await create(
+        'Snacks',
+        CategoryType.expense,
+        parent: food.ulid,
+      );
 
-    final result = await repo
-        .updateCategory(
-          UpdateCategoryParams(
-            ulid: snacks.ulid,
-            name: 'Snacks',
-            type: CategoryType.income,
-          ),
-        )
-        .run();
+      final result = await repo
+          .updateCategory(
+            UpdateCategoryParams(
+              ulid: snacks.ulid,
+              name: 'Snacks',
+              type: CategoryType.income,
+            ),
+          )
+          .run();
 
-    expect(result.isLeft(), isTrue);
-    expect(reload(snacks.ulid).categoryType, CategoryType.expense);
-  });
+      expect(result.isLeft(), isTrue);
+      expect(reload(snacks.ulid).categoryType, CategoryType.expense);
+    },
+  );
 
   test('allows changing type together with promotion to root', () async {
     final food = await create('Food', CategoryType.expense);
-    final snacks = await create('Snacks', CategoryType.expense, parent: food.ulid);
+    final snacks = await create(
+      'Snacks',
+      CategoryType.expense,
+      parent: food.ulid,
+    );
 
     final result = await repo
         .updateCategory(
@@ -111,23 +139,26 @@ void main() {
     expect(reloaded.parent.target, isNull);
   });
 
-  test('rejects changing a parent category type while it has children', () async {
-    final food = await create('Food', CategoryType.expense);
-    await create('Snacks', CategoryType.expense, parent: food.ulid);
+  test(
+    'rejects changing a parent category type while it has children',
+    () async {
+      final food = await create('Food', CategoryType.expense);
+      await create('Snacks', CategoryType.expense, parent: food.ulid);
 
-    final result = await repo
-        .updateCategory(
-          UpdateCategoryParams(
-            ulid: food.ulid,
-            name: 'Food',
-            type: CategoryType.income,
-          ),
-        )
-        .run();
+      final result = await repo
+          .updateCategory(
+            UpdateCategoryParams(
+              ulid: food.ulid,
+              name: 'Food',
+              type: CategoryType.income,
+            ),
+          )
+          .run();
 
-    expect(result.isLeft(), isTrue);
-    expect(reload(food.ulid).categoryType, CategoryType.expense);
-  });
+      expect(result.isLeft(), isTrue);
+      expect(reload(food.ulid).categoryType, CategoryType.expense);
+    },
+  );
 
   test('rejects moving under a parent of a different type', () async {
     final salary = await create('Salary', CategoryType.income);

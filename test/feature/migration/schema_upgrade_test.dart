@@ -132,10 +132,7 @@ void main() {
         }
       }
 
-      compare(
-        'categories',
-        categories.map((c) => legacyCategory(c).toJson()),
-      );
+      compare('categories', categories.map((c) => legacyCategory(c).toJson()));
       compare('assets', assets.map((a) => legacyAsset(a).toJson()));
       compare('transactions', [
         for (final t in transactions)
@@ -145,19 +142,12 @@ void main() {
         for (final b in budgets)
           if (b.category.target != null) legacyBudget(b).toJson(),
       ]);
-      compare(
-        'autoGroups',
-        groups.map((g) => legacyAutoGroup(g).toJson()),
-      );
+      compare('autoGroups', groups.map((g) => legacyAutoGroup(g).toJson()));
       compare('autoItems', [
         for (final i in items)
-          if (i.transaction.target != null)
-            legacyAutoItem(i).toJson(),
+          if (i.transaction.target != null) legacyAutoItem(i).toJson(),
       ]);
-      compare(
-        'autoLogs',
-        logs.map((l) => legacyAutoLog(l).toJson()),
-      );
+      compare('autoLogs', logs.map((l) => legacyAutoLog(l).toJson()));
 
       // * Kolom baru belum berisi apa pun sebelum migrasi data. Diperiksa per
       // * baris, karena sebagian set tidak punya anggaran atau grup sama sekali

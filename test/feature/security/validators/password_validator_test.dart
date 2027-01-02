@@ -20,7 +20,9 @@ void main() {
       expect(PasswordValidator.password('abc12'), isNotNull);
     });
 
-    testWidgets('accepts a password exactly 6 characters long (boundary)', (tester) async {
+    testWidgets('accepts a password exactly 6 characters long (boundary)', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(PasswordValidator.password('abc123'), isNull);
     });
@@ -42,12 +44,16 @@ void main() {
       expect(PasswordValidator.confirmPassword('abc123', 'abc123'), isNull);
     });
 
-    testWidgets('rejects when confirmation is null but password is not', (tester) async {
+    testWidgets('rejects when confirmation is null but password is not', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(PasswordValidator.confirmPassword('abc123', null), isNotNull);
     });
 
-    testWidgets('treats both null as matching (no mismatch reported)', (tester) async {
+    testWidgets('treats both null as matching (no mismatch reported)', (
+      tester,
+    ) async {
       await loadTestLocale(tester);
       expect(PasswordValidator.confirmPassword(null, null), isNull);
     });

@@ -47,12 +47,16 @@ void main() {
   testWidgets(
     'create a budget through the real UI (category dropdown + amount), persisted to real ObjectBox',
     (tester) async {
-      final category = (await app.categoryRepository
-              .createCategory(
-                const CreateCategoryParams(name: 'Groceries', type: CategoryType.expense),
-              )
-              .run())
-          .fold((_) => throw Exception('setup failed'), (s) => s.data!);
+      final category =
+          (await app.categoryRepository
+                  .createCategory(
+                    const CreateCategoryParams(
+                      name: 'Groceries',
+                      type: CategoryType.expense,
+                    ),
+                  )
+                  .run())
+              .fold((_) => throw Exception('setup failed'), (s) => s.data!);
 
       await tester.pumpWidget(app.build());
       await tester.pumpAndSettle();
@@ -90,11 +94,15 @@ void main() {
       // * Back on the list, the budget's category name should be visible...
       expect(find.text(category.name), findsWidgets);
       // * ...and it must actually be in the database.
-      final created = (await app.budgetRepository
-              .getBudgets(const GetBudgetsParams())
-              .run())
-          .fold((_) => <Budget>[], (s) => s.data ?? []);
-      expect(created.any((b) => b.category.target?.ulid == category.ulid), isTrue);
+      final created =
+          (await app.budgetRepository
+                  .getBudgets(const GetBudgetsParams())
+                  .run())
+              .fold((_) => <Budget>[], (s) => s.data ?? []);
+      expect(
+        created.any((b) => b.category.target?.ulid == category.ulid),
+        isTrue,
+      );
       expect(created.first.amountLimitMinor, 500000);
     },
   );

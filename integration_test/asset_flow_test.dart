@@ -72,10 +72,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('BCA Savings'), findsOneWidget);
-      final created = (await app.assetRepository
-              .getAssets(const GetAssetsParams())
-              .run())
-          .fold((_) => <Asset>[], (s) => s.data ?? []);
+      final created =
+          (await app.assetRepository.getAssets(const GetAssetsParams()).run())
+              .fold((_) => <Asset>[], (s) => s.data ?? []);
       expect(created.any((a) => a.name == 'BCA Savings'), isTrue);
 
       await tester.longPress(find.text('BCA Savings'));
@@ -88,10 +87,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('BCA Savings'), findsNothing);
-      final remaining = (await app.assetRepository
-              .getAssets(const GetAssetsParams())
-              .run())
-          .fold((_) => <Asset>[], (s) => s.data ?? []);
+      final remaining =
+          (await app.assetRepository.getAssets(const GetAssetsParams()).run())
+              .fold((_) => <Asset>[], (s) => s.data ?? []);
       expect(remaining.any((a) => a.name == 'BCA Savings'), isFalse);
     },
   );

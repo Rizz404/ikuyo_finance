@@ -57,7 +57,10 @@ void main() {
     rootBundle.clear();
     final prefs = await SharedPreferences.getInstance();
     app = await TestApp.boot(rates: ExchangeRateService(prefs).cached);
-    data = MixedData(app.storage);
+    data = MixedData(
+      app.storage,
+      day: DateTime(DateTime.now().year, DateTime.now().month),
+    );
   }
 
   tearDown(() => app.close());

@@ -1,206 +1,137 @@
-// Regression: CI-LOCK (the release workflow pinned Flutter 3.38.8, whose SDK
-// packages - characters, material_color_utilities, meta, test_api, matcher,
-// test, test_core - are older than the committed pubspec.lock that was
-// resolved and tested with Flutter 3.44.5; `flutter pub get
-// --enforce-lockfile` on 3.38.8 exits 65 because it would downgrade them, and
-// a plain `flutter pub get` silently re-resolves). CI must build with the
-// tested SDK and the exact lock: every dependency resolution enforces the
-// lockfile and the later flutter commands do not resolve again (--no-pub).
-// CI-REG (QA run 42444037238): `flutter build --no-pub` compiles the debug-mode
-// plugin registrant written by `pub get` (dev_dependency plugins included)
-// against the release Gradle graph (dev_dependency plugins excluded). Builds
-// run with pub so the registrant is regenerated in release mode; the lock is
-// touched so that pub step is skipped as up to date, then must be unchanged.
-// Existing secrets / signing / version / permission guards stay in place.
+// Regression: REL-PREP / CI-LOCK. The release mechanics (secrets-free analyze
+// and test, production .env validation, signing cleanup, APK verification,
+// hashes, draft-only release) live in release-flutter.yaml of
+// Rizz404/platform-workflows and are tested there. This app owns the values it
+// passes: historical signer, package, minSdk, tested SDK, pinned ObjectBox
+// library, synthetic test config, secrets and fail-closed Gradle signing.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'qa_workflow_policy_test.dart' show parseWorkflowYaml;
+
+const _historicalCertSha256 =
+    '3cb92848113a05569dc0647b1d1563d094b47ad167f0ee2ffdf382591c546feb';
+const _appId = 'rizz.learn.finance.ikuyo_finance';
+const _releaseVersion = '1.1.1+3';
+// * build number of the published v1.1.0 (pubspec 1.1.0+2)
+const _previousBuildNumber = 2;
 const _testedFlutter = '3.44.5';
 
+Map<String, Object?> _map(Object? o) => o! as Map<String, Object?>;
+
 void main() {
-  // * normalize CRLF (e.g. core.autocrlf=true checkouts) so the parser sees LF
-  final workflow = File(
-    '.github/workflows/release.yml',
-  ).readAsStringSync().replaceAll('\r\n', '\n');
-  final lines = workflow.split('\n');
-
-  /// Shell lines of every `run:` step (inline and block scalars).
-  List<String> runLines() {
-    final out = <String>[];
-    for (var i = 0; i < lines.length; i++) {
-      final m = RegExp(r'^(\s*)run:\s*(.*)$').firstMatch(lines[i]);
-      if (m == null) continue;
-      final rest = m.group(2)!.trim();
-      if (rest.isNotEmpty && rest != '|' && rest != '>') {
-        out.add(rest);
-        continue;
-      }
-      final indent = m.group(1)!.length;
-      for (var j = i + 1; j < lines.length; j++) {
-        final l = lines[j];
-        if (l.trim().isEmpty) continue;
-        if (l.length - l.trimLeft().length <= indent) break;
-        out.add(l.trim());
-      }
-    }
-    return out;
-  }
-
-  /// Whole shell commands with `\` continuations joined.
-  List<String> commands([List<String>? from]) {
-    final out = <String>[];
-    var cur = '';
-    for (final l in from ?? runLines()) {
-      if (l.endsWith('\\')) {
-        cur += '${l.substring(0, l.length - 1)} ';
-      } else {
-        out.add((cur + l).trim());
-        cur = '';
-      }
-    }
-    return out;
-  }
-
-  List<String> flutterCommands() =>
-      commands().where((c) => RegExp(r'(^|\s)flutter\s').hasMatch(c)).toList();
-
-  test(
-    'CI-LOCK the workflow pins the Flutter version the lock was tested on',
-    () {
-      final pin = RegExp(
-        r"^\s*FLUTTER_VERSION:\s*'([^']+)'\s*$",
-        multiLine: true,
-      ).allMatches(workflow).map((m) => m.group(1)).toList();
-      expect(pin, [_testedFlutter]);
-      expect(
-        workflow,
-        contains(r'flutter-version: ${{ env.FLUTTER_VERSION }}'),
-      );
-      expect(workflow, contains('channel: stable'));
-      expect(
-        RegExp(r'flutter-version:').allMatches(workflow).length,
-        1,
-        reason: 'a single SDK pin, no per-job override',
-      );
-    },
+  String read(String p) => File(p).readAsStringSync().replaceAll('\r\n', '\n');
+  final workflow = _map(
+    parseWorkflowYaml(read('.github/workflows/release.yaml')),
   );
+  final job = _map(_map(workflow['jobs'])['release']);
+  final inputs = _map(job['with']);
+  final secrets = _map(job['secrets']);
+  final qaEnv = _map(
+    _map(parseWorkflowYaml(read('.github/workflows/qa.yml')))['env'],
+  );
+  final lock = read('pubspec.lock');
 
-  test('CI-LOCK the pinned SDK satisfies the committed lock SDK bounds', () {
-    final lock = File('pubspec.lock').readAsStringSync();
-    final lower = RegExp(r'flutter: ">=(\d+)\.(\d+)\.(\d+)"').firstMatch(lock)!;
+  test('REL-PREP the release is one call to the pinned platform workflow', () {
+    expect(_map(workflow['jobs']).keys, ['release']);
+    expect(job['steps'], isNull);
+    expect(
+      job['uses'],
+      matches(
+        RegExp(
+          r'^Rizz404/platform-workflows/\.github/workflows/release-flutter\.yaml@[0-9a-f]{40}$',
+        ),
+      ),
+    );
+    expect(_map(workflow['permissions']), {'contents': 'read'});
+    expect(_map(job['permissions']), {'contents': 'write'});
+    expect(_map(_map(workflow['on'])['push'])['tags'], ['v*.*.*']);
+  });
+
+  test('REL-PREP the released identity is the historical one', () {
+    expect(inputs['signer-cert-sha256'], _historicalCertSha256);
+    expect(qaEnv['QA_EXPECTED_CERT_SHA256'], _historicalCertSha256);
+    expect(inputs['package-name'], _appId);
+    expect(inputs['app-name'], 'ikuyo-finance');
+    expect(inputs['min-sdk'], '24');
+    final gradle = read('android/app/build.gradle.kts');
+    expect(gradle, contains('applicationId = "$_appId"'));
+    expect(gradle, contains('minSdk = flutter.minSdkVersion'));
+    expect(gradle, contains('versionCode = flutter.versionCode'));
+    expect(gradle, contains('versionName = flutter.versionName'));
+  });
+
+  test('REL-PREP a required release signature cannot fall back to debug', () {
+    final gradle = read('android/app/build.gradle.kts');
+    // * the platform release workflow sets this one, qa.yml the prefixed one
+    expect(
+      gradle,
+      contains('System.getenv("REQUIRE_RELEASE_SIGNING") == "true"'),
+    );
+    expect(
+      gradle,
+      contains('System.getenv("IKUYO_REQUIRE_RELEASE_SIGNING") == "true"'),
+    );
+    expect(gradle, contains('Release signing required but'));
+  });
+
+  test('CI-LOCK the tested SDK and ObjectBox library match qa.yml', () {
+    expect(inputs['flutter-version'], _testedFlutter);
+    expect(qaEnv['FLUTTER_VERSION'], _testedFlutter);
+    final lower = RegExp(
+      r'\n  flutter: ">=(\d+)\.(\d+)\.(\d+)"',
+    ).firstMatch(lock)!;
     final pin = _testedFlutter.split('.').map(int.parse).toList();
-    final min = [1, 2, 3].map((i) => int.parse(lower.group(i)!)).toList();
     var cmp = 0;
     for (var i = 0; i < 3 && cmp == 0; i++) {
-      cmp = pin[i].compareTo(min[i]);
+      cmp = pin[i].compareTo(int.parse(lower.group(i + 1)!));
     }
     expect(cmp, greaterThanOrEqualTo(0));
-  });
-
-  test('CI-LOCK every pub get enforces the committed lockfile', () {
-    final pubGets = flutterCommands()
-        .where((c) => RegExp(r'\bpub\s+(get|upgrade|downgrade)\b').hasMatch(c))
-        .toList();
-    expect(pubGets, isNotEmpty);
-    for (final c in pubGets) {
-      expect(c, matches(RegExp(r'^flutter pub get(\s|$)')), reason: c);
-      expect(c, contains('--enforce-lockfile'), reason: c);
-    }
-    expect(workflow, isNot(contains('pub upgrade')));
-    expect(workflow, isNot(contains('pub downgrade')));
-  });
-
-  test('CI-LOCK later flutter commands do not resolve dependencies again', () {
-    final others = flutterCommands()
-        .where((c) => !c.startsWith('flutter pub get'))
-        .toList();
     expect(
-      others.map((c) => c.split(RegExp(r'\s+')).take(2).join(' ')).toSet(),
-      containsAll(<String>['flutter analyze', 'flutter test', 'flutter build']),
+      inputs['test-library-url'],
+      'https://github.com/objectbox/objectbox-c/releases/download/v${qaEnv['OBX_C_VERSION']}/objectbox-linux-x64.tar.gz',
     );
-    for (final c in others.where((c) => !c.startsWith('flutter build'))) {
-      expect(c, contains('--no-pub'), reason: c);
-    }
+    expect(inputs['test-library-sha256'], qaEnv['OBX_C_SHA256']);
+    expect(inputs['test-library-path'], 'lib/libobjectbox.so');
+    expect(inputs.containsKey('fatal-infos'), isFalse);
   });
 
-  /// Release builds that would compile a non-release plugin registrant or
-  /// could re-resolve the lock unnoticed; empty means every build is safe.
-  List<String> buildViolations(List<String> cmds) {
-    final v = <String>[];
-    for (var i = 0; i < cmds.length; i++) {
-      final c = cmds[i];
-      if (!c.startsWith('flutter build')) continue;
-      if (c.contains('--no-pub')) v.add('debug-mode registrant (--no-pub): $c');
-      if (i == 0 || cmds[i - 1] != 'touch pubspec.lock') {
-        v.add('lock not touched before: $c');
-      }
-      if (i + 1 >= cmds.length ||
-          cmds[i + 1] != 'git diff --exit-code -- pubspec.lock') {
-        v.add('lock not checked unchanged after: $c');
-      }
-    }
-    return v;
-  }
-
-  test('CI-REG release builds regenerate the release registrant on the '
-      'unchanged lock', () {
+  test('REL-PREP tests get a synthetic config, never real secrets', () {
     expect(
-      commands().where((c) => c.startsWith('flutter build')),
-      hasLength(2),
+      '${inputs['test-env']}'.trim(),
+      'SUPABASE_URL=http://127.0.0.1:9\nSUPABASE_ANON_KEY=synthetic-qa-key-not-a-secret',
     );
-    expect(buildViolations(commands()), isEmpty);
+    expect(inputs.toString(), isNot(contains('secrets.')));
+    expect(inputs['env-keys'], 'SUPABASE_URL SUPABASE_ANON_KEY');
   });
 
-  test('CI-REG the published --no-pub builds and unguarded builds are '
-      'rejected', () {
-    List<String> mutate(String from, String to) {
-      expect(from.allMatches(workflow).length, greaterThan(0), reason: from);
-      final m = workflow.replaceAll(from, to).split('\n');
-      return commands(
-        m.where((l) => l.trim().isNotEmpty).map((l) => l.trim()).toList(),
-      );
+  test('REL-PREP only the signing and backend secrets are passed', () {
+    expect(secrets.keys, [
+      'KEYSTORE_BASE64',
+      'KEYSTORE_PASSWORD',
+      'KEY_PASSWORD',
+      'KEY_ALIAS',
+      'DOTENV',
+    ]);
+    for (final k in secrets.keys.take(4)) {
+      expect(secrets[k], '\${{ secrets.$k }}');
     }
-
-    final noPub = mutate(
-      'flutter build apk --release',
-      'flutter build apk --release --no-pub',
-    );
-    expect(buildViolations(noPub).join('\n'), contains('--no-pub'));
-    final noTouch = mutate('touch pubspec.lock\n', '');
-    expect(buildViolations(noTouch).join('\n'), contains('not touched'));
-    final noDiff = mutate('git diff --exit-code -- pubspec.lock\n', '');
-    expect(buildViolations(noDiff).join('\n'), contains('not checked'));
-  });
-
-  test('CI-LOCK lock is enforced before analyze, test and build', () {
-    final cmds = flutterCommands();
-    final get = cmds.indexWhere((c) => c.startsWith('flutter pub get'));
-    expect(get, 0, reason: cmds.join('\n'));
-  });
-
-  test('CI-LOCK existing release guards are preserved', () {
-    // * signing fails closed in Gradle when key.properties is missing
-    expect(workflow, contains("IKUYO_REQUIRE_RELEASE_SIGNING: 'true'"));
-    // * secrets verified, passed through env only (never inlined in shell)
-    expect(workflow, contains('Verify required secrets'));
-    expect(runLines().where((l) => l.contains(r'${{ secrets.')), isEmpty);
-    // * version tag format guard and no release overwrite
-    expect(workflow, contains(r"grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+"));
-    expect(workflow, contains('refusing to delete or overwrite'));
-    // * write permission only on the release job
-    expect(RegExp(r'contents:\s*write').allMatches(workflow).length, 1);
     expect(
-      workflow.indexOf('contents: write'),
-      greaterThan(workflow.indexOf('  release:')),
+      '${secrets['DOTENV']}'.trim(),
+      'SUPABASE_URL=\${{ secrets.SUPABASE_URL }}\nSUPABASE_ANON_KEY=\${{ secrets.SUPABASE_ANON_KEY }}',
     );
-    // * the build job still analyzes and tests before building
-    final cmds = flutterCommands();
-    final analyze = cmds.indexWhere((c) => c.startsWith('flutter analyze'));
-    final tests = cmds.indexWhere((c) => c.startsWith('flutter test'));
-    final build = cmds.indexWhere((c) => c.startsWith('flutter build'));
-    expect(analyze, greaterThanOrEqualTo(0));
-    expect(tests, greaterThan(analyze));
-    expect(build, greaterThan(tests));
+  });
+
+  test('REL-PREP pubspec carries the next patch release version', () {
+    final version = RegExp(
+      r'^version:\s*(\S+)\s*$',
+      multiLine: true,
+    ).firstMatch(read('pubspec.yaml'))!.group(1)!;
+    expect(version, _releaseVersion);
+    expect(
+      int.parse(version.split('+').last),
+      greaterThan(_previousBuildNumber),
+    );
   });
 }

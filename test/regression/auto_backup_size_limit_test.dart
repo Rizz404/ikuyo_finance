@@ -104,8 +104,10 @@ void main() {
 
     expect(path, isNotNull);
     expect(File(path!).lengthSync(), _max);
-    expect(BackupCrypto.detect(File(path).readAsBytesSync()),
-        BackupFileFormat.encrypted);
+    expect(
+      BackupCrypto.detect(File(path).readAsBytesSync()),
+      BackupFileFormat.encrypted,
+    );
     // 10 newest encrypted + the untouched legacy .json
     expect(dir.listSync().whereType<File>(), hasLength(11));
   }, timeout: const Timeout(Duration(minutes: 2)));
@@ -144,19 +146,23 @@ void main() {
     expect(_contents(dir), seeded);
   }, timeout: const Timeout(Duration(minutes: 1)));
 
-  test('NEW-1 a refused backup does not create the target directory', () async {
-    final dir = Directory('${root.path}/Auto Backup');
+  test(
+    'NEW-1 a refused backup does not create the target directory',
+    () async {
+      final dir = Directory('${root.path}/Auto Backup');
 
-    final path = await AutoBackupService.writeBackupFile(
-      dir,
-      _dataOfUtf8Length(_clearMax + 1),
-      _key(),
-      now: _when,
-    );
+      final path = await AutoBackupService.writeBackupFile(
+        dir,
+        _dataOfUtf8Length(_clearMax + 1),
+        _key(),
+        now: _when,
+      );
 
-    expect(path, isNull);
-    expect(dir.existsSync(), isFalse);
-  }, timeout: const Timeout(Duration(minutes: 1)));
+      expect(path, isNull);
+      expect(dir.existsSync(), isFalse);
+    },
+    timeout: const Timeout(Duration(minutes: 1)),
+  );
 
   test('NEW-1 a normal small backup is written as an encrypted .ikuyo '
       'whose UTF-8 content round-trips', () async {
